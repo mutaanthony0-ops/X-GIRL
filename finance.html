@@ -1,1 +1,290 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>X GIRL - Finance Centre</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f4f4f4;color:#171717}
+header{background:#171717;color:white;padding:20px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-size:27px;font-weight:900}
+.logo span{color:#e32332}
+main{max-width:950px;margin:auto;padding:25px 5%}
+.panel{background:white;padding:22px;border-radius:8px;margin:20px 0;box-shadow:0 2px 10px #0000000b}
+h2,h3{margin-bottom:14px}
+p{line-height:1.6}
+label{font-size:13px;font-weight:bold}
+input,select{width:100%;padding:12px;border:1px solid #ccc;border-radius:5px;margin:7px 0 14px;font-size:14px}
+button{cursor:pointer;border:0;border-radius:5px;padding:12px 16px;font-weight:bold}
+.red{background:#e32332;color:white}
+.dark{background:#171717;color:white}
+.light{background:#eee;color:#171717}
+.status{font-size:13px;margin-top:12px;line-height:1.5;overflow-wrap:anywhere}
+.small{font-size:13px;color:#777;line-height:1.6}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.summary div{background:#f5f5f5;padding:15px;border-radius:6px;overflow-wrap:anywhere}
+.summary strong{display:block;font-size:18px;margin-top:8px}
+.record{background:#f5f5f5;padding:14px;border-radius:6px;margin:10px 0;overflow-wrap:anywhere}
+.record p{font-size:13px;margin:5px 0}
+.hidden{display:none!important}
+a{color:#e32332}
+footer{text-align:center;color:#777;padding:25px;font-size:12px}
+@media(max-width:600px){.summary{grid-template-columns:1fr}.panel{padding:16px}}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">X<span>GIRL</span> FINANCE</div>
+ <a href="index.html" style="color:white;text-decoration:none;font-weight:bold">BACK TO ADMIN</a>
+</header>
+
+<main>
+
+<section class="panel hidden" id="accessDenied">
+ <h2>Administrator access required</h2>
+ <p>You must sign in with the authorised X GIRL administrator account before viewing financial records.</p>
+ <p class="small" style="margin-top:12px">Return to the homepage, tap ADMIN, and sign in using the administrator account.</p>
+ <p style="margin-top:15px"><a href="index.html">RETURN TO X GIRL ADMIN LOGIN</a></p>
+</section>
+
+<section class="hidden" id="financeApp">
+
+ <section class="panel">
+  <h2>Finance dashboard</h2>
+  <p class="small">Private financial records for the authorised administrator.</p>
+  <button class="dark" id="financeLogout" style="margin-top:12px">LOG OUT</button>
+ </section>
+
+ <section class="panel">
+  <h3>Financial overview</h3>
+  <div class="summary">
+   <div>
+    <span class="small">Recorded income</span>
+    <strong id="totalIncome">UGX 0</strong>
+   </div>
+   <div>
+    <span class="small">Recorded expenses and payments</span>
+    <strong id="totalExpenses">UGX 0</strong>
+   </div>
+   <div>
+    <span class="small">Net recorded balance</span>
+    <strong id="netBalance">UGX 0</strong>
+   </div>
+  </div>
+  <p class="small" style="margin-top:12px">These figures are calculated from the records entered here. They are not automatically verified payments from advertising or affiliate providers.</p>
+ </section>
+
+ <section class="panel">
+  <h3>Add a financial record</h3>
+
+  <label>Transaction type</label>
+  <select id="financeType">
+   <option>Advertising income</option>
+   <option>Affiliate commission</option>
+   <option>Partner commission payable</option>
+   <option>Partner payment</option>
+   <option>Other expense</option>
+  </select>
+
+  <label>Description</label>
+  <input id="financeDescription" placeholder="Example: Affiliate payment received">
+
+  <label>Amount (UGX)</label>
+  <input id="financeAmount" type="number" min="1" step="1" placeholder="Enter amount">
+
+  <label>Status</label>
+  <select id="financeStatus">
+   <option>Received</option>
+   <option>Pending</option>
+   <option>Paid</option>
+  </select>
+
+  <button class="red" id="saveFinance">SAVE FINANCIAL RECORD</button>
+  <p class="status" id="financeMessage"></p>
+ </section>
+
+ <section class="panel">
+  <h3>Financial records</h3>
+  <p class="small">All saved transactions appear below, with the newest records first.</p>
+  <div id="financeRecords">Loading financial records...</div>
+ </section>
+
+</section>
+
+</main>
+
+<footer>© 2026 X GIRL. Private administrator finance centre.</footer>
+
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
+import{getAuth,onAuthStateChanged,signOut}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
+import{getDatabase,ref,push,set,onValue}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
+
+const firebaseConfig={
+ apiKey:'AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8',
+ authDomain:'x-girl-4beab.firebaseapp.com',
+ databaseURL:'https://x-girl-4beab-default-rtdb.firebaseio.com',
+ projectId:'x-girl-4beab',
+ storageBucket:'x-girl-4beab.firebasestorage.app',
+ messagingSenderId:'989353676754',
+ appId:'1:989353676754:web:1cc7d5d3583169f470020b'
+};
+
+const ADMIN_UID='TWmkvIO5OXSAYizNmKoFo6kNUyF3';
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getDatabase(app);
+const $=id=>document.getElementById(id);
+
+let financeListenerStarted=false;
+
+function message(text){
+ $('financeMessage').textContent=text;
+}
+
+function money(amount){
+ return 'UGX '+Number(amount||0).toLocaleString('en-UG');
+}
+
+function isIncome(type){
+ return type==='Advertising income'||type==='Affiliate commission';
+}
+
+function renderFinance(data){
+ const box=$('financeRecords');
+ box.replaceChildren();
+
+ const records=Object.entries(data||{});
+ let income=0;
+ let expenses=0;
+
+ records.forEach(([id,record])=>{
+  const amount=Number(record.amount||0);
+
+  if(isIncome(record.type)){
+   if(record.status==='Received')income+=amount;
+  }else{
+   if(record.status==='Paid')expenses+=amount;
+  }
+ });
+
+ $('totalIncome').textContent=money(income);
+ $('totalExpenses').textContent=money(expenses);
+ $('netBalance').textContent=money(income-expenses);
+
+ if(!records.length){
+  box.textContent='No financial records have been added yet.';
+  return;
+ }
+
+ records.reverse().forEach(([id,record])=>{
+  const item=document.createElement('div');
+  item.className='record';
+
+  const heading=document.createElement('strong');
+  heading.textContent=record.type||'Financial record';
+
+  const description=document.createElement('p');
+  description.textContent=record.description||'No description';
+
+  const amount=document.createElement('p');
+  amount.textContent='Amount: '+money(record.amount);
+
+  const status=document.createElement('p');
+  status.textContent='Status: '+(record.status||'Not specified');
+
+  const date=document.createElement('p');
+  date.textContent='Date: '+(record.createdAt?new Date(record.createdAt).toLocaleString():'Not recorded');
+
+  const remove=document.createElement('button');
+  remove.className='dark';
+  remove.style.marginTop='9px';
+  remove.textContent='DELETE RECORD';
+
+  remove.onclick=async()=>{
+   if(!confirm('Are you sure you want to permanently delete this financial record?'))return;
+
+   try{
+    await set(ref(db,'finance/'+id),null);
+    message('Financial record deleted.');
+   }catch(error){
+    message('Could not delete record: '+error.message);
+   }
+  };
+
+  item.append(heading,description,amount,status,date,remove);
+  box.append(item);
+ });
+}
+
+function startFinance(){
+ if(financeListenerStarted)return;
+ financeListenerStarted=true;
+
+ onValue(ref(db,'finance'),snapshot=>{
+  renderFinance(snapshot.val()||{});
+ },error=>{
+  $('financeRecords').textContent='Could not load records: '+error.message;
+ });
+}
+
+$('saveFinance').onclick=async()=>{
+ const type=$('financeType').value;
+ const description=$('financeDescription').value.trim();
+ const amount=Number($('financeAmount').value);
+ const status=$('financeStatus').value;
+
+ if(!description||!Number.isFinite(amount)||amount<=0){
+  message('Enter a description and a valid amount greater than zero.');
+  return;
+ }
+
+ try{
+  await set(push(ref(db,'finance')),{
+   type,
+   description,
+   amount,
+   status,
+   createdAt:Date.now(),
+   recordedBy:auth.currentUser.uid
+  });
+
+  message('Financial record saved successfully.');
+  $('financeDescription').value='';
+  $('financeAmount').value='';
+ }catch(error){
+  message('Could not save record: '+error.message);
+ }
+};
+
+$('financeLogout').onclick=async()=>{
+ try{
+  await signOut(auth);
+  location.href='index.html';
+ }catch(error){
+  message('Logout failed: '+error.message);
+ }
+};
+
+onAuthStateChanged(auth,user=>{
+ if(user&&user.uid===ADMIN_UID){
+  $('accessDenied').classList.add('hidden');
+  $('financeApp').classList.remove('hidden');
+  startFinance();
+ }else{
+  $('financeApp').classList.add('hidden');
+  $('accessDenied').classList.remove('hidden');
+ }
+});
+</script>
+
+</body>
+</html>
