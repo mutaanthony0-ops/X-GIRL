@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X GIRL</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f5f5f5;color:#171717;font-family:Arial,sans-serif}
+header{height:75px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 5%;border-bottom:1px solid #ddd}
+.logo{font-size:30px;font-weight:900;letter-spacing:-2px}
+.logo span{color:#e32332}
+nav{display:flex;gap:28px}
+nav a{color:#333;text-decoration:none;font-size:14px;font-weight:600}
+nav a:hover{color:#e32332}
+.header-right{display:flex;align-items:center;gap:12px}
+.search{padding:11px 15px;border:1px solid #ddd;border-radius:25px;width:190px}
+.admin{background:#e32332;color:white;border:0;padding:11px 19px;border-radius:5px}
+.hero{padding:45px 5%;background:#171717;color:white}
+.hero-inner{max-width:1250px;margin:auto;display:grid;grid-template-columns:1.5fr 1fr;gap:35px;align-items:center}
+.feature-image{height:340px;background:linear-gradient(135deg,#4c1820,#151515);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:70px;color:#fff}
+.hero h1{font-size:42px;line-height:1.15}
+.hero p{color:#bbb;line-height:1.8;margin:18px 0}
+.redline{width:55px;height:5px;background:#e32332;margin-bottom:20px}
+.hero button{background:#e32332;color:white;padding:14px 24px;border:0;border-radius:4px}
+main{max-width:1350px;margin:auto;padding:35px 5%}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.section-head h2{font-size:23px}
+.section-head a{color:#e32332;text-decoration:none;font-size:13px;font-weight:bold}
+.categories{display:flex;gap:12px;overflow-x:auto;margin-bottom:35px;padding:5px 0 12px}
+.categories button{background:white;border:1px solid #ddd;padding:11px 20px;border-radius:25px;white-space:nowrap}
+.categories button.active{background:#171717;color:white}
+.video-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:25px}
+.video{background:white;border-radius:7px;overflow:hidden;box-shadow:0 2px 12px #0000000b}
+.thumb{height:190px;background:linear-gradient(135deg,#252525,#777);display:flex;align-items:center;justify-content:center;color:white;font-size:48px}
+.video-info{padding:16px}
+.video-info h3{font-size:16px;margin-bottom:8px}
+.video-info p{font-size:12px;color:#888}
+.play{display:inline-block;background:#e32332;color:white;padding:9px 15px;margin-top:14px;border-radius:4px;font-size:12px;text-decoration:none}
+.partner{background:#171717;color:white;padding:40px;border-radius:8px;margin-top:55px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.partner p{color:#aaa;margin-top:12px;line-height:1.7}
+.partner button{background:#e32332;color:white;padding:13px 22px;border:0;border-radius:4px}
+.ad{margin-top:35px;background:white;border:1px dashed #bbb;padding:25px;text-align:center;color:#888}
+footer{margin-top:55px;background:#171717;color:#aaa;padding:35px 5%;text-align:center}
+footer .logo{color:white;margin-bottom:12px}
+@media(max-width:750px){
+header{padding:0 4%;height:65px}
+nav{display:none}
+.search{width:125px}
+.hero-inner{grid-template-columns:1fr}
+.feature-image{height:220px}
+.hero h1{font-size:34px}
+.video-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+.thumb{height:125px}
+.video-info{padding:11px}
+.partner{flex-direction:column;align-items:flex-start;padding:25px}
+}
+@media(max-width:390px){
+.logo{font-size:24px}
+.search{width:105px}
+.admin{padding:10px}
+.video-grid{grid-template-columns:1fr}
+.thumb{height:190px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">X<span>GIRL</span></div>
+ <nav>
+  <a href="#home">Home</a>
+  <a href="#latest">Latest</a>
+  <a href="#categories">Categories</a>
+  <a href="#partners">Partners</a>
+ </nav>
+ <div class="header-right">
+  <input class="search" id="search" placeholder="Search videos..." oninput="searchVideos()">
+  <button class="admin" onclick="alert('Admin login coming soon')">Admin</button>
+ </div>
+</header>
+
+<section class="hero" id="home">
+ <div class="hero-inner">
+  <div class="feature-image">▶</div>
+  <div>
+   <div class="redline"></div>
+   <h1>YOUR NEXT<br>FAVOURITE VIDEO.</h1>
+   <p>Explore our video collection, discover featured content and find something new to watch.</p>
+   <button onclick="document.getElementById('latest').scrollIntoView({behavior:'smooth'})">Explore Collection</button>
+  </div>
+ </div>
+</section>
+
+<main>
+ <div class="section-head">
+  <h2>Browse Categories</h2>
+ </div>
+ <div class="categories" id="categories">
+  <button class="active" onclick="category('All',this)">All</button>
+  <button onclick="category('Entertainment',this)">Entertainment</button>
+  <button onclick="category('Music',this)">Music</button>
+  <button onclick="category('Lifestyle',this)">Lifestyle</button>
+  <button onclick="category('Education',this)">Education</button>
+ </div>
+
+ <section id="latest">
+  <div class="section-head">
+   <h2>Latest Videos</h2>
+   <a href="#latest">VIEW COLLECTION</a>
+  </div>
+  <div class="video-grid" id="grid">
+   <article class="video" data-category="Entertainment">
+    <div class="thumb">▶</div>
+    <div class="video-info">
+     <h3>Featured Video</h3>
+     <p>Entertainment</p>
+     <span class="play">WATCH</span>
+    </div>
+   </article>
+   <article class="video" data-category="Music">
+    <div class="thumb">♫</div>
+    <div class="video-info">
+     <h3>Music Collection</h3>
+     <p>Music</p>
+     <span class="play">WATCH</span>
+    </div>
+   </article>
+   <article class="video" data-category="Lifestyle">
+    <div class="thumb">✦</div>
+    <div class="video-info">
+     <h3>Lifestyle Collection</h3>
+     <p>Lifestyle</p>
+     <span class="play">WATCH</span>
+    </div>
+   </article>
+  </div>
+ </section>
+
+ <div class="ad">
+  <p>ADVERTISEMENT</p>
+  <small>Advertisement placement</small>
+ </div>
+
+ <section class="partner" id="partners">
+  <div>
+   <h2>PARTNER COLLECTION</h2>
+   <p>Explore selected content from our partner platforms<br>and discover more through X GIRL.</p>
+  </div>
+  <button>Explore Partners</button>
+ </section>
+</main>
+
+<footer>
+ <div class="logo">X<span>GIRL</span></div>
+ <p>© 2026 X GIRL. All rights reserved.</p>
+</footer>
+
+<script>
+let selected='All';
+function category(value,button){
+ selected=value;
+ document.querySelectorAll('.categories button').forEach(b=>b.classList.remove('active'));
+ button.classList.add('active');
+ searchVideos();
+}
+function searchVideos(){
+ let q=document.getElementById('search').value.toLowerCase();
+ document.querySelectorAll('.video').forEach(v=>{
+ let okCategory=selected==='All'||v.dataset.category===selected;
+ let okSearch=v.innerText.toLowerCase().includes(q);
+ v.style.display=okCategory&&okSearch?'block':'none';
+ });
+}
+</script>
+</body>
+</html>
