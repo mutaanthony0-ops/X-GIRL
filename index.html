@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +7,7 @@
 <meta name="description" content="X GIRL adult video discovery and partner platform">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>X GIRL</title>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f4f4f4;color:#171717}
@@ -60,7 +62,19 @@ nav{order:3;width:100%;overflow:auto}
 .grid,.row{grid-template-columns:1fr}
 }
 </style>
-</head><div class="age" id="ageGate"><div class="agebox"><div class="logo">X<span>GIRL</span></div><h2>18+ ONLY</h2><p>This service is intended only for adults. Confirm that you are at least 18 and that access is lawful where you live.</p><button class="red" id="ageYes">I AM 18 OR OLDER</button> <button class="dark" id="ageNo">EXIT</button></div></div>
+</head>
+
+<body>
+
+<div class="age" id="ageGate">
+<div class="agebox">
+<div class="logo">X<span>GIRL</span></div>
+<h2>18+ ONLY</h2>
+<p>This service is intended only for adults. Confirm that you are at least 18 and that access is lawful where you live.</p>
+<button class="red" id="ageYes">I AM 18 OR OLDER</button>
+<button class="dark" id="ageNo">EXIT</button>
+</div>
+</div>
 
 <header>
 <div class="logo">X<span>GIRL</span></div>
@@ -84,6 +98,7 @@ nav{order:3;width:100%;overflow:auto}
 </section>
 
 <main>
+
 <section class="section" id="videos">
 <h2>Browse Videos</h2>
 <div class="categories" id="categories">
@@ -117,11 +132,12 @@ nav{order:3;width:100%;overflow:auto}
 <section class="panel" id="partners">
 <h2>PARTNER WITH X GIRL</h2>
 <p>Register your website or business for review. Approved partners can share their referral link.</p>
-<button class="red" onclick="document.getElementById('account').scrollIntoView({behavior:'smooth'})">BECOME A PARTNER</button>
+<button class="red" onclick="window.location.href='partner.html'">BECOME A PARTNER</button>
 </section>
 
 <section class="panel" id="account">
 <h2>PARTNER CENTRE</h2>
+
 <div id="partnerRegister">
 <h3>Create partner account</h3>
 <label>Partner / website name</label>
@@ -134,6 +150,7 @@ nav{order:3;width:100%;overflow:auto}
 <input id="partnerWebsite" type="url" placeholder="https://example.com">
 <button class="red" id="registerPartner">REGISTER</button>
 <p class="status" id="registerStatus"></p>
+
 <hr>
 <h3 style="margin-top:15px">Partner login</h3>
 <input id="partnerLoginEmail" type="email" placeholder="Email">
@@ -237,15 +254,21 @@ nav{order:3;width:100%;overflow:auto}
 <p class="status" id="financeMessage"></p>
 <div id="financeRecords"></div>
 </section>
+
 </main>
 
 <footer>
 <div class="logo">X<span>GIRL</span></div>
 <p>© 2026 X GIRL. Adults 18+ only.</p>
 <p>Only lawful, consensual adult content featuring adults may be submitted. No minors or non-consensual material.</p>
- </footer><script>
+</footer>
+
+<script>
 const ageGate=document.getElementById('ageGate');
-if(localStorage.getItem('xgirl_age_confirmed')==='yes')ageGate.classList.add('hidden');
+
+if(localStorage.getItem('xgirl_age_confirmed')==='yes'){
+ ageGate.classList.add('hidden');
+}
 
 document.getElementById('ageYes').onclick=()=>{
  localStorage.setItem('xgirl_age_confirmed','yes');
@@ -261,12 +284,16 @@ window.selectedCategory='All';
 document.querySelectorAll('[data-cat]').forEach(b=>{
  b.addEventListener('click',()=>{
   window.selectedCategory=b.dataset.cat;
-  document.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('[data-cat]').forEach(x=>{
+   x.classList.toggle('active',x===b);
+  });
   window.renderVideos?.();
  });
 });
 
-document.getElementById('search').addEventListener('input',()=>window.renderVideos?.());
+document.getElementById('search').addEventListener('input',()=>{
+ window.renderVideos?.();
+});
 </script>
 
 <script type="module">
@@ -296,7 +323,6 @@ const $=id=>document.getElementById(id);
 
 let videos={};
 let admin=false;
-let partnerListener=null;
 
 function msg(id,t){
  $(id).textContent=t;
@@ -317,10 +343,6 @@ function codeFor(uid){
 
 function setVisible(id,on){
  $(id).classList.toggle('hidden',!on);
-}
-
-function escapeText(v){
- return String(v??'');
 }
 
 function renderCard(id,v,adminMode=false){
@@ -395,7 +417,7 @@ window.renderVideos=()=>{
  Object.entries(videos).reverse().forEach(([id,v])=>{
   if(!v||!v.title||!(v.videoURL||v.fileURL))return;
 
-  if(selectedCategory!=='All'&&v.category!==selectedCategory)return;
+  if(window.selectedCategory!=='All'&&v.category!==window.selectedCategory)return;
 
   if(!(v.title+' '+v.category+' '+(v.description||'')).toLowerCase().includes(q))return;
 
@@ -517,7 +539,9 @@ function showPartner(uid,profile,status){
  onValue(ref(db,'referrals/'+uid),s=>{
   $('partnerReferralCount').textContent=Object.keys(s.val()||{}).length;
  });
-}}$('copyPartnerLink').onclick=async()=>{
+}
+
+$('copyPartnerLink').onclick=async()=>{
  try{
   await navigator.clipboard.writeText($('partnerLink').value);
   alert('Referral link copied.');
@@ -540,7 +564,9 @@ $('adminButton').onclick=()=>{
  $('adminLoginPanel').scrollIntoView({behavior:'smooth'});
 };
 
-$('closeAdminLogin').onclick=()=>setVisible('adminLoginPanel',false);
+$('closeAdminLogin').onclick=()=>{
+ setVisible('adminLoginPanel',false);
+};
 
 $('adminLogin').onclick=async()=>{
  try{
@@ -795,6 +821,6 @@ onAuthStateChanged(auth,async user=>{
  }
 });
 </script>
+
 </body>
 </html>
-<body>
