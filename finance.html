@@ -1,131 +1,222 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X GIRL - Finance Centre</title>
-
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:#f4f4f4;color:#171717}
-header{background:#171717;color:white;padding:20px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.logo{font-size:27px;font-weight:900}
-.logo span{color:#e32332}
-main{max-width:950px;margin:auto;padding:25px 5%}
-.panel{background:white;padding:22px;border-radius:8px;margin:20px 0;box-shadow:0 2px 10px #0000000b}
-h2,h3{margin-bottom:14px}
-p{line-height:1.6}
-label{font-size:13px;font-weight:bold}
-input,select{width:100%;padding:12px;border:1px solid #ccc;border-radius:5px;margin:7px 0 14px;font-size:14px}
-button{cursor:pointer;border:0;border-radius:5px;padding:12px 16px;font-weight:bold}
-.red{background:#e32332;color:white}
-.dark{background:#171717;color:white}
-.light{background:#eee;color:#171717}
-.status{font-size:13px;margin-top:12px;line-height:1.5;overflow-wrap:anywhere}
-.small{font-size:13px;color:#777;line-height:1.6}
-.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.summary div{background:#f5f5f5;padding:15px;border-radius:6px;overflow-wrap:anywhere}
-.summary strong{display:block;font-size:18px;margin-top:8px}
-.record{background:#f5f5f5;padding:14px;border-radius:6px;margin:10px 0;overflow-wrap:anywhere}
-.record p{font-size:13px;margin:5px 0}
+*{box-sizing:border-box}
+body{margin:0;background:#101018;color:#f5f5f5;font-family:Arial,sans-serif}
+header{background:#191927;padding:20px;border-bottom:1px solid #333}
+header h1{margin:0;color:#ff397d;font-size:23px}
+header p{color:#aaa;font-size:13px}
+main{max-width:950px;margin:auto;padding:16px}
+section{background:#1b1b29;padding:17px;border-radius:12px;margin:15px 0;border:1px solid #303044}
+h2{font-size:18px;color:#ff397d;margin-top:0}
+label{display:block;margin:12px 0 5px;color:#ccc;font-size:13px}
+input,select,textarea{width:100%;padding:12px;background:#101018;color:white;border:1px solid #44445b;border-radius:7px;font-size:15px}
+textarea{min-height:75px;resize:vertical}
+button,.link{display:inline-block;border:0;border-radius:7px;padding:12px 16px;background:#ff397d;color:white;font-weight:bold;margin-top:12px;cursor:pointer;text-decoration:none}
+button.secondary{background:#39394d}
+button.danger{background:#a52d42}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#29293b;padding:15px;border-radius:9px}
+.stat small{color:#aaa}
+.stat strong{display:block;font-size:20px;margin-top:8px;overflow-wrap:anywhere}
+.item{background:#252538;border:1px solid #39394d;border-radius:9px;padding:13px;margin:10px 0;overflow-wrap:anywhere}
+.item p{font-size:13px;color:#ccc;line-height:1.5}
+.status{color:#ffd166;font-weight:bold}
+.muted{color:#aaa;font-size:13px;line-height:1.5}
 .hidden{display:none!important}
-a{color:#e32332}
-footer{text-align:center;color:#777;padding:25px;font-size:12px}
-@media(max-width:600px){.summary{grid-template-columns:1fr}.panel{padding:16px}}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+hr{border:0;border-top:1px solid #39394d;margin:18px 0}
+@media(max-width:600px){.grid{grid-template-columns:1fr}main{padding:10px}}
 </style>
 </head>
-
 <body>
 
 <header>
- <div class="logo">X<span>GIRL</span> FINANCE</div>
- <a href="index.html" style="color:white;text-decoration:none;font-weight:bold">BACK TO ADMIN</a>
+<h1>X GIRL FINANCE CENTRE</h1>
+<p>Income, advertising payments, affiliate earnings and cash-out management</p>
 </header>
 
 <main>
 
-<section class="panel hidden" id="accessDenied">
- <h2>Administrator access required</h2>
- <p>You must sign in with the authorised X GIRL administrator account before viewing financial records.</p>
- <p class="small" style="margin-top:12px">Return to the homepage, tap ADMIN, and sign in using the administrator account.</p>
- <p style="margin-top:15px"><a href="index.html">RETURN TO X GIRL ADMIN LOGIN</a></p>
+<section id="loading">
+Checking administrator access...
 </section>
 
-<section class="hidden" id="financeApp">
-
- <section class="panel">
-  <h2>Finance dashboard</h2>
-  <p class="small">Private financial records for the authorised administrator.</p>
-  <button class="dark" id="financeLogout" style="margin-top:12px">LOG OUT</button>
- </section>
-
- <section class="panel">
-  <h3>Financial overview</h3>
-  <div class="summary">
-   <div>
-    <span class="small">Recorded income</span>
-    <strong id="totalIncome">UGX 0</strong>
-   </div>
-   <div>
-    <span class="small">Recorded expenses and payments</span>
-    <strong id="totalExpenses">UGX 0</strong>
-   </div>
-   <div>
-    <span class="small">Net recorded balance</span>
-    <strong id="netBalance">UGX 0</strong>
-   </div>
-  </div>
-  <p class="small" style="margin-top:12px">These figures are calculated from the records entered here. They are not automatically verified payments from advertising or affiliate providers.</p>
- </section>
-
- <section class="panel">
-  <h3>Add a financial record</h3>
-
-  <label>Transaction type</label>
-  <select id="financeType">
-   <option>Advertising income</option>
-   <option>Affiliate commission</option>
-   <option>Partner commission payable</option>
-   <option>Partner payment</option>
-   <option>Other expense</option>
-  </select>
-
-  <label>Description</label>
-  <input id="financeDescription" placeholder="Example: Affiliate payment received">
-
-  <label>Amount (UGX)</label>
-  <input id="financeAmount" type="number" min="1" step="1" placeholder="Enter amount">
-
-  <label>Status</label>
-  <select id="financeStatus">
-   <option>Received</option>
-   <option>Pending</option>
-   <option>Paid</option>
-  </select>
-
-  <button class="red" id="saveFinance">SAVE FINANCIAL RECORD</button>
-  <p class="status" id="financeMessage"></p>
- </section>
-
- <section class="panel">
-  <h3>Financial records</h3>
-  <p class="small">All saved transactions appear below, with the newest records first.</p>
-  <div id="financeRecords">Loading financial records...</div>
- </section>
-
+<section id="denied" class="hidden">
+<h2>Administrator access required</h2>
+<p class="muted">Please sign in with the authorised administrator account on the X GIRL homepage, then open this page again.</p>
+<a class="link" href="index.html">RETURN TO X GIRL</a>
 </section>
 
+<div id="financeApp" class="hidden">
+
+<section>
+<h2>Financial overview</h2>
+<div class="grid">
+<div class="stat"><small>Recorded income</small><strong id="totalIncome">UGX 0</strong></div>
+<div class="stat"><small>Recorded expenses</small><strong id="totalExpenses">UGX 0</strong></div>
+<div class="stat"><small>Net recorded balance</small><strong id="netBalance">UGX 0</strong></div>
+</div>
+<p class="muted">These figures are based on records entered in this Finance Centre. They are not live balances held by advertising platforms or banks.</p>
+</section>
+
+<section>
+<h2>1. Add financial record</h2>
+<label>Record type</label>
+<select id="recordType">
+<option value="Advertising income">Advertising income</option>
+<option value="Affiliate commission">Affiliate commission</option>
+<option value="Partner commission payable">Partner commission payable</option>
+<option value="Partner payment">Partner payment</option>
+<option value="Other expense">Other expense</option>
+</select>
+
+<label>Platform or description</label>
+<input id="recordDescription" placeholder="Example: Advertising platform payment">
+
+<label>Amount</label>
+<input id="recordAmount" type="number" min="0" step="0.01" placeholder="Enter amount">
+
+<label>Currency</label>
+<select id="recordCurrency">
+<option>UGX</option>
+<option>USD</option>
+<option>EUR</option>
+<option>GBP</option>
+</select>
+
+<label>Payment status</label>
+<select id="recordStatus">
+<option>Received</option>
+<option>Pending</option>
+<option>Paid</option>
+</select>
+
+<button id="saveRecord">SAVE FINANCIAL RECORD</button>
+<p id="recordMessage" class="muted"></p>
+</section>
+
+<section>
+<h2>2. Advertising and affiliate payout methods</h2>
+<p class="muted">Save the payout information for each platform. Check the platform's own payment instructions before entering or relying on any details.</p>
+
+<label>Advertising or affiliate platform</label>
+<input id="platformName" placeholder="Example: Platform name">
+
+<label>Payment method supported by that platform</label>
+<select id="paymentMethod">
+<option value="">Select payment method</option>
+<option>Bank transfer</option>
+<option>PayPal</option>
+<option>Payoneer</option>
+<option>Mobile Money</option>
+<option>Other - specify in notes</option>
+</select>
+
+<label>Payment currency</label>
+<select id="payoutCurrency">
+<option>USD</option>
+<option>UGX</option>
+<option>EUR</option>
+<option>GBP</option>
+</select>
+
+<label>Minimum withdrawal amount</label>
+<input id="minimumPayout" type="number" min="0" step="0.01" placeholder="Enter platform minimum">
+
+<label>Payment schedule</label>
+<select id="paymentSchedule">
+<option>Monthly</option>
+<option>Weekly</option>
+<option>Twice monthly</option>
+<option>On request</option>
+<option>Other / not confirmed</option>
+</select>
+
+<label>Receiving account label or masked reference</label>
+<input id="receivingReference" placeholder="Example: Business bank account ending 1234">
+
+<label>Platform payout instructions or other notes</label>
+<textarea id="payoutNotes" placeholder="Example: Payment is made after reaching the minimum threshold."></textarea>
+
+<p class="muted">Do not enter your account password, mobile money PIN, card security code or full banking credentials here. Add or verify actual receiving-account details directly inside the platform's official payment settings.</p>
+
+<button id="savePayout">SAVE PAYOUT METHOD</button>
+<p id="payoutMessage" class="muted"></p>
+
+<div id="payoutMethodsList"></div>
+</section>
+
+<section>
+<h2>3. Cash-out / withdrawal request</h2>
+<p class="muted">Use this section to record money you want to withdraw from an advertising or affiliate platform. You must still submit the actual withdrawal through that platform's official dashboard.</p>
+
+<label>Choose platform</label>
+<select id="withdrawPlatform">
+<option value="">Select a saved payout platform</option>
+</select>
+
+<label>Amount requested</label>
+<input id="withdrawAmount" type="number" min="0" step="0.01" placeholder="Enter withdrawal amount">
+
+<label>Currency</label>
+<select id="withdrawCurrency">
+<option>USD</option>
+<option>UGX</option>
+<option>EUR</option>
+<option>GBP</option>
+</select>
+
+<label>Receiving method</label>
+<select id="withdrawMethod">
+<option value="">Select receiving method</option>
+<option>Bank transfer</option>
+<option>PayPal</option>
+<option>Payoneer</option>
+<option>Mobile Money</option>
+<option>Other</option>
+</select>
+
+<label>Withdrawal status</label>
+<select id="withdrawStatus">
+<option>Preparing request</option>
+<option>Requested from platform</option>
+<option>Processing</option>
+<option>Paid / received</option>
+<option>Failed</option>
+</select>
+
+<label>Withdrawal reference or notes</label>
+<textarea id="withdrawNotes" placeholder="Add transaction reference or other notes. Do not enter passwords or PINs."></textarea>
+
+<button id="saveWithdrawal">SAVE CASH-OUT RECORD</button>
+<p id="withdrawMessage" class="muted"></p>
+<div id="withdrawalsList"></div>
+</section>
+
+<section>
+<h2>4. Financial records</h2>
+<div id="recordsList"><p class="muted">Loading records...</p></div>
+</section>
+
+<div class="row">
+<button class="secondary" id="refreshData">REFRESH FINANCE</button>
+<button class="danger" id="logout">SIGN OUT</button>
+</div>
+
+</div>
 </main>
-
-<footer>© 2026 X GIRL. Private administrator finance centre.</footer>
 
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import{getAuth,onAuthStateChanged,signOut}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
-import{getDatabase,ref,push,set,onValue}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
+import{getDatabase,ref,push,set,onValue,remove}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 
 const firebaseConfig={
  apiKey:'AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8',
@@ -138,153 +229,252 @@ const firebaseConfig={
 };
 
 const ADMIN_UID='TWmkvIO5OXSAYizNmKoFo6kNUyF3';
-
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getDatabase(app);
+
 const $=id=>document.getElementById(id);
+const money=(amount,currency='UGX')=>{
+ const n=Number(amount)||0;
+ return currency+' '+n.toLocaleString(undefined,{maximumFractionDigits:2});
+};
+const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
 
-let financeListenerStarted=false;
+let methods={};
+let records={};
+let withdrawals={};
 
-function message(text){
- $('financeMessage').textContent=text;
+function message(id,text){
+ $(id).textContent=text;
 }
 
-function money(amount){
- return 'UGX '+Number(amount||0).toLocaleString('en-UG');
+function makeItem(title,details,id,path){
+ const div=document.createElement('div');
+ div.className='item';
+ div.innerHTML=`
+ <strong>${safe(title)}</strong>
+ <p>${details}</p>
+ <button class="danger deleteButton">DELETE RECORD</button>`;
+ div.querySelector('.deleteButton').onclick=async()=>{
+  if(!confirm('Delete this record?'))return;
+  try{
+   await remove(ref(db,path+'/'+id));
+  }catch(e){
+   alert('Could not delete: '+e.message);
+  }
+ };
+ return div;
 }
 
-function isIncome(type){
- return type==='Advertising income'||type==='Affiliate commission';
+function renderMethods(){
+ const list=$('payoutMethodsList');
+ const select=$('withdrawPlatform');
+ list.innerHTML='';
+ select.innerHTML='<option value="">Select a saved payout platform</option>';
+
+ Object.entries(methods).forEach(([id,m])=>{
+  const option=document.createElement('option');
+  option.value=id;
+  option.textContent=m.platform;
+  select.appendChild(option);
+
+  list.appendChild(makeItem(
+   m.platform,
+   'Method: '+safe(m.method)+
+   '<br>Currency: '+safe(m.currency)+
+   '<br>Minimum withdrawal: '+safe(m.minimum)+
+   '<br>Schedule: '+safe(m.schedule)+
+   '<br>Receiving reference: '+safe(m.reference||'Not entered')+
+   '<br>Notes: '+safe(m.notes||'None'),
+   id,'finance/payoutMethods'
+  ));
+ });
+ if(!Object.keys(methods).length){
+  list.innerHTML='<p class="muted">No payout methods saved yet.</p>';
+ }
 }
 
-function renderFinance(data){
- const box=$('financeRecords');
- box.replaceChildren();
+function renderWithdrawals(){
+ const list=$('withdrawalsList');
+ list.innerHTML='';
+ Object.entries(withdrawals).reverse().forEach(([id,w])=>{
+  list.appendChild(makeItem(
+   money(w.amount,w.currency)+' - '+w.platform,
+   'Method: '+safe(w.method)+
+   '<br>Status: <span class="status">'+safe(w.status)+'</span>'+
+   '<br>Date: '+safe(new Date(w.createdAt||Date.now()).toLocaleString())+
+   '<br>Notes: '+safe(w.notes||'None'),
+   id,'finance/withdrawals'
+  ));
+ });
+ if(!Object.keys(withdrawals).length){
+  list.innerHTML='<p class="muted">No cash-out records yet.</p>';
+ }
+}
 
- const records=Object.entries(data||{});
+function renderRecords(){
+ const list=$('recordsList');
+ list.innerHTML='';
  let income=0;
  let expenses=0;
 
- records.forEach(([id,record])=>{
-  const amount=Number(record.amount||0);
-
-  if(isIncome(record.type)){
-   if(record.status==='Received')income+=amount;
+ Object.entries(records).reverse().forEach(([id,r])=>{
+  const amount=Number(r.amount)||0;
+  const type=String(r.type||'');
+  if(type==='Advertising income'||type==='Affiliate commission'){
+   if(r.status==='Received')income+=amount;
   }else{
-   if(record.status==='Paid')expenses+=amount;
+   if(r.status==='Paid')expenses+=amount;
   }
+
+  list.appendChild(makeItem(
+   safe(r.description||type)+' - '+money(amount,r.currency),
+   'Type: '+safe(type)+
+   '<br>Status: <span class="status">'+safe(r.status)+'</span>'+
+   '<br>Date: '+safe(new Date(r.createdAt||Date.now()).toLocaleString()),
+   id,'finance/records'
+  ));
  });
 
- $('totalIncome').textContent=money(income);
- $('totalExpenses').textContent=money(expenses);
- $('netBalance').textContent=money(income-expenses);
+ $('totalIncome').textContent='UGX '+income.toLocaleString();
+ $('totalExpenses').textContent='UGX '+expenses.toLocaleString();
+ $('netBalance').textContent='UGX '+(income-expenses).toLocaleString();
 
- if(!records.length){
-  box.textContent='No financial records have been added yet.';
-  return;
+ if(!Object.keys(records).length){
+  list.innerHTML='<p class="muted">No financial records saved yet.</p>';
  }
+}
 
- records.reverse().forEach(([id,record])=>{
-  const item=document.createElement('div');
-  item.className='record';
+function loadData(){
+ onValue(ref(db,'finance/payoutMethods'),snap=>{
+  methods=snap.val()||{};
+  renderMethods();
+ });
 
-  const heading=document.createElement('strong');
-  heading.textContent=record.type||'Financial record';
+ onValue(ref(db,'finance/records'),snap=>{
+  records=snap.val()||{};
+  renderRecords();
+ });
 
-  const description=document.createElement('p');
-  description.textContent=record.description||'No description';
-
-  const amount=document.createElement('p');
-  amount.textContent='Amount: '+money(record.amount);
-
-  const status=document.createElement('p');
-  status.textContent='Status: '+(record.status||'Not specified');
-
-  const date=document.createElement('p');
-  date.textContent='Date: '+(record.createdAt?new Date(record.createdAt).toLocaleString():'Not recorded');
-
-  const remove=document.createElement('button');
-  remove.className='dark';
-  remove.style.marginTop='9px';
-  remove.textContent='DELETE RECORD';
-
-  remove.onclick=async()=>{
-   if(!confirm('Are you sure you want to permanently delete this financial record?'))return;
-
-   try{
-    await set(ref(db,'finance/'+id),null);
-    message('Financial record deleted.');
-   }catch(error){
-    message('Could not delete record: '+error.message);
-   }
-  };
-
-  item.append(heading,description,amount,status,date,remove);
-  box.append(item);
+ onValue(ref(db,'finance/withdrawals'),snap=>{
+  withdrawals=snap.val()||{};
+  renderWithdrawals();
  });
 }
 
-function startFinance(){
- if(financeListenerStarted)return;
- financeListenerStarted=true;
+onAuthStateChanged(auth,user=>{
+ $('loading').classList.add('hidden');
 
- onValue(ref(db,'finance'),snapshot=>{
-  renderFinance(snapshot.val()||{});
- },error=>{
-  $('financeRecords').textContent='Could not load records: '+error.message;
- });
-}
+ if(user&&user.uid===ADMIN_UID){
+  $('financeApp').classList.remove('hidden');
+  $('denied').classList.add('hidden');
+  loadData();
+ }else{
+  $('financeApp').classList.add('hidden');
+  $('denied').classList.remove('hidden');
+ }
+});
 
-$('saveFinance').onclick=async()=>{
- const type=$('financeType').value;
- const description=$('financeDescription').value.trim();
- const amount=Number($('financeAmount').value);
- const status=$('financeStatus').value;
-
- if(!description||!Number.isFinite(amount)||amount<=0){
-  message('Enter a description and a valid amount greater than zero.');
+$('saveRecord').onclick=async()=>{
+ const amount=Number($('recordAmount').value);
+ if(!Number.isFinite(amount)||amount<=0){
+  message('recordMessage','Enter a valid amount.');
   return;
  }
-
  try{
-  await set(push(ref(db,'finance')),{
-   type,
-   description,
+  await set(push(ref(db,'finance/records')),{
+   type:$('recordType').value,
+   description:$('recordDescription').value.trim(),
    amount,
-   status,
+   currency:$('recordCurrency').value,
+   status:$('recordStatus').value,
    createdAt:Date.now(),
    recordedBy:auth.currentUser.uid
   });
-
-  message('Financial record saved successfully.');
-  $('financeDescription').value='';
-  $('financeAmount').value='';
- }catch(error){
-  message('Could not save record: '+error.message);
+  message('recordMessage','Financial record saved.');
+  $('recordDescription').value='';
+  $('recordAmount').value='';
+ }catch(e){
+  message('recordMessage','Error: '+e.message);
  }
 };
 
-$('financeLogout').onclick=async()=>{
+$('savePayout').onclick=async()=>{
+ const platform=$('platformName').value.trim();
+ const method=$('paymentMethod').value;
+ const minimum=Number($('minimumPayout').value);
+
+ if(!platform||!method||!Number.isFinite(minimum)||minimum<0){
+  message('payoutMessage','Enter the platform, payment method and a valid minimum amount.');
+  return;
+ }
+
  try{
-  await signOut(auth);
-  location.href='index.html';
- }catch(error){
-  message('Logout failed: '+error.message);
+  await set(push(ref(db,'finance/payoutMethods')),{
+   platform,
+   method,
+   currency:$('payoutCurrency').value,
+   minimum,
+   schedule:$('paymentSchedule').value,
+   reference:$('receivingReference').value.trim(),
+   notes:$('payoutNotes').value.trim(),
+   createdAt:Date.now(),
+   recordedBy:auth.currentUser.uid
+  });
+  message('payoutMessage','Payout method saved successfully.');
+  $('platformName').value='';
+  $('minimumPayout').value='';
+  $('receivingReference').value='';
+  $('payoutNotes').value='';
+ }catch(e){
+  message('payoutMessage','Error: '+e.message);
  }
 };
 
-onAuthStateChanged(auth,user=>{
- if(user&&user.uid===ADMIN_UID){
-  $('accessDenied').classList.add('hidden');
-  $('financeApp').classList.remove('hidden');
-  startFinance();
- }else{
-  $('financeApp').classList.add('hidden');
-  $('accessDenied').classList.remove('hidden');
- }
-});
-</script>
+$('saveWithdrawal').onclick=async()=>{
+ const platformId=$('withdrawPlatform').value;
+ const amount=Number($('withdrawAmount').value);
+ const method=$('withdrawMethod').value;
 
+ if(!platformId||!Number.isFinite(amount)||amount<=0||!method){
+  message('withdrawMessage','Select a platform, enter a valid amount and select a receiving method.');
+  return;
+ }
+
+ const platform=methods[platformId];
+ if(!platform){
+  message('withdrawMessage','That payout platform could not be found. Refresh and try again.');
+  return;
+ }
+
+ try{
+  await set(push(ref(db,'finance/withdrawals')),{
+   platform:platform.platform,
+   platformId,
+   amount,
+   currency:$('withdrawCurrency').value,
+   method,
+   status:$('withdrawStatus').value,
+   notes:$('withdrawNotes').value.trim(),
+   createdAt:Date.now(),
+   recordedBy:auth.currentUser.uid
+  });
+  message('withdrawMessage','Cash-out record saved. Remember to submit the actual withdrawal on the platform.');
+  $('withdrawAmount').value='';
+  $('withdrawNotes').value='';
+ }catch(e){
+  message('withdrawMessage','Error: '+e.message);
+ }
+};
+
+$('refreshData').onclick=()=>location.reload();
+
+$('logout').onclick=async()=>{
+ await signOut(auth);
+ location.href='index.html';
+};
+</script>
 </body>
 </html>
