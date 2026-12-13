@@ -44,9 +44,9 @@ main{max-width:1350px;margin:auto;padding:35px 5%}
 .partner button{background:#e32332;color:white;padding:13px 22px;border:0;border-radius:4px;cursor:pointer}
 .ad{margin-top:35px;background:white;border:1px dashed #bbb;padding:25px;text-align:center;color:#888}
 footer{margin-top:55px;background:#171717;color:#aaa;padding:35px 5%;text-align:center}
-footer .logo{color:white;margin-bottom:12px}
+footer .logo{color:white}
 
-/* Login window */
+/* Admin login */
 .modal{display:none;position:fixed;inset:0;background:#000b;z-index:9999;align-items:center;justify-content:center;padding:18px}
 .login-box{background:white;padding:27px;border-radius:10px;width:100%;max-width:390px;position:relative}
 .login-box h2{margin-bottom:10px}
@@ -57,6 +57,7 @@ footer .logo{color:white;margin-bottom:12px}
 .login-close{background:#eee;color:#171717}
 .login-message{font-size:13px;overflow-wrap:anywhere;margin-top:12px;min-height:18px;color:#333}
 #logoutButton{display:none;background:#171717;color:white}
+
 @media(max-width:750px){
 header{padding:0 4%;height:65px}
 nav{display:none}
@@ -80,6 +81,7 @@ nav{display:none}
 </head>
 
 <body>
+
 <header>
  <div class="logo">X<span>GIRL</span></div>
  <nav>
@@ -172,7 +174,6 @@ nav{display:none}
  <p>© 2026 X GIRL. All rights reserved.</p>
 </footer>
 
-<!-- Admin login -->
 <div class="modal" id="adminModal">
  <div class="login-box">
   <h2>X GIRL ADMIN</h2>
@@ -210,7 +211,7 @@ function searchVideos(){
 
 <script type="module">
 import {initializeApp}
- from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 
 import {
  getAuth,
@@ -219,14 +220,16 @@ import {
  signOut
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
+/* Firebase configuration from your supplied Firebase snippet */
 const firebaseConfig={
- apiKey:"AIzaSyCiwlxVv89D7SCpatoSosHkO46VNHLHf8",
+ apiKey:"AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8",
  authDomain:"x-girl-4beab.firebaseapp.com",
  databaseURL:"https://x-girl-4beab-default-rtdb.firebaseio.com",
  projectId:"x-girl-4beab",
  storageBucket:"x-girl-4beab.firebasestorage.app",
  messagingSenderId:"989353676754",
- appId:"1:989353676754:web:1cc7d5d3583169f470020b"
+ appId:"1:989353676754:web:1cc7d5d3583169f470020b",
+ measurementId:"G-BPZVN3DMTK"
 };
 
 const app=initializeApp(firebaseConfig);
@@ -261,12 +264,12 @@ loginButton.addEventListener("click",async()=>{
  }
 
  loginButton.disabled=true;
- message.textContent="Signing in...";
+ message.textContent="Connecting to Firebase...";
 
  try{
   await signInWithEmailAndPassword(auth,email,password);
  }catch(error){
-  message.textContent="Login failed: "+error.message;
+  message.textContent="Login failed: "+(error.code||"unknown-error")+" — "+error.message;
  }finally{
   loginButton.disabled=false;
  }
@@ -278,7 +281,7 @@ logoutButton.addEventListener("click",async()=>{
   message.textContent="You have signed out.";
   passwordInput.value="";
  }catch(error){
-  message.textContent="Could not sign out. Please try again.";
+  message.textContent="Sign out failed: "+(error.code||"unknown-error");
  }
 });
 
@@ -298,5 +301,6 @@ onAuthStateChanged(auth,user=>{
  }
 });
 </script>
+
 </body>
 </html>
