@@ -37,6 +37,9 @@ main{max-width:1200px;margin:auto;padding:24px 5%}
 .thumb img{width:100%;height:100%;object-fit:cover}
 .card p,.small{color:#777;font-size:13px;line-height:1.6;margin:8px 0;overflow-wrap:anywhere}
 .card h3{overflow-wrap:anywhere}
+.video-player{width:100%;margin-top:12px;overflow:hidden;border-radius:7px;background:#000}
+.video-player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
+.video-player video{display:block;width:100%;max-height:420px;background:#000}
 .panel{margin:22px 0;padding:22px}
 .panel h2,.panel h3{margin-bottom:14px}
 .item{padding:12px;background:#f5f5f5;margin:9px 0;border-radius:5px;overflow-wrap:anywhere}
@@ -400,232 +403,700 @@ $('adminLogin').onclick=async()=>{
 
 /* VIDEO DISPLAY: SIX PER PAGE */
 function videoSource(video){return validURL(video.videoURL||video.fileURL||video.videoUrl||video.fileUrl||video.url||'')}
+
 function renderCard(id,video,adminMode=false){
- const card=document.createElement('article');card.className='card';
- const thumb=document.createElement('div');thumb.className='thumb';
+ const card=document.createElement('article');
+ card.className='card';
+
+ const thumb=document.createElement('div');
+ thumb.className='thumb';
  const imageURL=validURL(video.thumbnailURL||video.thumbnailUrl||'');
- if(imageURL){const image=document.createElement('img');image.src=imageURL;image.alt='Video thumbnail';image.loading='lazy';thumb.append(image)}
- else thumb.textContent='▶';
- const title=document.createElement('h3');title.textContent=video.title||'Untitled';
- const category=document.createElement('p');category.textContent=video.category||'Uncategorised';
- const description=document.createElement('p');description.textContent=video.description||'';
- card.append(thumb,title,category,description);
- const source=videoSource(video);
- if(source){
-  const watch=document.createElement('a');watch.href=source;watch.target='_blank';watch.rel='noopener noreferrer';
-  watch.className='red';watch.style.cssText='display:inline-block;padding:10px;text-decoration:none;border-radius:5px;font-weight:bold';watch.textContent='WATCH';card.append(watch);
+
+ if(imageURL){
+  const image=document.createElement('img');
+  image.src=imageURL;
+  image.alt='Video thumbnail';
+  image.loading='lazy';
+  thumb.append(image);
  }else{
-  const unavailable=document.createElement('p');unavailable.textContent='Video link unavailable';card.append(unavailable);
+  thumb.textContent='▶';
  }
+
+ const title=document.createElement('h3');
+ title.textContent=video.title||'Untitled';
+
+ const category=document.createElement('p');
+ category.textContent=video.category||'Uncategorised';
+
+ const description=document.createElement('p');
+ description.textContent=video.description||'';
+
+ card.append(thumb,title,category,description);
+
+ const source=videoSource(video);
+
+ if(source){
+  const watch=document.createElement('button');
+  watch.className='red';
+  watch.textContent='WATCH';
+
+  const playerBox=document.createElement('div');
+  playerBox.className='video-player hidden';
+
+  watch.onclick=()=>{
+   if(!playerBox.classList.contains('hidden')){
+    playerBox.replaceChildren();
+    playerBox.classList.add('hidden');
+    watch.textContent='WATCH';
+    return;
+   }
+
+   playerBox.replaceChildren();
+
+   let parsed;
+   try{
+    parsed=new URL(source);
+   }catch{
+    alert('Invalid video address.');
+    return;
+   }
+
+   const isDoodEmbed=
+    parsed.protocol==='https:' &&
+    parsed.hostname==='playmogo.com' &&
+    /^\/e\/[a-zA-Z0-9_-]+\/?$/.test(parsed.pathname);
+
+   if(isDoodEmbed){
+    const frame=document.createElement('iframe');
+    frame.src=parsed.href;
+    frame.title=title.textContent;
+    frame.allow='autoplay; fullscreen; picture-in-picture';
+    frame.allowFullscreen=true;
+    frame.loading='lazy';
+    frame.referrerPolicy='strict-origin-when-cross-origin';
+    playerBox.append(frame);
+   }else if(
+    parsed.protocol==='https:' &&
+    /\.(mp4|webm|ogg)$/i.test(parsed.pathname)
+   ){
+    const player=document.createElement('video');
+    player.controls=true;
+    player.playsInline=true;
+    player.preload='metadata';
+    const videoFile=document.createElement('source');
+    videoFile.src=parsed.href;
+    player.append(videoFile);
+    playerBox.append(player);
+    player.play().catch(()=>{});
+   }else{
+    alert('Unsupported video link. Use the tested playmogo.com/e/ embed link or a direct MP4/WebM video URL.');
+    return;
+   }
+
+   playerBox.classList.remove('hidden');
+   watch.textContent='CLOSE VIDEO';
+  };
+
+  card.append(watch,playerBox);
+ }else{
+  const unavailable=document.createElement('p');
+  unavailable.textContent='Video link unavailable';
+  card.append(unavailable);
+ }
+
  if(adminMode){
-  const removeButton=document.createElement('button');removeButton.className='dark';removeButton.style.marginTop='10px';removeButton.textContent='DELETE';
-  removeButton.onclick=async()=>{if(confirm('Delete this video record?'))try{await remove(ref(db,'videos/'+id))}catch(error){alert(error.message)}};
+  const removeButton=document.createElement('button');
+  removeButton.className='dark';
+  removeButton.style.marginTop='10px';
+  removeButton.textContent='DELETE';
+
+  removeButton.onclick=async()=>{
+   if(confirm('Delete this video record?')){
+    try{
+     await remove(ref(db,'videos/'+id));
+    }catch(error){
+     alert(error.message);
+    }
+   }
+  };
+
   card.append(removeButton);
  }
+
  return card;
 }
 
 window.renderVideos=()=>{
- const grid=$('videoGrid');grid.replaceChildren();
+ const grid=$('videoGrid');
+ grid.replaceChildren();
  const search=$('search').value.trim().toLowerCase();
+
  const filtered=Object.entries(videos).reverse().filter(([id,video])=>{
   if(!video||typeof video!=='object')return false;
   if(window.selectedCategory!=='All'&&video.category!==window.selectedCategory)return false;
   const searchable=[video.title||'',video.category||'',video.description||''].join(' ').toLowerCase();
   return searchable.includes(search);
  });
- const perPage=6,totalPages=Math.max(1,Math.ceil(filtered.length/perPage));
+
+ const perPage=6;
+ const totalPages=Math.max(1,Math.ceil(filtered.length/perPage));
  window.videoPage=Math.min(Math.max(1,window.videoPage),totalPages);
+
  const start=(window.videoPage-1)*perPage;
  const pageVideos=filtered.slice(start,start+perPage);
- if(!pageVideos.length){grid.textContent='No videos found in this collection.'}
- else pageVideos.forEach(([id,video])=>grid.append(renderCard(id,video)));
+
+ if(!pageVideos.length){
+  grid.textContent='No videos found in this collection.';
+ }else{
+  pageVideos.forEach(([id,video])=>grid.append(renderCard(id,video)));
+ }
+
  $('pageInfo').textContent='Page '+window.videoPage+' of '+totalPages+' | '+filtered.length+' videos';
  $('previousVideos').disabled=window.videoPage===1;
  $('nextVideos').disabled=window.videoPage===totalPages;
 };
-$('previousVideos').onclick=()=>{if(window.videoPage>1){window.videoPage--;window.renderVideos();$('videos').scrollIntoView({behavior:'smooth'})}};
-$('nextVideos').onclick=()=>{window.videoPage++;window.renderVideos();$('videos').scrollIntoView({behavior:'smooth'})};
+
+$('previousVideos').onclick=()=>{
+ if(window.videoPage>1){
+  window.videoPage--;
+  window.renderVideos();
+  $('videos').scrollIntoView({behavior:'smooth'});
+ }
+};
+
+$('nextVideos').onclick=()=>{
+ window.videoPage++;
+ window.renderVideos();
+ $('videos').scrollIntoView({behavior:'smooth'});
+};
 
 function renderAdminVideos(){
- const box=$('adminVideos');box.replaceChildren();
+ const box=$('adminVideos');
+ box.replaceChildren();
  const entries=Object.entries(videos);
- if(!entries.length){box.textContent='No videos published.';return}
+
+ if(!entries.length){
+  box.textContent='No videos published.';
+  return;
+ }
+
  entries.reverse().forEach(([id,video])=>box.append(renderCard(id,video,true)));
 }
+
 onValue(ref(db,'videos'),snapshot=>{
  videos=snapshot.val()||{};
  window.videoPage=1;
  window.renderVideos();
  if(admin)renderAdminVideos();
-},error=>{$('videoGrid').textContent='Unable to load videos: '+error.message});
+},error=>{
+ $('videoGrid').textContent='Unable to load videos: '+error.message;
+});
 
 /* PARTNER REGISTRATION */
 $('registerPartner').onclick=async()=>{
- const name=$('partnerName').value.trim(),email=$('partnerEmail').value.trim(),password=$('partnerPassword').value,website=validURL($('partnerWebsite').value.trim());
- if(!name||!email||password.length<6||!website){msg('registerStatus','Enter a name, valid email, password of at least 6 characters and valid website URL.');return}
+ const name=$('partnerName').value.trim();
+ const email=$('partnerEmail').value.trim();
+ const password=$('partnerPassword').value;
+ const website=validURL($('partnerWebsite').value.trim());
+
+ if(!name||!email||password.length<6||!website){
+  msg('registerStatus','Enter a name, valid email, password of at least 6 characters and valid website URL.');
+  return;
+ }
+
  try{
-  const credential=await createUserWithEmailAndPassword(auth,email,password),uid=credential.user.uid;
+  const credential=await createUserWithEmailAndPassword(auth,email,password);
+  const uid=credential.user.uid;
+
   await set(ref(db,'partners/'+uid+'/profile'),{name,email,website,createdAt:Date.now()});
   await set(ref(db,'partners/'+uid+'/status'),{value:'Pending review',code:codeFor(uid)});
+
   const referral=new URLSearchParams(location.search).get('ref');
+
   if(referral){
-   const partnersSnapshot=await get(ref(db,'partners'));let partnerUid=null;
-   partnersSnapshot.forEach(child=>{if(child.child('status/code').val()===referral)partnerUid=child.key});
-   if(partnerUid&&partnerUid!==uid)await set(ref(db,'referrals/'+partnerUid+'/'+uid),{code:referral,createdAt:Date.now()});
+   const partnersSnapshot=await get(ref(db,'partners'));
+   let partnerUid=null;
+
+   partnersSnapshot.forEach(child=>{
+    if(child.child('status/code').val()===referral)partnerUid=child.key;
+   });
+
+   if(partnerUid&&partnerUid!==uid){
+    await set(ref(db,'referrals/'+partnerUid+'/'+uid),{code:referral,createdAt:Date.now()});
+   }
   }
+
   msg('registerStatus','Application submitted. It is pending administrator review.');
- }catch(error){msg('registerStatus','Registration failed: '+error.message)}
+ }catch(error){
+  msg('registerStatus','Registration failed: '+error.message);
+ }
 };
+
 $('partnerLogin').onclick=async()=>{
- try{await signInWithEmailAndPassword(auth,$('partnerLoginEmail').value.trim(),$('partnerLoginPassword').value);msg('partnerLoginStatus','Signed in.')}
- catch(error){msg('partnerLoginStatus','Login failed: '+error.message)}
+ try{
+  await signInWithEmailAndPassword(auth,$('partnerLoginEmail').value.trim(),$('partnerLoginPassword').value);
+  msg('partnerLoginStatus','Signed in.');
+ }catch(error){
+  msg('partnerLoginStatus','Login failed: '+error.message);
+ }
 };
+
 function showPartner(uid,profile,status){
- setVisible('partnerRegister',false);setVisible('partnerDashboard',true);
+ setVisible('partnerRegister',false);
+ setVisible('partnerDashboard',true);
+
  $('partnerDisplayName').textContent=profile?.name||'Partner';
  $('partnerApproval').textContent=status?.value||'Pending review';
  $('partnerCode').textContent=status?.code||codeFor(uid);
- const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('ref',status?.code||codeFor(uid));$('partnerLink').value=url.href;
- onValue(ref(db,'referrals/'+uid),snapshot=>{$('partnerReferralCount').textContent=Object.keys(snapshot.val()||{}).length});
+
+ const url=new URL(location.href);
+ url.search='';
+ url.hash='';
+ url.searchParams.set('ref',status?.code||codeFor(uid));
+ $('partnerLink').value=url.href;
+
+ onValue(ref(db,'referrals/'+uid),snapshot=>{
+  $('partnerReferralCount').textContent=Object.keys(snapshot.val()||{}).length;
+ });
 }
+
 $('copyPartnerLink').onclick=async()=>{
- try{await navigator.clipboard.writeText($('partnerLink').value);alert('Referral link copied.')}
- catch{$('partnerLink').select();document.execCommand('copy');alert('Copy attempted.')}
+ try{
+  await navigator.clipboard.writeText($('partnerLink').value);
+  alert('Referral link copied.');
+ }catch{
+  $('partnerLink').select();
+  document.execCommand('copy');
+  alert('Copy attempted.');
+ }
 };
-$('partnerLogout').onclick=async()=>{try{await signOut(auth)}catch(error){alert(error.message)}};
+
+$('partnerLogout').onclick=async()=>{
+ try{await signOut(auth)}catch(error){alert(error.message)}
+};
 
 /* PUBLISH VIDEO */
 $('publishVideo').onclick=async()=>{
- if(!admin){msg('videoStatus','Administrator sign-in required.');return}
- const title=$('videoTitle').value.trim(),category=$('videoCategory').value,url=validURL($('videoURL').value.trim()),thumbnail=validURL($('thumbnailURL').value.trim()),file=$('videoFile').files[0];
- if(!title){msg('videoStatus','Enter a video title.');return}
- if(!file&&!url){msg('videoStatus','Choose a video file OR enter a video URL.');return}
- if(file&&(!file.type.startsWith('video/')||file.size>500*1024*1024)){msg('videoStatus','Choose a supported video file no larger than 500 MB.');return}
+ if(!admin){
+  msg('videoStatus','Administrator sign-in required.');
+  return;
+ }
+
+ const title=$('videoTitle').value.trim();
+ const category=$('videoCategory').value;
+ const url=validURL($('videoURL').value.trim());
+ const thumbnail=validURL($('thumbnailURL').value.trim());
+ const file=$('videoFile').files[0];
+
+ if(!title){
+  msg('videoStatus','Enter a video title.');
+  return;
+ }
+
+ if(!file&&!url){
+  msg('videoStatus','Choose a video file OR enter a video URL.');
+  return;
+ }
+
+ if(file&&(!file.type.startsWith('video/')||file.size>500*1024*1024)){
+  msg('videoStatus','Choose a supported video file no larger than 500 MB.');
+  return;
+ }
+
  try{
   let fileURL='';
+
   if(file){
    msg('videoStatus','Uploading video file...');
+
    const path='videos/'+auth.currentUser.uid+'/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
    const task=uploadBytesResumable(storageRef(storage,path),file,{contentType:file.type});
-   fileURL=await new Promise((resolve,reject)=>task.on('state_changed',snapshot=>msg('videoStatus','Uploading: '+Math.round(snapshot.bytesTransferred/snapshot.totalBytes*100)+'%'),reject,async()=>{try{resolve(await getDownloadURL(task.snapshot.ref))}catch(error){reject(error)}}));
+
+   fileURL=await new Promise((resolve,reject)=>{
+    task.on('state_changed',
+     snapshot=>msg('videoStatus','Uploading: '+Math.round(snapshot.bytesTransferred/snapshot.totalBytes*100)+'%'),
+     reject,
+     async()=>{
+      try{resolve(await getDownloadURL(task.snapshot.ref))}
+      catch(error){reject(error)}
+     }
+    );
+   });
   }
-  await set(push(ref(db,'videos')),{title,category,videoURL:url,fileURL,thumbnailURL:thumbnail,description:$('videoDescription').value.trim(),createdAt:Date.now(),publishedBy:auth.currentUser.uid});
-  msg('videoStatus','Published successfully.');$('videoTitle').value='';$('videoURL').value='';$('thumbnailURL').value='';$('videoDescription').value='';$('videoFile').value='';
- }catch(error){msg('videoStatus','Publishing failed: '+error.message+' Check Firebase Storage configuration and permissions.')}
+
+  await set(push(ref(db,'videos')),{
+   title,
+   category,
+   videoURL:url,
+   fileURL,
+   thumbnailURL:thumbnail,
+   description:$('videoDescription').value.trim(),
+   createdAt:Date.now(),
+   publishedBy:auth.currentUser.uid
+  });
+
+  msg('videoStatus','Published successfully.');
+  $('videoTitle').value='';
+  $('videoURL').value='';
+  $('thumbnailURL').value='';
+  $('videoDescription').value='';
+  $('videoFile').value='';
+ }catch(error){
+  msg('videoStatus','Publishing failed: '+error.message+' Check Firebase Storage configuration and permissions.');
+ }
 };
 
 /* ADMIN PARTNER APPLICATIONS */
 function loadAdmin(){
  onValue(ref(db,'partners'),snapshot=>{
-  const box=$('partnerApplications');box.replaceChildren();const list=Object.entries(snapshot.val()||{});
-  if(!list.length){box.textContent='No partner applications.';return}
+  const box=$('partnerApplications');
+  box.replaceChildren();
+  const list=Object.entries(snapshot.val()||{});
+
+  if(!list.length){
+   box.textContent='No partner applications.';
+   return;
+  }
+
   list.forEach(([uid,partner])=>{
-   const profile=partner.profile||{},status=partner.status||{},item=document.createElement('div');item.className='item';
-   const info=document.createElement('p');info.textContent=(profile.name||'Partner')+' | '+(profile.email||'')+' | '+(profile.website||'')+' | '+(status.value||'Pending');
-   const approve=document.createElement('button');approve.className='red';approve.textContent='APPROVE';
-   approve.onclick=async()=>{try{await update(ref(db,'partners/'+uid+'/status'),{value:'Approved'})}catch(error){alert(error.message)}};
-   const reject=document.createElement('button');reject.className='dark';reject.style.marginLeft='7px';reject.textContent='REJECT';
-   reject.onclick=async()=>{try{await update(ref(db,'partners/'+uid+'/status'),{value:'Rejected'})}catch(error){alert(error.message)}};
-   item.append(info,approve,reject);box.append(item);
+   const profile=partner.profile||{};
+   const status=partner.status||{};
+   const item=document.createElement('div');
+   item.className='item';
+
+   const info=document.createElement('p');
+   info.textContent=(profile.name||'Partner')+' | '+(profile.email||'')+' | '+(profile.website||'')+' | '+(status.value||'Pending');
+
+   const approve=document.createElement('button');
+   approve.className='red';
+   approve.textContent='APPROVE';
+   approve.onclick=async()=>{
+    try{await update(ref(db,'partners/'+uid+'/status'),{value:'Approved'})}
+    catch(error){alert(error.message)}
+   };
+
+   const reject=document.createElement('button');
+   reject.className='dark';
+   reject.style.marginLeft='7px';
+   reject.textContent='REJECT';
+   reject.onclick=async()=>{
+    try{await update(ref(db,'partners/'+uid+'/status'),{value:'Rejected'})}
+    catch(error){alert(error.message)}
+   };
+
+   item.append(info,approve,reject);
+   box.append(item);
   });
- },error=>{$('partnerApplications').textContent='Unable to load applications: '+error.message});
+ },error=>{
+  $('partnerApplications').textContent='Unable to load applications: '+error.message;
+ });
+
  renderAdminVideos();
 }
 
 /* FINANCE */
 function financeMessage(id,text){if($(id))$(id).textContent=text}
-function financeMoney(amount,currency='UGX'){return currency+' '+(Number(amount)||0).toLocaleString(undefined,{maximumFractionDigits:2})}
-function financeTotalsText(totals){const entries=Object.entries(totals).filter(([currency,value])=>value!==0);return entries.length?entries.map(([currency,value])=>financeMoney(value,currency)).join(' | '):'UGX 0'}
-function financeAddItem(container,title,details,id,path){
- const div=document.createElement('div');div.className='finance-item';
- const heading=document.createElement('strong');heading.textContent=title;
- const paragraph=document.createElement('p');paragraph.style.whiteSpace='pre-line';paragraph.textContent=details;
- const removeButton=document.createElement('button');removeButton.className='danger';removeButton.textContent='DELETE RECORD';
- removeButton.onclick=async()=>{if(!confirm('Delete this record?'))return;try{await remove(ref(db,path+'/'+id))}catch(error){alert('Could not delete: '+error.message)}};
- div.append(heading,paragraph,removeButton);container.append(div);
+function financeMoney(amount,currency='UGX'){
+ return currency+' '+(Number(amount)||0).toLocaleString(undefined,{maximumFractionDigits:2});
 }
+function financeTotalsText(totals){
+ const entries=Object.entries(totals).filter(([currency,value])=>value!==0);
+ return entries.length?entries.map(([currency,value])=>financeMoney(value,currency)).join(' | '):'UGX 0';
+}
+
+function financeAddItem(container,title,details,id,path){
+ const div=document.createElement('div');
+ div.className='finance-item';
+
+ const heading=document.createElement('strong');
+ heading.textContent=title;
+
+ const paragraph=document.createElement('p');
+ paragraph.style.whiteSpace='pre-line';
+ paragraph.textContent=details;
+
+ const removeButton=document.createElement('button');
+ removeButton.className='danger';
+ removeButton.textContent='DELETE RECORD';
+
+ removeButton.onclick=async()=>{
+  if(!confirm('Delete this record?'))return;
+  try{await remove(ref(db,path+'/'+id))}
+  catch(error){alert('Could not delete: '+error.message)}
+ };
+
+ div.append(heading,paragraph,removeButton);
+ container.append(div);
+}
+
 function renderFinanceMethods(){
- const list=$('financePayoutMethodsList'),select=$('financeWithdrawPlatform');list.replaceChildren();select.innerHTML='<option value="">Select a saved payout platform</option>';
+ const list=$('financePayoutMethodsList');
+ const select=$('financeWithdrawPlatform');
+ list.replaceChildren();
+ select.innerHTML='<option value="">Select a saved payout platform</option>';
+
  Object.entries(financeMethods).forEach(([id,method])=>{
-  const option=document.createElement('option');option.value=id;option.textContent=method.platform||'Unnamed platform';select.append(option);
-  const details=['Method: '+(method.method||'Not entered'),'Currency: '+(method.currency||'Not entered'),'Minimum withdrawal: '+financeMoney(method.minimum,method.currency||'USD'),'Schedule: '+(method.schedule||'Not entered'),'Receiving reference: '+(method.reference||'Not entered'),'Notes: '+(method.notes||'None')].join('\n');
+  const option=document.createElement('option');
+  option.value=id;
+  option.textContent=method.platform||'Unnamed platform';
+  select.append(option);
+
+  const details=[
+   'Method: '+(method.method||'Not entered'),
+   'Currency: '+(method.currency||'Not entered'),
+   'Minimum withdrawal: '+financeMoney(method.minimum,method.currency||'USD'),
+   'Schedule: '+(method.schedule||'Not entered'),
+   'Receiving reference: '+(method.reference||'Not entered'),
+   'Notes: '+(method.notes||'None')
+  ].join('\n');
+
   financeAddItem(list,method.platform||'Unnamed platform',details,id,'finance/payoutMethods');
  });
+
  if(!Object.keys(financeMethods).length)list.textContent='No payout methods saved yet.';
 }
+
 function renderFinanceWithdrawals(){
- const list=$('financeWithdrawalsList');list.replaceChildren();const entries=Object.entries(financeWithdrawals).reverse();
- entries.forEach(([id,w])=>financeAddItem(list,financeMoney(w.amount,w.currency)+' - '+(w.platform||'Platform'),['Method: '+(w.method||'Not entered'),'Status: '+(w.status||'Not entered'),'Date: '+new Date(w.createdAt||Date.now()).toLocaleString(),'Notes: '+(w.notes||'None')].join('\n'),id,'finance/withdrawals'));
+ const list=$('financeWithdrawalsList');
+ list.replaceChildren();
+ const entries=Object.entries(financeWithdrawals).reverse();
+
+ entries.forEach(([id,w])=>{
+  financeAddItem(
+   list,
+   financeMoney(w.amount,w.currency)+' - '+(w.platform||'Platform'),
+   [
+    'Method: '+(w.method||'Not entered'),
+    'Status: '+(w.status||'Not entered'),
+    'Date: '+new Date(w.createdAt||Date.now()).toLocaleString(),
+    'Notes: '+(w.notes||'None')
+   ].join('\n'),
+   id,
+   'finance/withdrawals'
+  );
+ });
+
  if(!entries.length)list.textContent='No cash-out records yet.';
 }
+
 function renderFinanceRecords(){
- const list=$('financeRecordsList');list.replaceChildren();const income={},expenses={},entries=Object.entries(financeRecords).reverse();
+ const list=$('financeRecordsList');
+ list.replaceChildren();
+
+ const income={},expenses={};
+ const entries=Object.entries(financeRecords).reverse();
+
  entries.forEach(([id,r])=>{
-  const amount=Number(r.amount)||0,currency=r.currency||'UGX',type=String(r.type||'');
-  if((type==='Advertising income'||type==='Affiliate commission')&&r.status==='Received')income[currency]=(income[currency]||0)+amount;
-  else if(r.status==='Paid')expenses[currency]=(expenses[currency]||0)+amount;
-  const details=['Type: '+type,'Status: '+(r.status||'Not entered'),'Date: '+new Date(r.createdAt||Date.now()).toLocaleString()].join('\n');
+  const amount=Number(r.amount)||0;
+  const currency=r.currency||'UGX';
+  const type=String(r.type||'');
+
+  if((type==='Advertising income'||type==='Affiliate commission')&&r.status==='Received'){
+   income[currency]=(income[currency]||0)+amount;
+  }else if(r.status==='Paid'){
+   expenses[currency]=(expenses[currency]||0)+amount;
+  }
+
+  const details=[
+   'Type: '+type,
+   'Status: '+(r.status||'Not entered'),
+   'Date: '+new Date(r.createdAt||Date.now()).toLocaleString()
+  ].join('\n');
+
   financeAddItem(list,(r.description||type)+' - '+financeMoney(amount,currency),details,id,'finance/records');
  });
- const net={},currencies=new Set([...Object.keys(income),...Object.keys(expenses)]);
+
+ const net={};
+ const currencies=new Set([...Object.keys(income),...Object.keys(expenses)]);
  currencies.forEach(c=>net[c]=(income[c]||0)-(expenses[c]||0));
+
  $('financeTotalIncome').textContent=financeTotalsText(income);
  $('financeTotalExpenses').textContent=financeTotalsText(expenses);
  $('financeNetBalance').textContent=financeTotalsText(net);
+
  if(!entries.length)list.textContent='No financial records saved yet.';
 }
+
 function loadAdminFinance(){
- if(financeLoaded)return;financeLoaded=true;
- onValue(ref(db,'finance/payoutMethods'),s=>{financeMethods=s.val()||{};renderFinanceMethods()},e=>financeMessage('financePayoutMessage','Unable to load payout methods: '+e.message));
- onValue(ref(db,'finance/records'),s=>{financeRecords=s.val()||{};renderFinanceRecords()},e=>$('financeRecordsList').textContent='Unable to load financial records: '+e.message);
- onValue(ref(db,'finance/withdrawals'),s=>{financeWithdrawals=s.val()||{};renderFinanceWithdrawals()},e=>$('financeWithdrawalsList').textContent='Unable to load cash-out records: '+e.message);
+ if(financeLoaded)return;
+ financeLoaded=true;
+
+ onValue(ref(db,'finance/payoutMethods'),s=>{
+  financeMethods=s.val()||{};
+  renderFinanceMethods();
+ },e=>financeMessage('financePayoutMessage','Unable to load payout methods: '+e.message));
+
+ onValue(ref(db,'finance/records'),s=>{
+  financeRecords=s.val()||{};
+  renderFinanceRecords();
+ },e=>$('financeRecordsList').textContent='Unable to load financial records: '+e.message);
+
+ onValue(ref(db,'finance/withdrawals'),s=>{
+  financeWithdrawals=s.val()||{};
+  renderFinanceWithdrawals();
+ },e=>$('financeWithdrawalsList').textContent='Unable to load cash-out records: '+e.message);
 }
+
 $('financeSaveRecord').onclick=async()=>{
- if(!admin||!auth.currentUser){financeMessage('financeRecordMessage','Administrator sign-in required.');return}
- const amount=Number($('financeRecordAmount').value);if(!Number.isFinite(amount)||amount<=0){financeMessage('financeRecordMessage','Enter a valid amount.');return}
+ if(!admin||!auth.currentUser){
+  financeMessage('financeRecordMessage','Administrator sign-in required.');
+  return;
+ }
+
+ const amount=Number($('financeRecordAmount').value);
+ if(!Number.isFinite(amount)||amount<=0){
+  financeMessage('financeRecordMessage','Enter a valid amount.');
+  return;
+ }
+
  try{
-  await set(push(ref(db,'finance/records')),{type:$('financeRecordType').value,description:$('financeRecordDescription').value.trim(),amount,currency:$('financeRecordCurrency').value,status:$('financeRecordStatus').value,createdAt:Date.now(),recordedBy:auth.currentUser.uid});
-  financeMessage('financeRecordMessage','Financial record saved.');$('financeRecordDescription').value='';$('financeRecordAmount').value='';
- }catch(error){financeMessage('financeRecordMessage','Error: '+error.message)}
+  await set(push(ref(db,'finance/records')),{
+   type:$('financeRecordType').value,
+   description:$('financeRecordDescription').value.trim(),
+   amount,
+   currency:$('financeRecordCurrency').value,
+   status:$('financeRecordStatus').value,
+   createdAt:Date.now(),
+   recordedBy:auth.currentUser.uid
+  });
+
+  financeMessage('financeRecordMessage','Financial record saved.');
+  $('financeRecordDescription').value='';
+  $('financeRecordAmount').value='';
+ }catch(error){
+  financeMessage('financeRecordMessage','Error: '+error.message);
+ }
 };
+
 $('financeSavePayout').onclick=async()=>{
- if(!admin||!auth.currentUser){financeMessage('financePayoutMessage','Administrator sign-in required.');return}
- const platform=$('financePlatformName').value.trim(),method=$('financePaymentMethod').value,minimum=Number($('financeMinimumPayout').value);
- if(!platform||!method||!Number.isFinite(minimum)||minimum<0||$('financeMinimumPayout').value===''){financeMessage('financePayoutMessage','Enter the platform, payment method and a valid minimum amount.');return}
+ if(!admin||!auth.currentUser){
+  financeMessage('financePayoutMessage','Administrator sign-in required.');
+  return;
+ }
+
+ const platform=$('financePlatformName').value.trim();
+ const method=$('financePaymentMethod').value;
+ const minimum=Number($('financeMinimumPayout').value);
+
+ if(!platform||!method||!Number.isFinite(minimum)||minimum<0||$('financeMinimumPayout').value===''){
+  financeMessage('financePayoutMessage','Enter the platform, payment method and a valid minimum amount.');
+  return;
+ }
+
  try{
-  await set(push(ref(db,'finance/payoutMethods')),{platform,method,currency:$('financePayoutCurrency').value,minimum,schedule:$('financePaymentSchedule').value,reference:$('financeReceivingReference').value.trim(),notes:$('financePayoutNotes').value.trim(),createdAt:Date.now(),recordedBy:auth.currentUser.uid});
-  financeMessage('financePayoutMessage','Payout method saved successfully.');$('financePlatformName').value='';$('financeMinimumPayout').value='';$('financeReceivingReference').value='';$('financePayoutNotes').value='';
- }catch(error){financeMessage('financePayoutMessage','Error: '+error.message)}
+  await set(push(ref(db,'finance/payoutMethods')),{
+   platform,
+   method,
+   currency:$('financePayoutCurrency').value,
+   minimum,
+   schedule:$('financePaymentSchedule').value,
+   reference:$('financeReceivingReference').value.trim(),
+   notes:$('financePayoutNotes').value.trim(),
+   createdAt:Date.now(),
+   recordedBy:auth.currentUser.uid
+  });
+
+  financeMessage('financePayoutMessage','Payout method saved successfully.');
+  $('financePlatformName').value='';
+  $('financeMinimumPayout').value='';
+  $('financeReceivingReference').value='';
+  $('financePayoutNotes').value='';
+ }catch(error){
+  financeMessage('financePayoutMessage','Error: '+error.message);
+ }
 };
+
 $('financeSaveWithdrawal').onclick=async()=>{
- if(!admin||!auth.currentUser){financeMessage('financeWithdrawMessage','Administrator sign-in required.');return}
- const platformId=$('financeWithdrawPlatform').value,amount=Number($('financeWithdrawAmount').value),method=$('financeWithdrawMethod').value;
- if(!platformId||!Number.isFinite(amount)||amount<=0||!method){financeMessage('financeWithdrawMessage','Select a platform, enter a valid amount and select a receiving method.');return}
- const platform=financeMethods[platformId];if(!platform){financeMessage('financeWithdrawMessage','That payout platform could not be found. Refresh and try again.');return}
+ if(!admin||!auth.currentUser){
+  financeMessage('financeWithdrawMessage','Administrator sign-in required.');
+  return;
+ }
+
+ const platformId=$('financeWithdrawPlatform').value;
+ const amount=Number($('financeWithdrawAmount').value);
+ const method=$('financeWithdrawMethod').value;
+
+ if(!platformId||!Number.isFinite(amount)||amount<=0||!method){
+  financeMessage('financeWithdrawMessage','Select a platform, enter a valid amount and select a receiving method.');
+  return;
+ }
+
+ const platform=financeMethods[platformId];
+
+ if(!platform){
+  financeMessage('financeWithdrawMessage','That payout platform could not be found. Refresh and try again.');
+  return;
+ }
+
  try{
-  await set(push(ref(db,'finance/withdrawals')),{platform:platform.platform,platformId,amount,currency:$('financeWithdrawCurrency').value,method,status:$('financeWithdrawStatus').value,notes:$('financeWithdrawNotes').value.trim(),createdAt:Date.now(),recordedBy:auth.currentUser.uid});
-  financeMessage('financeWithdrawMessage','Cash-out record saved. Submit the actual withdrawal on the platform.');$('financeWithdrawAmount').value='';$('financeWithdrawNotes').value='';
- }catch(error){financeMessage('financeWithdrawMessage','Error: '+error.message)}
+  await set(push(ref(db,'finance/withdrawals')),{
+   platform:platform.platform,
+   platformId,
+   amount,
+   currency:$('financeWithdrawCurrency').value,
+   method,
+   status:$('financeWithdrawStatus').value,
+   notes:$('financeWithdrawNotes').value.trim(),
+   createdAt:Date.now(),
+   recordedBy:auth.currentUser.uid
+  });
+
+  financeMessage('financeWithdrawMessage','Cash-out record saved. Submit the actual withdrawal on the platform.');
+  $('financeWithdrawAmount').value='';
+  $('financeWithdrawNotes').value='';
+ }catch(error){
+  financeMessage('financeWithdrawMessage','Error: '+error.message);
+ }
 };
-$('financeRefresh').onclick=()=>{if(admin){financeLoaded=false;loadAdminFinance();financeMessage('financeRecordMessage','Refreshing finance records...')}};
+
+$('financeRefresh').onclick=()=>{
+ if(admin){
+  financeLoaded=false;
+  loadAdminFinance();
+  financeMessage('financeRecordMessage','Refreshing finance records...');
+ }
+};
 
 /* AUTHENTICATION */
 onAuthStateChanged(auth,async user=>{
- admin=!!user&&user.uid===ADMIN_UID;setVisible('adminDashboard',admin);
+ admin=!!user&&user.uid===ADMIN_UID;
+ setVisible('adminDashboard',admin);
+
  if(admin){
-  setVisible('adminLoginPanel',false);setVisible('partnerRegister',false);setVisible('partnerDashboard',false);
-  if(!adminLoaded){adminLoaded=true;loadAdmin()}
+  setVisible('adminLoginPanel',false);
+  setVisible('partnerRegister',false);
+  setVisible('partnerDashboard',false);
+
+  if(!adminLoaded){
+   adminLoaded=true;
+   loadAdmin();
+  }
+
   loadAdminFinance();
  }else{
-  adminLoaded=false;financeLoaded=false;
+  adminLoaded=false;
+  financeLoaded=false;
+
   if(user){
    try{
-    const [profileSnapshot,statusSnapshot]=await Promise.all([get(ref(db,'partners/'+user.uid+'/profile')),get(ref(db,'partners/'+user.uid+'/status'))]);
-    if(profileSnapshot.exists())showPartner(user.uid,profileSnapshot.val(),statusSnapshot.val());
-    else{setVisible('partnerRegister',true);setVisible('partnerDashboard',false)}
-   }catch(error){console.error(error)}
-  }else{setVisible('partnerRegister',true);setVisible('partnerDashboard',false)}
+    const [profileSnapshot,statusSnapshot]=await Promise.all([
+     get(ref(db,'partners/'+user.uid+'/profile')),
+     get(ref(db,'partners/'+user.uid+'/status'))
+    ]);
+
+    if(profileSnapshot.exists()){
+     showPartner(user.uid,profileSnapshot.val(),statusSnapshot.val());
+    }else{
+     setVisible('partnerRegister',true);
+     setVisible('partnerDashboard',false);
+    }
+   }catch(error){
+    console.error(error);
+   }
+  }else{
+   setVisible('partnerRegister',true);
+   setVisible('partnerDashboard',false);
+  }
  }
 });
 </script>
