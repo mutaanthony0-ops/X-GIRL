@@ -5,31 +5,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X GIRL</title>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#f5f5f5;color:#171717;font-family:Arial,sans-serif}
-header{height:75px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 5%;border-bottom:1px solid #ddd}
+header{min-height:75px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 5%;border-bottom:1px solid #ddd;gap:12px}
 .logo{font-size:30px;font-weight:900;letter-spacing:-2px}
 .logo span{color:#e32332}
 nav{display:flex;gap:28px}
 nav a{color:#333;text-decoration:none;font-size:14px;font-weight:600}
 nav a:hover{color:#e32332}
 .header-right{display:flex;align-items:center;gap:12px}
-.search{padding:11px 15px;border:1px solid #ddd;border-radius:25px;width:190px}
-.admin{background:#e32332;color:white;border:0;padding:11px 19px;border-radius:5px}
+.search{padding:11px 15px;border:1px solid #ddd;border-radius:25px;width:190px;min-width:0}
+.admin{background:#e32332;color:white;border:0;padding:11px 19px;border-radius:5px;cursor:pointer}
 .hero{padding:45px 5%;background:#171717;color:white}
 .hero-inner{max-width:1250px;margin:auto;display:grid;grid-template-columns:1.5fr 1fr;gap:35px;align-items:center}
 .feature-image{height:340px;background:linear-gradient(135deg,#4c1820,#151515);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:70px;color:#fff}
 .hero h1{font-size:42px;line-height:1.15}
 .hero p{color:#bbb;line-height:1.8;margin:18px 0}
 .redline{width:55px;height:5px;background:#e32332;margin-bottom:20px}
-.hero button{background:#e32332;color:white;padding:14px 24px;border:0;border-radius:4px}
+.hero button{background:#e32332;color:white;padding:14px 24px;border:0;border-radius:4px;cursor:pointer}
 main{max-width:1350px;margin:auto;padding:35px 5%}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
 .section-head h2{font-size:23px}
 .section-head a{color:#e32332;text-decoration:none;font-size:13px;font-weight:bold}
 .categories{display:flex;gap:12px;overflow-x:auto;margin-bottom:35px;padding:5px 0 12px}
-.categories button{background:white;border:1px solid #ddd;padding:11px 20px;border-radius:25px;white-space:nowrap}
+.categories button{background:white;border:1px solid #ddd;padding:11px 20px;border-radius:25px;white-space:nowrap;cursor:pointer}
 .categories button.active{background:#171717;color:white}
 .video-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:25px}
 .video{background:white;border-radius:7px;overflow:hidden;box-shadow:0 2px 12px #0000000b}
@@ -40,10 +41,22 @@ main{max-width:1350px;margin:auto;padding:35px 5%}
 .play{display:inline-block;background:#e32332;color:white;padding:9px 15px;margin-top:14px;border-radius:4px;font-size:12px;text-decoration:none}
 .partner{background:#171717;color:white;padding:40px;border-radius:8px;margin-top:55px;display:flex;justify-content:space-between;align-items:center;gap:20px}
 .partner p{color:#aaa;margin-top:12px;line-height:1.7}
-.partner button{background:#e32332;color:white;padding:13px 22px;border:0;border-radius:4px}
+.partner button{background:#e32332;color:white;padding:13px 22px;border:0;border-radius:4px;cursor:pointer}
 .ad{margin-top:35px;background:white;border:1px dashed #bbb;padding:25px;text-align:center;color:#888}
 footer{margin-top:55px;background:#171717;color:#aaa;padding:35px 5%;text-align:center}
 footer .logo{color:white;margin-bottom:12px}
+
+/* Login window */
+.modal{display:none;position:fixed;inset:0;background:#000b;z-index:9999;align-items:center;justify-content:center;padding:18px}
+.login-box{background:white;padding:27px;border-radius:10px;width:100%;max-width:390px;position:relative}
+.login-box h2{margin-bottom:10px}
+.login-box p{color:#666;line-height:1.5;margin-bottom:17px}
+.login-box input{width:100%;padding:14px;margin-bottom:13px;border:1px solid #ccc;border-radius:5px;font-size:15px}
+.login-box button{width:100%;padding:13px;border:0;border-radius:5px;cursor:pointer;margin-top:8px}
+.login-submit{background:#e32332;color:white}
+.login-close{background:#eee;color:#171717}
+.login-message{font-size:13px;overflow-wrap:anywhere;margin-top:12px;min-height:18px;color:#333}
+#logoutButton{display:none;background:#171717;color:white}
 @media(max-width:750px){
 header{padding:0 4%;height:65px}
 nav{display:none}
@@ -65,8 +78,8 @@ nav{display:none}
 }
 </style>
 </head>
-<body>
 
+<body>
 <header>
  <div class="logo">X<span>GIRL</span></div>
  <nav>
@@ -77,7 +90,7 @@ nav{display:none}
  </nav>
  <div class="header-right">
   <input class="search" id="search" placeholder="Search videos..." oninput="searchVideos()">
-  <button class="admin" onclick="alert('Admin login coming soon')">Admin</button>
+  <button class="admin" id="adminButton">Admin</button>
  </div>
 </header>
 
@@ -94,9 +107,8 @@ nav{display:none}
 </section>
 
 <main>
- <div class="section-head">
-  <h2>Browse Categories</h2>
- </div>
+ <div class="section-head"><h2>Browse Categories</h2></div>
+
  <div class="categories" id="categories">
   <button class="active" onclick="category('All',this)">All</button>
   <button onclick="category('Entertainment',this)">Entertainment</button>
@@ -110,6 +122,7 @@ nav{display:none}
    <h2>Latest Videos</h2>
    <a href="#latest">VIEW COLLECTION</a>
   </div>
+
   <div class="video-grid" id="grid">
    <article class="video" data-category="Entertainment">
     <div class="thumb">▶</div>
@@ -119,6 +132,7 @@ nav{display:none}
      <span class="play">WATCH</span>
     </div>
    </article>
+
    <article class="video" data-category="Music">
     <div class="thumb">♫</div>
     <div class="video-info">
@@ -127,6 +141,7 @@ nav{display:none}
      <span class="play">WATCH</span>
     </div>
    </article>
+
    <article class="video" data-category="Lifestyle">
     <div class="thumb">✦</div>
     <div class="video-info">
@@ -157,22 +172,131 @@ nav{display:none}
  <p>© 2026 X GIRL. All rights reserved.</p>
 </footer>
 
+<!-- Admin login -->
+<div class="modal" id="adminModal">
+ <div class="login-box">
+  <h2>X GIRL ADMIN</h2>
+  <p id="loginDescription">Sign in with your administrator account.</p>
+
+  <input id="adminEmail" type="email" placeholder="Admin email" autocomplete="username">
+  <input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password">
+
+  <button class="login-submit" id="loginButton">SIGN IN</button>
+  <p class="login-message" id="loginMessage" role="status"></p>
+  <button id="logoutButton">LOG OUT</button>
+  <button class="login-close" id="closeLogin">CLOSE</button>
+ </div>
+</div>
+
 <script>
 let selected='All';
+
 function category(value,button){
  selected=value;
  document.querySelectorAll('.categories button').forEach(b=>b.classList.remove('active'));
  button.classList.add('active');
  searchVideos();
 }
+
 function searchVideos(){
- let q=document.getElementById('search').value.toLowerCase();
+ const q=document.getElementById('search').value.toLowerCase();
  document.querySelectorAll('.video').forEach(v=>{
- let okCategory=selected==='All'||v.dataset.category===selected;
- let okSearch=v.innerText.toLowerCase().includes(q);
- v.style.display=okCategory&&okSearch?'block':'none';
+  const okCategory=selected==='All'||v.dataset.category===selected;
+  const okSearch=v.innerText.toLowerCase().includes(q);
+  v.style.display=okCategory&&okSearch?'block':'none';
  });
 }
+</script>
+
+<script type="module">
+import {initializeApp}
+ from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+
+import {
+ getAuth,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyCiwlxVv89D7SCpatoSosHkO46VNHLHf8",
+ authDomain:"x-girl-4beab.firebaseapp.com",
+ databaseURL:"https://x-girl-4beab-default-rtdb.firebaseio.com",
+ projectId:"x-girl-4beab",
+ storageBucket:"x-girl-4beab.firebasestorage.app",
+ messagingSenderId:"989353676754",
+ appId:"1:989353676754:web:1cc7d5d3583169f470020b"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+
+const modal=document.getElementById("adminModal");
+const message=document.getElementById("loginMessage");
+const loginButton=document.getElementById("loginButton");
+const logoutButton=document.getElementById("logoutButton");
+const emailInput=document.getElementById("adminEmail");
+const passwordInput=document.getElementById("adminPassword");
+
+document.getElementById("adminButton").addEventListener("click",()=>{
+ modal.style.display="flex";
+});
+
+document.getElementById("closeLogin").addEventListener("click",()=>{
+ modal.style.display="none";
+});
+
+modal.addEventListener("click",event=>{
+ if(event.target===modal) modal.style.display="none";
+});
+
+loginButton.addEventListener("click",async()=>{
+ const email=emailInput.value.trim();
+ const password=passwordInput.value;
+
+ if(!email||!password){
+  message.textContent="Please enter your email and password.";
+  return;
+ }
+
+ loginButton.disabled=true;
+ message.textContent="Signing in...";
+
+ try{
+  await signInWithEmailAndPassword(auth,email,password);
+ }catch(error){
+  message.textContent="Login failed: "+error.message;
+ }finally{
+  loginButton.disabled=false;
+ }
+});
+
+logoutButton.addEventListener("click",async()=>{
+ try{
+  await signOut(auth);
+  message.textContent="You have signed out.";
+  passwordInput.value="";
+ }catch(error){
+  message.textContent="Could not sign out. Please try again.";
+ }
+});
+
+onAuthStateChanged(auth,user=>{
+ if(user){
+  emailInput.value=user.email||"";
+  passwordInput.value="";
+  passwordInput.style.display="none";
+  loginButton.style.display="none";
+  logoutButton.style.display="block";
+  message.textContent="Signed in successfully. Admin access still needs to be securely verified.";
+ }else{
+  passwordInput.style.display="block";
+  loginButton.style.display="block";
+  logoutButton.style.display="none";
+  message.textContent="";
+ }
+});
 </script>
 </body>
 </html>
