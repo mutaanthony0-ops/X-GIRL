@@ -1,1437 +1,910 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="X GIRL adult video discovery and partner platform">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="X GIRL - 18+ adult video discovery and partner platform">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>X GIRL</title>
 
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:#f4f4f4;color:#171717}
-header{background:#fff;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #ddd;position:sticky;top:0;z-index:10}
-.logo{font-size:28px;font-weight:900}
-.logo span{color:#e32332}
-nav{display:flex;gap:15px;flex-wrap:wrap}
-nav a{color:#333;text-decoration:none;font-size:13px;font-weight:bold}
-button{cursor:pointer;border:0;border-radius:5px;padding:11px 15px;font-weight:bold}
-button:disabled{opacity:.45;cursor:not-allowed}
-.red{background:#e32332;color:#fff}
-.dark{background:#171717;color:#fff}
-.light{background:#eee;color:#171717}
-input,select,textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:5px;margin:7px 0 13px;font:14px Arial}
-main{max-width:1100px;margin:auto;padding:24px 4%}
-.hero{background:#171717;color:#fff;padding:38px 6%;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
-.hero h1{font-size:38px}
-.hero p{color:#bbb;line-height:1.7;margin:14px 0}
-.feature{height:220px;border-radius:8px;background:linear-gradient(130deg,#601b2a,#111);display:grid;place-items:center;font-size:60px}
-.section{margin:30px 0}
-.section h2{margin-bottom:15px}
-.categories{display:flex;gap:8px;overflow:auto;padding:5px 0 14px}
-.categories button{white-space:nowrap;background:#fff;border:1px solid #ddd}
-.categories button.active{background:#171717;color:#fff}
-
-/* LARGE SINGLE-COLUMN VIDEO FEED */
-.grid{
- display:flex;
- flex-direction:column;
- align-items:center;
- gap:25px;
- width:100%;
+*{
+ box-sizing:border-box;
+ margin:0;
+ padding:0;
 }
-.card{
- background:#fff;
- border-radius:10px;
- padding:16px;
- box-shadow:0 2px 12px #00000012;
- width:100%;
- max-width:850px;
+:root{
+ --bg:#09090d;
+ --panel:#15151d;
+ --panel2:#1d1d27;
+ --pink:#ff2c83;
+ --purple:#9b4dff;
+ --white:#fff;
+ --muted:#aaaab8;
+ --border:#292936;
+}
+body{
+ font-family:Arial,sans-serif;
+ background:var(--bg);
+ color:var(--white);
+ line-height:1.5;
+}
+button,input,select,textarea{
+ font:inherit;
+}
+button{
+ cursor:pointer;
+}
+a{
+ color:inherit;
+ text-decoration:none;
+}
+header{
+ position:sticky;
+ top:0;
+ z-index:50;
+ background:#101016;
+ border-bottom:1px solid var(--border);
+}
+.header-inner{
+ max-width:1200px;
+ margin:auto;
+ padding:14px 16px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ flex-wrap:wrap;
+}
+.logo{
+ font-size:25px;
+ font-weight:900;
+ letter-spacing:1px;
+ color:white;
+}
+.logo span{
+ color:var(--pink);
+}
+nav{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+}
+nav button{
+ background:transparent;
+ color:#ddd;
+ border:1px solid transparent;
+ padding:9px 11px;
+ border-radius:8px;
+}
+nav button:hover{
+ background:var(--panel2);
+ border-color:var(--border);
+ color:var(--pink);
+}
+.container{
+ width:min(1200px,94%);
+ margin:auto;
+}
+section{
+ padding:30px 0;
+}
+.hero{
+ padding:45px 20px;
+ margin-top:22px;
+ border-radius:16px;
+ background:linear-gradient(120deg,#25102a,#171327,#32102a);
+ border:1px solid #422044;
+ text-align:center;
+}
+.hero h1{
+ font-size:clamp(30px,6vw,52px);
+ margin-bottom:10px;
+}
+.hero h1 span{
+ color:var(--pink);
+}
+.hero p{
+ color:#ddd;
+ max-width:650px;
+ margin:0 auto 20px;
+}
+.primary-btn{
+ background:linear-gradient(100deg,var(--pink),var(--purple));
+ border:0;
+ border-radius:9px;
+ color:white;
+ font-weight:bold;
+ padding:12px 20px;
+}
+.secondary-btn{
+ background:var(--panel2);
+ border:1px solid var(--border);
+ color:white;
+ border-radius:9px;
+ padding:11px 16px;
+}
+.section-heading{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ margin-bottom:18px;
+ flex-wrap:wrap;
+}
+.section-heading h2{
+ font-size:22px;
+}
+.section-heading p{
+ color:var(--muted);
+ font-size:13px;
+}
+.video-grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:17px;
+}
+.video-card{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:12px;
+ overflow:hidden;
  min-width:0;
 }
-.thumb{
- height:340px;
- background:#171717;
- color:#fff;
- display:grid;
- place-items:center;
- margin:-16px -16px 15px;
+.video-thumb{
+ width:100%;
+ aspect-ratio:16/9;
+ object-fit:cover;
+ display:block;
+ background:#242430;
+ cursor:pointer;
+}
+.video-info{
+ padding:12px;
+}
+.video-info h3{
+ font-size:15px;
+ margin-bottom:6px;
+ cursor:pointer;
+}
+.video-info p{
+ color:var(--muted);
+ font-size:12px;
+ margin-bottom:10px;
+}
+.video-actions{
+ display:flex;
+ gap:8px;
+}
+.video-actions button{
+ flex:1;
+}
+.watch-btn{
+ background:var(--pink);
+ color:white;
+ border:0;
+ padding:9px;
+ border-radius:7px;
+ font-weight:bold;
+}
+.player-area{
+ background:#000;
+ margin-top:10px;
+ border-radius:8px;
  overflow:hidden;
 }
-.thumb img{
+.player-area iframe,
+.player-area video{
  width:100%;
- height:100%;
- object-fit:cover;
+ aspect-ratio:16/9;
+ display:block;
+ border:0;
 }
-.card h3{font-size:20px;overflow-wrap:anywhere}
-.card p,.small{
- color:#777;
- font-size:14px;
- line-height:1.6;
- margin:8px 0;
+.empty-message{
+ background:var(--panel);
+ border:1px dashed #454553;
+ color:var(--muted);
+ text-align:center;
+ padding:30px 15px;
+ border-radius:10px;
+ grid-column:1/-1;
+}
+.controls{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-bottom:18px;
+}
+.controls input,
+.controls select,
+.form-control{
+ width:100%;
+ background:#101018;
+ color:white;
+ border:1px solid var(--border);
+ padding:12px;
+ border-radius:8px;
+ outline:none;
+}
+.controls input{
+ flex:1;
+ min-width:180px;
+}
+.controls select{
+ width:auto;
+ min-width:140px;
+}
+.pagination{
+ display:flex;
+ justify-content:center;
+ gap:10px;
+ margin-top:20px;
+}
+.pagination button{
+ background:var(--panel2);
+ color:white;
+ border:1px solid var(--border);
+ border-radius:7px;
+ padding:9px 16px;
+}
+.panel{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:12px;
+ padding:20px;
+ margin-bottom:18px;
+}
+.panel h2,.panel h3{
+ margin-bottom:14px;
+}
+.form-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:13px;
+}
+.form-group{
+ margin-bottom:13px;
+}
+.form-group label{
+ display:block;
+ font-size:13px;
+ color:#ddd;
+ margin-bottom:6px;
+}
+.form-group input,
+.form-group select,
+.form-group textarea{
+ width:100%;
+ background:#101018;
+ border:1px solid var(--border);
+ color:white;
+ padding:12px;
+ border-radius:8px;
+}
+.form-group textarea{
+ min-height:90px;
+ resize:vertical;
+}
+.form-actions{
+ display:flex;
+ gap:10px;
+ flex-wrap:wrap;
+}
+.status-message{
+ color:var(--muted);
+ font-size:13px;
+ margin-top:10px;
  overflow-wrap:anywhere;
 }
-.card>button{
- min-width:130px;
- margin-top:12px;
+.hidden{
+ display:none!important;
 }
-.video-player{
- width:100%;
- margin-top:14px;
- overflow:hidden;
- border-radius:9px;
- background:#000;
+.ad-box{
+ background:#111119;
+ border:1px dashed #424251;
+ border-radius:10px;
+ text-align:center;
+ padding:22px;
+ color:var(--muted);
+ margin:20px 0;
 }
-.video-player iframe{
+.account-tabs{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+ margin-bottom:18px;
+}
+.account-tabs button{
+ background:var(--panel2);
+ border:1px solid var(--border);
+ color:white;
+ border-radius:8px;
+ padding:10px 14px;
+}
+.account-tabs button:hover{
+ border-color:var(--pink);
+}
+.stat-grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:12px;
+}
+.stat-card{
+ background:var(--panel2);
+ border:1px solid var(--border);
+ border-radius:10px;
+ padding:15px;
+}
+.stat-card strong{
  display:block;
- width:100%;
- height:65vh;
- min-height:350px;
- max-height:720px;
- border:0;
- background:#000;
+ font-size:21px;
+ color:var(--pink);
 }
-.video-player video{
- display:block;
- width:100%;
- height:65vh;
- min-height:350px;
- max-height:720px;
- object-fit:contain;
- background:#000;
+.stat-card span{
+ font-size:12px;
+ color:var(--muted);
 }
-.panel{background:#fff;border-radius:7px;padding:22px;box-shadow:0 2px 10px #0000000b;min-width:0;margin:22px 0}
-.panel h2,.panel h3{margin-bottom:14px}
-.item{padding:12px;background:#f5f5f5;margin:9px 0;border-radius:5px;overflow-wrap:anywhere}
-.status{font-size:13px;margin:9px 0;overflow-wrap:anywhere}
-.hidden{display:none!important}
-.ad{background:#fff;border:1px dashed #aaa;padding:24px;text-align:center;color:#777;margin:24px 0}
-footer{background:#171717;color:#aaa;text-align:center;padding:28px;margin-top:35px}
-footer p{margin-top:9px;font-size:12px}
-.age{position:fixed;inset:0;background:#111e;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
-.agebox{background:#fff;border-radius:9px;padding:26px;max-width:410px;text-align:center}
-.agebox p{color:#666;line-height:1.6;margin:14px 0}
-label{font-size:13px;font-weight:bold}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.video-pagination{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:22px 0}
-.video-pagination button{min-width:100px}
-#pageInfo{font-size:13px;font-weight:bold;color:#555}
-.gallery-note{font-size:13px;color:#777;margin:0 0 12px}
-.finance-area{background:#101018;color:#f5f5f5;border-radius:10px;padding:16px;margin:22px 0}
-.finance-area h2,.finance-area h3{color:#ff397d;margin:0 0 14px}
-.finance-area h2{font-size:21px}
-.finance-area h3{font-size:17px}
-.finance-area p{line-height:1.5}
-.finance-area .finance-section{background:#1b1b29;padding:16px;border-radius:10px;margin:14px 0;border:1px solid #303044}
-.finance-area label{display:block;color:#ccc;margin:12px 0 5px}
-.finance-area input,.finance-area select,.finance-area textarea{background:#101018;color:#fff;border:1px solid #44445b;border-radius:7px;margin:7px 0 12px}
-.finance-area textarea{min-height:75px;resize:vertical}
-.finance-area button{background:#ff397d;color:#fff;margin:7px 5px 7px 0}
-.finance-area button.secondary{background:#39394d}
-.finance-area button.danger{background:#a52d42}
-.finance-area .finance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.finance-area .finance-stat{background:#29293b;padding:14px;border-radius:9px;min-width:0}
-.finance-area .finance-stat small{color:#aaa}
-.finance-area .finance-stat strong{display:block;font-size:16px;margin-top:8px;overflow-wrap:anywhere;line-height:1.5}
-.finance-area .finance-item{background:#252538;border:1px solid #39394d;border-radius:9px;padding:13px;margin:10px 0;overflow-wrap:anywhere}
-.finance-area .finance-item p{font-size:13px;color:#ccc;line-height:1.6;margin:7px 0}
-.finance-area .finance-muted{color:#aaa;font-size:13px;line-height:1.5}
-.finance-area .finance-row{display:flex;gap:8px;flex-wrap:wrap}
-.finance-area .finance-row button{flex:1}
-
-@media(max-width:750px){
- header{flex-wrap:wrap}
- nav{order:3;width:100%;overflow:auto}
- .hero{grid-template-columns:1fr}
- .hero h1{font-size:30px}
- main{padding:16px 10px}
- .grid{gap:20px}
- .card{max-width:100%;padding:12px}
- .thumb{height:300px;margin:-12px -12px 14px}
- .video-player iframe,.video-player video{
-  height:60vh;
-  min-height:320px;
-  max-height:650px;
+footer{
+ margin-top:40px;
+ padding:30px 15px;
+ text-align:center;
+ background:#101016;
+ border-top:1px solid var(--border);
+ color:var(--muted);
+ font-size:13px;
+}
+footer .logo{
+ margin-bottom:10px;
+}
+#ageGate{
+ position:fixed;
+ inset:0;
+ z-index:200;
+ background:rgba(0,0,0,.97);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+}
+.age-card{
+ width:min(430px,100%);
+ background:#171720;
+ border:1px solid #393947;
+ border-radius:16px;
+ padding:28px;
+ text-align:center;
+}
+.age-card h2{
+ color:var(--pink);
+ font-size:28px;
+ margin-bottom:12px;
+}
+.age-card p{
+ color:#ccc;
+ margin-bottom:20px;
+}
+.age-actions{
+ display:flex;
+ gap:10px;
+ justify-content:center;
+ flex-wrap:wrap;
+}
+@media(max-width:800px){
+ .video-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
  }
 }
-@media(max-width:600px){
- .finance-area{padding:10px}
- .finance-area .finance-grid{grid-template-columns:1fr}
- .card h3{font-size:18px}
- .card p{font-size:13px}
- .video-pagination{gap:8px}
- .video-pagination button{min-width:90px;padding:10px}
+@media(max-width:520px){
+ .header-inner{
+  justify-content:center;
+ }
+ nav{
+  justify-content:center;
+ }
+ nav button{
+  padding:8px;
+  font-size:12px;
+ }
+ .video-grid{
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+ }
+ .video-info{
+  padding:9px;
+ }
+ .video-info h3{
+  font-size:13px;
+ }
+ .form-grid{
+  grid-template-columns:1fr;
+ }
+ .stat-grid{
+  grid-template-columns:1fr 1fr;
+ }
+ .hero{
+  padding:32px 14px;
+ }
 }
 </style>
 </head>
 
 <body>
 
-<div class="age" id="ageGate">
- <div class="agebox">
+<div id="ageGate">
+ <div class="age-card">
   <div class="logo">X<span>GIRL</span></div>
   <h2>18+ ONLY</h2>
-  <p>This service is intended only for adults. Confirm that you are at least 18 and that access is lawful where you live.</p>
-  <button class="red" id="ageYes">I AM 18 OR OLDER</button>
-  <button class="dark" id="ageNo">EXIT</button>
+  <p>This website is intended only for adults aged 18 and above. By continuing, you confirm that you are at least 18 years old and that accessing this content is lawful where you live.</p>
+  <div class="age-actions">
+   <button class="primary-btn" id="confirmAge">I AM 18 OR OLDER</button>
+   <button class="secondary-btn" id="leaveSite">EXIT</button>
+  </div>
  </div>
 </div>
 
 <header>
- <div class="logo">X<span>GIRL</span></div>
- <nav>
-  <a href="#home">Home</a>
-  <a href="#videos">Videos</a>
-  <a href="#partners">Partners</a>
-  <a href="#advertising">Advertise</a>
-  <a href="#account">Partner Centre</a>
- </nav>
- <button class="red" id="adminButton">ADMIN</button>
+ <div class="header-inner">
+  <a href="#" class="logo">X<span>GIRL</span></a>
+  <nav>
+   <button onclick="showSection('home')">Home</button>
+   <button onclick="showSection('videos')">Videos</button>
+   <button onclick="showSection('partners')">Partners</button>
+   <button onclick="showSection('account')">My Account</button>
+   <button onclick="showSection('admin')">Admin</button>
+  </nav>
+ </div>
 </header>
 
-<section class="hero" id="home">
- <div class="feature">▶</div>
- <div>
-  <h1>DISCOVER YOUR NEXT VIDEO.</h1>
-  <p>Browse adult-only video collections and discover approved partner websites.</p>
-  <button class="red" onclick="document.getElementById('videos').scrollIntoView({behavior:'smooth'})">EXPLORE VIDEOS</button>
+<main class="container">
+
+<!-- HOME -->
+<section id="home">
+ <div class="hero">
+  <h1>WELCOME TO <span>X GIRL</span></h1>
+  <p>Discover videos, explore new creators and join our partner community. Adults 18+ only.</p>
+  <button class="primary-btn" onclick="showSection('videos')">EXPLORE VIDEOS</button>
+ </div>
+
+ <div class="ad-box">
+  Advertisement space
+ </div>
+
+ <div class="section-heading">
+  <div>
+   <h2>Latest Videos</h2>
+   <p>Recently published videos</p>
+  </div>
+  <button class="secondary-btn" onclick="showSection('videos')">View All</button>
+ </div>
+
+ <div class="video-grid" id="homeVideoGrid">
+  <div class="empty-message">Videos will appear here when published.</div>
  </div>
 </section>
 
-<main>
-<section class="section" id="videos">
- <h2>Browse Videos</h2>
- <div class="categories" id="categories">
-  <button class="active" data-cat="All">All Videos</button>
-  <button data-cat="Amateur">Amateur</button>
-  <button data-cat="Couples">Couples</button>
-  <button data-cat="Solo">Solo</button>
-  <button data-cat="Lesbian">Lesbian</button>
-  <button data-cat="Gay">Gay</button>
-  <button data-cat="Transgender">Transgender</button>
-  <button data-cat="Professional">Professional</button>
-  <button data-cat="Romantic">Romantic</button>
-  <button data-cat="Sensual">Sensual</button>
-  <button data-cat="Featured">Featured</button>
-  <button data-cat="Popular">Popular</button>
-  <button data-cat="Trending">Trending</button>
-  <button data-cat="New Releases">New Releases</button>
-  <button data-cat="Most Viewed">Most Viewed</button>
- </div>
- <input id="search" placeholder="Search videos...">
- <p class="gallery-note">Videos are displayed in a large vertical scrolling feed. Six videos are displayed on each page.</p>
- <div class="grid" id="videoGrid"><p>Loading videos...</p></div>
- <div class="video-pagination" id="videoPagination">
-  <button class="dark" id="previousVideos" disabled>PREVIOUS</button>
-  <span id="pageInfo">Page 1</span>
-  <button class="red" id="nextVideos" disabled>NEXT</button>
- </div>
-</section>
-
-<section class="ad" id="advertising">
- <h3>ADVERTISEMENT</h3>
- <p class="small">Advertising placement</p>
- <p class="small">Paid advertising requires an approved advertising provider and its official integration code.</p>
- <div id="adProviderSlot"></div>
-</section>
-
-<section class="panel" id="partners">
- <h2>PARTNER WITH X GIRL</h2>
- <p>Register your website or business for review. Approved partners can share their referral link.</p>
- <button class="red" onclick="window.location.href='partner.html'">BECOME A PARTNER</button>
-</section>
-
-<section class="panel" id="account">
- <h2>PARTNER CENTRE</h2>
- <div id="partnerRegister">
-  <h3>Create partner account</h3>
-  <label>Partner / website name</label>
-  <input id="partnerName" placeholder="Website or business name">
-  <label>Email</label>
-  <input id="partnerEmail" type="email" placeholder="Email address">
-  <label>Password (minimum 6 characters)</label>
-  <input id="partnerPassword" type="password" placeholder="Create password">
-  <label>Website address</label>
-  <input id="partnerWebsite" type="url" placeholder="https://example.com">
-  <button class="red" id="registerPartner">REGISTER</button>
-  <p class="status" id="registerStatus"></p>
-  <hr>
-  <h3 style="margin-top:15px">Partner login</h3>
-  <input id="partnerLoginEmail" type="email" placeholder="Email">
-  <input id="partnerLoginPassword" type="password" placeholder="Password">
-  <button class="dark" id="partnerLogin">PARTNER LOGIN</button>
-  <p class="status" id="partnerLoginStatus"></p>
- </div>
- <div id="partnerDashboard" class="hidden">
-  <h3>Your partner account</h3>
-  <div class="item">Name: <strong id="partnerDisplayName"></strong></div>
-  <div class="item">Approval: <strong id="partnerApproval"></strong></div>
-  <div class="item">Referral code: <strong id="partnerCode"></strong></div>
-  <label>Your referral link</label>
-  <input id="partnerLink" readonly>
-  <button class="red" id="copyPartnerLink">COPY LINK</button>
-  <p class="small">Verified referral registrations are counted after a referred visitor creates an account. Click totals and commission payouts are not represented as verified income.</p>
-  <div class="item">Verified referred registrations: <strong id="partnerReferralCount">0</strong></div>
-  <div class="item">Commission balance: <strong>Set by administrator after an agreed referral conversion.</strong></div>
-  <button class="dark" id="partnerLogout">LOG OUT</button>
- </div>
-</section>
-
-<section class="panel hidden" id="adminLoginPanel">
- <h2>Administrator login</h2>
- <p class="small">This area is for the authorised X GIRL administrator.</p>
- <label>Administrator email</label>
- <input id="adminEmail" type="email" placeholder="Admin email" autocomplete="username">
- <label>Password</label>
- <input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password">
- <button class="red" id="adminLogin">SIGN IN</button>
- <button class="light" id="closeAdminLogin">CANCEL</button>
- <p class="status" id="adminLoginStatus"></p>
-</section>
-
-<section class="panel hidden" id="adminDashboard">
- <h2>ADMINISTRATION</h2>
- <p class="small">Authorised administrator dashboard. Your finance records and administration tools are available below.</p>
- <div class="actions">
-  <button class="dark" onclick="document.getElementById('adminFinance').scrollIntoView({behavior:'smooth'})">OPEN FINANCE CENTRE</button>
-  <button class="dark" id="adminLogout">LOG OUT</button>
- </div>
-
- <div class="finance-area" id="adminFinance">
-  <h2>X GIRL FINANCE CENTRE</h2>
-  <p class="finance-muted">These are records entered by the administrator, not live balances held by banks or advertising platforms.</p>
-
-  <section class="finance-section">
-   <h3>Financial overview</h3>
-   <div class="finance-grid">
-    <div class="finance-stat"><small>Recorded income</small><strong id="financeTotalIncome">UGX 0</strong></div>
-    <div class="finance-stat"><small>Recorded expenses</small><strong id="financeTotalExpenses">UGX 0</strong></div>
-    <div class="finance-stat"><small>Net recorded balance</small><strong id="financeNetBalance">UGX 0</strong></div>
-   </div>
-   <p class="finance-muted" style="margin-top:12px">Totals are separated by currency.</p>
-  </section>
-
-  <section class="finance-section">
-   <h3>1. Add financial record</h3>
-   <label>Record type</label>
-   <select id="financeRecordType">
-    <option value="Advertising income">Advertising income</option>
-    <option value="Affiliate commission">Affiliate commission</option>
-    <option value="Partner commission payable">Partner commission payable</option>
-    <option value="Partner payment">Partner payment</option>
-    <option value="Other expense">Other expense</option>
-   </select>
-   <label>Platform or description</label>
-   <input id="financeRecordDescription" placeholder="Example: Advertising platform payment">
-   <label>Amount</label>
-   <input id="financeRecordAmount" type="number" min="0" step="0.01" placeholder="Enter amount">
-   <label>Currency</label>
-   <select id="financeRecordCurrency"><option>UGX</option><option>USD</option><option>EUR</option><option>GBP</option></select>
-   <label>Payment status</label>
-   <select id="financeRecordStatus"><option>Received</option><option>Pending</option><option>Paid</option></select>
-   <button id="financeSaveRecord">SAVE FINANCIAL RECORD</button>
-   <p id="financeRecordMessage" class="finance-muted"></p>
-  </section>
-
-  <section class="finance-section">
-   <h3>2. Advertising and affiliate payout methods</h3>
-   <label>Advertising or affiliate platform</label>
-   <input id="financePlatformName" placeholder="Example: Platform name">
-   <label>Payment method</label>
-   <select id="financePaymentMethod">
-    <option value="">Select payment method</option>
-    <option>Bank transfer</option><option>PayPal</option><option>Payoneer</option><option>Mobile Money</option><option>Other - specify in notes</option>
-   </select>
-   <label>Payment currency</label>
-   <select id="financePayoutCurrency"><option>USD</option><option>UGX</option><option>EUR</option><option>GBP</option></select>
-   <label>Minimum withdrawal amount</label>
-   <input id="financeMinimumPayout" type="number" min="0" step="0.01">
-   <label>Payment schedule</label>
-   <select id="financePaymentSchedule"><option>Monthly</option><option>Weekly</option><option>Twice monthly</option><option>On request</option><option>Other / not confirmed</option></select>
-   <label>Receiving account label or masked reference</label>
-   <input id="financeReceivingReference" placeholder="Example: Business bank account ending 1234">
-   <label>Platform payout instructions or other notes</label>
-   <textarea id="financePayoutNotes"></textarea>
-   <p class="finance-muted">Do not enter account passwords, PINs or full banking credentials here.</p>
-   <button id="financeSavePayout">SAVE PAYOUT METHOD</button>
-   <p id="financePayoutMessage" class="finance-muted"></p>
-   <div id="financePayoutMethodsList"></div>
-  </section>
-
-  <section class="finance-section">
-   <h3>3. Cash-out / withdrawal request</h3>
-   <label>Choose platform</label>
-   <select id="financeWithdrawPlatform"><option value="">Select a saved payout platform</option></select>
-   <label>Amount requested</label>
-   <input id="financeWithdrawAmount" type="number" min="0" step="0.01">
-   <label>Currency</label>
-   <select id="financeWithdrawCurrency"><option>USD</option><option>UGX</option><option>EUR</option><option>GBP</option></select>
-   <label>Receiving method</label>
-   <select id="financeWithdrawMethod"><option value="">Select receiving method</option><option>Bank transfer</option><option>PayPal</option><option>Payoneer</option><option>Mobile Money</option><option>Other</option></select>
-   <label>Withdrawal status</label>
-   <select id="financeWithdrawStatus"><option>Preparing request</option><option>Requested from platform</option><option>Processing</option><option>Paid / received</option><option>Failed</option></select>
-   <label>Withdrawal reference or notes</label>
-   <textarea id="financeWithdrawNotes"></textarea>
-   <button id="financeSaveWithdrawal">SAVE CASH-OUT RECORD</button>
-   <p id="financeWithdrawMessage" class="finance-muted"></p>
-   <div id="financeWithdrawalsList"></div>
-  </section>
-
-  <section class="finance-section">
-   <h3>4. Financial records</h3>
-   <div id="financeRecordsList"><p class="finance-muted">Loading records...</p></div>
-  </section>
-  <div class="finance-row"><button class="secondary" id="financeRefresh">REFRESH FINANCE</button></div>
- </div>
-
- <hr>
- <h3 style="margin-top:25px">Publish a video</h3>
- <label>Video title *</label>
- <input id="videoTitle" placeholder="Video title">
- <label>Category *</label>
- <select id="videoCategory">
-  <option>Amateur</option><option>Couples</option><option>Solo</option><option>Lesbian</option><option>Gay</option><option>Transgender</option><option>Professional</option><option>Romantic</option><option>Sensual</option><option>Featured</option><option>Popular</option><option>Trending</option><option>New Releases</option><option>Most Viewed</option>
- </select>
- <label>Choose a video file (optional if a link is provided)</label>
- <input id="videoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime">
- <p class="small">File uploads use Firebase Storage. Your Firebase project may require the Blaze billing plan to activate Storage.</p>
- <label>External video URL (optional if a file is selected)</label>
- <input id="videoURL" type="url" placeholder="https://...">
- <label>Thumbnail URL (optional)</label>
- <input id="thumbnailURL" type="url" placeholder="https://...">
- <label>Description (optional)</label>
- <textarea id="videoDescription" rows="3" placeholder="Video description"></textarea>
- <button class="red" id="publishVideo">UPLOAD / PUBLISH</button>
- <p class="status" id="videoStatus"></p>
- <h3 style="margin-top:25px">Manage published videos</h3>
- <div id="adminVideos"></div>
- <h3 style="margin-top:25px">Partner applications</h3>
- <div id="partnerApplications">Loading...</div>
-</section>
-</main>
-
-<footer>
- <div class="logo">X<span>GIRL</span></div>
- <p>© 2026 X GIRL. Adults 18+ only.</p>
- <p>Only lawful, consensual adult content featuring adults may be submitted. No minors or non-consensual material.</p>
-</footer>
-
-<script>
-const ageGate=document.getElementById('ageGate');
-if(localStorage.getItem('xgirl_age_confirmed')==='yes')ageGate.classList.add('hidden');
-document.getElementById('ageYes').onclick=()=>{
- localStorage.setItem('xgirl_age_confirmed','yes');
- ageGate.classList.add('hidden');
-};
-document.getElementById('ageNo').onclick=()=>{
- document.body.innerHTML='<h2 style="padding:50px;text-align:center">Access denied</h2>';
-};
-window.selectedCategory='All';
-document.querySelectorAll('[data-cat]').forEach(button=>button.addEventListener('click',()=>{
- window.selectedCategory=button.dataset.cat;
- document.querySelectorAll('[data-cat]').forEach(item=>item.classList.toggle('active',item===button));
- window.videoPage=1;
- window.renderVideos?.();
-}));
-document.getElementById('search').addEventListener('input',()=>{
- window.videoPage=1;
- window.renderVideos?.();
-});
-window.addEventListener('unhandledrejection',()=>{
- const status=document.getElementById('adminLoginStatus');
- if(status)status.textContent='The website could not connect to Firebase. Refresh the page and try again.';
-});
-</script>
-
-<script type="module">
-import{initializeApp}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
-import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
-import{getDatabase,ref,push,set,get,onValue,update,remove}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
-import{getStorage,ref as storageRef,uploadBytesResumable,getDownloadURL}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-storage.js';
-
-const firebaseConfig={
- apiKey:'AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8',
- authDomain:'x-girl-4beab.firebaseapp.com',
- databaseURL:'https://x-girl-4beab-default-rtdb.firebaseio.com',
- projectId:'x-girl-4beab',
- storageBucket:'x-girl-4beab.firebasestorage.app',
- messagingSenderId:'989353676754',
- appId:'1:989353676754:web:1cc7d5d3583169f470020b'
-};
-const ADMIN_UID='TWmkvIO5OXSAYizNmKoFo6kNUyF3';
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),storage=getStorage(app);
-const $=id=>document.getElementById(id);
-let videos={},admin=false,adminLoaded=false,financeLoaded=false;
-let financeMethods={},financeRecords={},financeWithdrawals={};
-window.videoPage=1;
-
-function msg(id,text){if($(id))$(id).textContent=text}
-function validURL(value){
- try{
-  const url=new URL(value);
-  return ['https:','http:'].includes(url.protocol)?url.href:'';
- }catch{return ''}
-}
-function codeFor(uid){return 'XG'+uid.slice(0,8).toUpperCase()}
-function setVisible(id,visible){
- if($(id))$(id).classList.toggle('hidden',!visible);
-}
-
-$('adminButton').onclick=()=>{
- if(admin)$('adminDashboard').scrollIntoView({behavior:'smooth'});
- else{
-  setVisible('adminLoginPanel',true);
-  $('adminLoginPanel').scrollIntoView({behavior:'smooth'});
- }
-};
-$('closeAdminLogin').onclick=()=>setVisible('adminLoginPanel',false);
-$('adminLogout').onclick=async()=>{
- try{await signOut(auth)}
- catch(error){msg('adminLoginStatus','Logout failed: '+error.message)}
-};
-$('adminLogin').onclick=async()=>{
- const email=$('adminEmail').value.trim(),password=$('adminPassword').value;
- if(!email||!password){
-  msg('adminLoginStatus','Enter your administrator email and password.');
-  return;
- }
- $('adminLogin').disabled=true;
- msg('adminLoginStatus','Signing in...');
- try{
-  const credential=await signInWithEmailAndPassword(auth,email,password);
-  if(credential.user.uid!==ADMIN_UID){
-   await signOut(auth);
-   msg('adminLoginStatus','Access denied. This account is not the authorised administrator.');
-   return;
-  }
-  msg('adminLoginStatus','Administrator signed in successfully.');
-  setVisible('adminLoginPanel',false);
-  setVisible('adminDashboard',true);
-  $('adminDashboard').scrollIntoView({behavior:'smooth'});
- }catch(error){
-  msg('adminLoginStatus','Sign-in failed: '+error.message);
- }finally{
-  $('adminLogin').disabled=false;
- }
-};
-
-/* VIDEO DISPLAY AND INLINE PLAYER */
-function videoSource(video){
- return validURL(video.videoURL||video.fileURL||video.videoUrl||video.fileUrl||video.url||'');
-}
-
-function renderCard(id,video,adminMode=false){
- const card=document.createElement('article');
- card.className='card';
-
- const thumb=document.createElement('div');
- thumb.className='thumb';
- const imageURL=validURL(video.thumbnailURL||video.thumbnailUrl||'');
-
- if(imageURL){
-  const image=document.createElement('img');
-  image.src=imageURL;
-  image.alt='Video thumbnail';
-  image.loading='lazy';
-  thumb.append(image);
- }else{
-  thumb.textContent='▶';
- }
-
- const title=document.createElement('h3');
- title.textContent=video.title||'Untitled';
-
- const category=document.createElement('p');
- category.textContent=video.category||'Uncategorised';
-
- const description=document.createElement('p');
- description.textContent=video.description||'';
-
- card.append(thumb,title,category,description);
-
- const source=videoSource(video);
-
- if(source){
-  const watch=document.createElement('button');
-  watch.className='red';
-  watch.textContent='WATCH';
-
-  const playerBox=document.createElement('div');
-  playerBox.className='video-player hidden';
-
-  watch.onclick=()=>{
-   if(!playerBox.classList.contains('hidden')){
-    playerBox.replaceChildren();
-    playerBox.classList.add('hidden');
-    watch.textContent='WATCH';
-    return;
-   }
-
-   playerBox.replaceChildren();
-
-   let parsed;
-   try{parsed=new URL(source)}
-   catch{
-    alert('Invalid video address.');
-    return;
-   }
-
-   const isDoodEmbed=
-    parsed.protocol==='https:'&&
-    parsed.hostname==='playmogo.com'&&
-    /^\/e\/[a-zA-Z0-9_-]+\/?$/.test(parsed.pathname);
-
-   if(isDoodEmbed){
-    const frame=document.createElement('iframe');
-    frame.src=parsed.href;
-    frame.title=title.textContent;
-    frame.allow='autoplay; fullscreen; picture-in-picture';
-    frame.allowFullscreen=true;
-    frame.loading='lazy';
-    frame.referrerPolicy='strict-origin-when-cross-origin';
-    playerBox.append(frame);
-   }else if(
-    parsed.protocol==='https:'&&
-    /\.(mp4|webm|ogg)$/i.test(parsed.pathname)
-   ){
-    const player=document.createElement('video');
-    player.controls=true;
-    player.playsInline=true;
-    player.preload='metadata';
-    const videoFile=document.createElement('source');
-    videoFile.src=parsed.href;
-    player.append(videoFile);
-    playerBox.append(player);
-    player.play().catch(()=>{});
-   }else{
-    alert('Unsupported video link. Use the tested playmogo.com/e/ embed link or a direct MP4/WebM video URL.');
-    return;
-   }
-
-   playerBox.classList.remove('hidden');
-   watch.textContent='CLOSE VIDEO';
-   playerBox.scrollIntoView({behavior:'smooth',block:'nearest'});
-  };
-
-  card.append(watch,playerBox);
- }else{
-  const unavailable=document.createElement('p');
-  unavailable.textContent='Video link unavailable';
-  card.append(unavailable);
- }
-
- if(adminMode){
-  const removeButton=document.createElement('button');
-  removeButton.className='dark';
-  removeButton.style.marginTop='10px';
-  removeButton.textContent='DELETE';
-  removeButton.onclick=async()=>{
-   if(confirm('Delete this video record?')){
-    try{await remove(ref(db,'videos/'+id))}
-    catch(error){alert(error.message)}
-   }
-  };
-  card.append(removeButton);
- }
-
- return card;
-}
-
-window.renderVideos=()=>{
- const grid=$('videoGrid');
- grid.replaceChildren();
- const search=$('search').value.trim().toLowerCase();
-
- const filtered=Object.entries(videos).reverse().filter(([id,video])=>{
-  if(!video||typeof video!=='object')return false;
-  if(window.selectedCategory!=='All'&&video.category!==window.selectedCategory)return false;
-  const searchable=[video.title||'',video.category||'',video.description||''].join(' ').toLowerCase();
-  return searchable.includes(search);
- });
-
- const perPage=6;
- const totalPages=Math.max(1,Math.ceil(filtered.length/perPage));
- window.videoPage=Math.min(Math.max(1,window.videoPage),totalPages);
-
- const start=(window.videoPage-1)*perPage;
- const pageVideos=filtered.slice(start,start+perPage);
-
- if(!pageVideos.length){
-  grid.textContent='No videos found in this collection.';
- }else{
-  pageVideos.forEach(([id,video])=>grid.append(renderCard(id,video)));
- }
-
- $('pageInfo').textContent='Page '+window.videoPage+' of '+totalPages+' | '+filtered.length+' videos';
- $('previousVideos').disabled=window.videoPage===1;
- $('nextVideos').disabled=window.videoPage===totalPages;
-};
-
-$('previousVideos').onclick=()=>{
- if(window.videoPage>1){
-  window.videoPage--;
-  window.renderVideos();
-  $('videos').scrollIntoView({behavior:'smooth'});
- }
-};
-$('nextVideos').onclick=()=>{
- window.videoPage++;
- window.renderVideos();
- $('videos').scrollIntoView({behavior:'smooth'});
-};
-
-function renderAdminVideos(){
- const box=$('adminVideos');
- box.replaceChildren();
- const entries=Object.entries(videos);
- if(!entries.length){
-  box.textContent='No videos published.';
-  return;
- }
- entries.reverse().forEach(([id,video])=>box.append(renderCard(id,video,true)));
-}
-
-onValue(ref(db,'videos'),snapshot=>{
- videos=snapshot.val()||{};
- window.videoPage=1;
- window.renderVideos();
- if(admin)renderAdminVideos();
-},error=>{
- $('videoGrid').textContent='Unable to load videos: '+error.message;
-});
-
-/* PARTNER REGISTRATION */
-$('registerPartner').onclick=async()=>{
- const name=$('partnerName').value.trim();
- const email=$('partnerEmail').value.trim();
- const password=$('partnerPassword').value;
- const website=validURL($('partnerWebsite').value.trim());
-
- if(!name||!email||password.length<6||!website){
-  msg('registerStatus','Enter a name, valid email, password of at least 6 characters and valid website URL.');
-  return;
- }
-
- try{
-  const credential=await createUserWithEmailAndPassword(auth,email,password);
-  const uid=credential.user.uid;
-
-  await set(ref(db,'partners/'+uid+'/profile'),{name,email,website,createdAt:Date.now()});
-  await set(ref(db,'partners/'+uid+'/status'),{value:'Pending review',code:codeFor(uid)});
-
-  const referral=new URLSearchParams(location.search).get('ref');
-  if(referral){
-   const partnersSnapshot=await get(ref(db,'partners'));
-   let partnerUid=null;
-   partnersSnapshot.forEach(child=>{
-    if(child.child('status/code').val()===referral)partnerUid=child.key;
-   });
-   if(partnerUid&&partnerUid!==uid){
-    await set(ref(db,'referrals/'+partnerUid+'/'+uid),{code:referral,createdAt:Date.now()});
-   }
-  }
-  msg('registerStatus','Application submitted. It is pending administrator review.');
- }catch(error){
-  msg('registerStatus','Registration failed: '+error.message);
- }
-};
-
-$('partnerLogin').onclick=async()=>{
- try{
-  await signInWithEmailAndPassword(auth,$('partnerLoginEmail').value.trim(),$('partnerLoginPassword').value);
-  msg('partnerLoginStatus','Signed in.');
- }catch(error){
-  msg('partnerLoginStatus','Login failed: '+error.message);
- }
-};
-
-function showPartner(uid,profile,status){
- setVisible('partnerRegister',false);
- setVisible('partnerDashboard',true);
- $('partnerDisplayName').textContent=profile?.name||'Partner';
- $('partnerApproval').textContent=status?.value||'Pending review';
- $('partnerCode').textContent=status?.code||codeFor(uid);
-
- const url=new URL(location.href);
- url.search='';
- url.hash='';
- url.searchParams.set('ref',status?.code||codeFor(uid));
- $('partnerLink').value=url.href;
-
- onValue(ref(db,'referrals/'+uid),snapshot=>{
-  $('partnerReferralCount').textContent=Object.keys(snapshot.val()||{}).length;
- });
-}
-
-$('copyPartnerLink').onclick=async()=>{
- try{
-  await navigator.clipboard.writeText($('partnerLink').value);
-  alert('Referral link copied.');
- }catch{
-  $('partnerLink').select();
-  document.execCommand('copy');
-  alert('Copy attempted.');
- }
-};
-$('partnerLogout').onclick=async()=>{
- try{await signOut(auth)}
- catch(error){alert(error.message)}
-};
-
-/* PUBLISH VIDEO */
-$('publishVideo').onclick=async()=>{
- if(!admin){
-  msg('videoStatus','Administrator sign-in required.');
-  return;
- }
-
- const title=$('videoTitle').value.trim();
- const category=$('videoCategory').value;
- const url=validURL($('videoURL').value.trim());
- const thumbnail=validURL($('thumbnailURL').value.trim());
- const file=$('videoFile').files[0];
-
- if(!title){
-  msg('videoStatus','Enter a video title.');
-  return;
- }
- if(!file&&!url){
-  msg('videoStatus','Choose a video file OR enter a video URL.');
-  return;
- }
- if(file&&(!file.type.startsWith('video/')||file.size>500*1024*1024)){
-  msg('videoStatus','Choose a supported video file no larger than 500 MB.');
-  return;
- }
-
- try{
-  let fileURL='';
-  if(file){
-   msg('videoStatus','Uploading video file...');
-   const path='videos/'+auth.currentUser.uid+'/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-   const task=uploadBytesResumable(storageRef(storage,path),file,{contentType:file.type});
-
-   fileURL=await new Promise((resolve,reject)=>{
-    task.on('state_changed',
-     snapshot=>msg('videoStatus','Uploading: '+Math.round(snapshot.bytesTransferred/snapshot.totalBytes*100)+'%'),
-     reject,
-     async()=>{
-      try{resolve(await getDownloadURL(task.snapshot.ref))}
-      catch(error){reject(error)}
-     }
-    );
-   });
-  }
-
-  await set(push(ref(db,'videos')),{
-   title,
-   category,
-   videoURL:url,
-   fileURL,
-   thumbnailURL:thumbnail,
-   description:$('videoDescription').value.trim(),
-   createdAt:Date.now(),
-   publishedBy:auth.currentUser.uid
-  });
-
-  msg('videoStatus','Published successfully.');
-  $('videoTitle').value='';
-  $('videoURL').value='';
-  $('thumbnailURL').value='';
-  $('videoDescription').value='';
-  $('videoFile').value='';
- }catch(error){
-  msg('videoStatus','Publishing failed: '+error.message+' Check Firebase Storage configuration and permissions.');
- }
-};
-
-/* ADMIN PARTNER APPLICATIONS */
-function loadAdmin(){
- onValue(ref(db,'partners'),snapshot=>{
-  const box=$('partnerApplications');
-  box.replaceChildren();
-  const list=Object.entries(snapshot.val()||{});
-
-  if(!list.length){
-   box.textContent='No partner applications.';
-   return;
-  }
-
-  list.forEach(([uid,partner])=>{
-   const profile=partner.profile||{};
-   const status=partner.status||{};
-   const item=document.createElement('div');
-   item.className='item';
-
-   const info=document.createElement('p');
-   info.textContent=(profile.name||'Partner')+' | '+(profile.email||'')+' | '+(profile.website||'')+' | '+(status.value||'Pending');
-
-   const approve=document.createElement('button');
-   approve.className='red';
-   approve.textContent='APPROVE';
-   approve.onclick=async()=>{
-    try{await update(ref(db,'partners/'+uid+'/status'),{value:'Approved'})}
-    catch(error){alert(error.message)}
-   };
-
-   const reject=document.createElement('button');
-   reject.className='dark';
-   reject.style.marginLeft='7px';
-   reject.textContent='REJECT';
-   reject.onclick=async()=>{
-    try{await update(ref(db,'partners/'+uid+'/status'),{value:'Rejected'})}
-    catch(error){alert(error.message)}
-   };
-
-   item.append(info,approve,reject);
-   box.append(item);
-  });
- },error=>{
-  $('partnerApplications').textContent='Unable to load applications: '+error.message;
- });
-
- renderAdminVideos();
-}
-
-/* FINANCE CENTRE */
-function financeMessage(id,text){
- if($(id))$(id).textContent=text;
-}
-function financeMoney(amount,currency='UGX'){
- return currency+' '+(Number(amount)||0).toLocaleString(undefined,{maximumFractionDigits:2});
-}
-function financeTotalsText(totals){
- const entries=Object.entries(totals).filter(([currency,value])=>value!==0);
- return entries.length?entries.map(([currency,value])=>financeMoney(value,currency)).join(' | '):'UGX 0';
-}
-
-function financeAddItem(container,title,details,id,path){
- const div=document.createElement('div');
- div.className='finance-item';
- const heading=document.createElement('strong');
- heading.textContent=title;
- const paragraph=document.createElement('p');
- paragraph.style.whiteSpace='pre-line';
- paragraph.textContent=details;
- const removeButton=document.createElement('button');
- removeButton.className='danger';
- removeButton.textContent='DELETE RECORD';
- removeButton.onclick=async()=>{
-  if(!confirm('Delete this record?'))return;
-  try{await remove(ref(db,path+'/'+id))}
-  catch(error){alert('Could not delete: '+error.message)}
- };
- div.append(heading,paragraph,removeButton);
- container.append(div);
-}
-
-function renderFinanceMethods(){
- const list=$('financePayoutMethodsList');
- const select=$('financeWithdrawPlatform');
- list.replaceChildren();
- select.innerHTML='<option value="">Select a saved payout platform</option>';
-
- Object.entries(financeMethods).forEach(([id,method])=>{
-  const option=document.createElement('option');
-  option.value=id;
-  option.textContent=method.platform||'Unnamed platform';
-  select.append(option);
-
-  const details=[
-   'Method: '+(method.method||'Not entered'),
-   'Currency: '+(method.currency||'Not entered'),
-   'Minimum withdrawal: '+financeMoney(method.minimum,method.currency||'USD'),
-   'Schedule: '+(method.schedule||'Not entered'),
-   'Receiving reference: '+(method.reference||'Not entered'),
-   'Notes: '+(method.notes||'None')
-  ].join('\n');
-
-  financeAddItem(list,method.platform||'Unnamed platform',details,id,'finance/payoutMethods');
- });
-
- if(!Object.keys(financeMethods).length)list.textContent='No payout methods saved yet.';
-}
-
-function renderFinanceWithdrawals(){
- const list=$('financeWithdrawalsList');
- list.replaceChildren();
- const entries=Object.entries(financeWithdrawals).reverse();
-
- entries.forEach(([id,w])=>{
-  financeAddItem(
-   list,
-   financeMoney(w.amount,w.currency)+' - '+(w.platform||'Platform'),
-   [
-    'Method: '+(w.method||'Not entered'),
-    'Status: '+(w.status||'Not entered'),
-    'Date: '+new Date(w.createdAt||Date.now()).toLocaleString(),
-    'Notes: '+(w.notes||'None')
-   ].join('\n'),
-   id,
-   'finance/withdrawals'
-  );
- });
-
- if(!entries.length)list.textContent='No cash-out records yet.';
-}
-
-function renderFinanceRecords(){
- const list=$('financeRecordsList');
- list.replaceChildren();
- const income={},expenses={};
- const entries=Object.entries(financeRecords).reverse();
-
- entries.forEach(([id,r])=>{
-  const amount=Number(r.amount)||0;
-  const currency=r.currency||'UGX';
-  const type=String(r.type||'');
-
-  if((type==='Advertising income'||type==='Affiliate commission')&&r.status==='Received'){
-   income[currency]=(income[currency]||0)+amount;
-  }else if(r.status==='Paid'){
-   expenses[currency]=(expenses[currency]||0)+amount;
-  }
-
-  const details=[
-   'Type: '+type,
-   'Status: '+(r.status||'Not entered'),
-   'Date: '+new Date(r.createdAt||Date.now()).toLocaleString()
-  ].join('\n');
-
-  financeAddItem(list,(r.description||type)+' - '+financeMoney(amount,currency),details,id,'finance/records');
- });
-
- const net={};
- const currencies=new Set([...Object.keys(income),...Object.keys(expenses)]);
- currencies.forEach(c=>net[c]=(income[c]||0)-(expenses[c]||0));
-
- $('financeTotalIncome').textContent=financeTotalsText(income);
- $('financeTotalExpenses').textContent=financeTotalsText(expenses);
- $('financeNetBalance').textContent=financeTotalsText(net);
-
- if(!entries.length)list.textContent='No financial records saved yet.';
-}
-
-function loadAdminFinance(){
- if(financeLoaded)return;
- financeLoaded=true;
-
- onValue(ref(db,'finance/payoutMethods'),s=>{
-  financeMethods=s.val()||{};
-  renderFinanceMethods();
- },e=>financeMessage('financePayoutMessage','Unable to load payout methods: '+e.message));
-
- onValue(ref(db,'finance/records'),s=>{
-  financeRecords=s.val()||{};
-  renderFinanceRecords();
- },e=>$('financeRecordsList').textContent='Unable to load financial records: '+e.message);
-
- onValue(ref(db,'finance/withdrawals'),s=>{
-  financeWithdrawals=s.val()||{};
-  renderFinanceWithdrawals();
- },e=>$('financeWithdrawalsList').textContent='Unable to load cash-out records: '+e.message);
-}
-
-$('financeSaveRecord').onclick=async()=>{
- if(!admin||!auth.currentUser){
-  financeMessage('financeRecordMessage','Administrator sign-in required.');
-  return;
- }
- const amount=Number($('financeRecordAmount').value);
- if(!Number.isFinite(amount)||amount<=0){
-  financeMessage('financeRecordMessage','Enter a valid amount.');
-  return;
- }
- try{
-  await set(push(ref(db,'finance/records')),{
-   type:$('financeRecordType').value,
-   description:$('financeRecordDescription').value.trim(),
-   amount,
-   currency:$('financeRecordCurrency').value,
-   status:$('financeRecordStatus').value,
-   createdAt:Date.now(),
-   recordedBy:auth.currentUser.uid
-  });
-  financeMessage('financeRecordMessage','Financial record saved.');
-  $('financeRecordDescription').value='';
-  $('financeRecordAmount').value='';
- }catch(error){
-  financeMessage('financeRecordMessage','Error: '+error.message);
- }
-};
-
-$('financeSavePayout').onclick=async()=>{
- if(!admin||!auth.currentUser){
-  financeMessage('financePayoutMessage','Administrator sign-in required.');
-  return;
- }
- const platform=$('financePlatformName').value.trim();
- const method=$('financePaymentMethod').value;
- const minimum=Number($('financeMinimumPayout').value);
-
- if(!platform||!method||!Number.isFinite(minimum)||minimum<0||$('financeMinimumPayout').value===''){
-  financeMessage('financePayoutMessage','Enter the platform, payment method and a valid minimum amount.');
-  return;
- }
- try{
-  await set(push(ref(db,'finance/payoutMethods')),{
-   platform,
-   method,
-   currency:$('financePayoutCurrency').value,
-   minimum,
-   schedule:$('financePaymentSchedule').value,
-   reference:$('financeReceivingReference').value.trim(),
-   notes:$('financePayoutNotes').value.trim(),
-   createdAt:Date.now(),
-   recordedBy:auth.currentUser.uid
-  });
-  financeMessage('financePayoutMessage','Payout method saved successfully.');
-  $('financePlatformName').value='';
-  $('financeMinimumPayout').value='';
-  $('financeReceivingReference').value='';
-  $('financePayoutNotes').value='';
- }catch(error){
-  financeMessage('financePayoutMessage','Error: '+error.message);
- }
-};
-
-$('financeSaveWithdrawal').onclick=async()=>{
- if(!admin||!auth.currentUser){
-  financeMessage('financeWithdrawMessage','Administrator sign-in required.');
-  return;
- }
- const platformId=$('financeWithdrawPlatform').value;
- const amount=Number($('financeWithdrawAmount').value);
- const method=$('financeWithdrawMethod').value;
-
- if(!platformId||!Number.isFinite(amount)||amount<=0||!method){
-  financeMessage('financeWithdrawMessage','Select a platform, enter a valid amount and select a receiving method.');
-  return;
- }
-
- const platform=financeMethods[platformId];
- if(!platform){
-  financeMessage('financeWithdrawMessage','That payout platform could not be found. Refresh and try again.');
-  return;
- }
-
- try{
-  await set(push(ref(db,'finance/withdrawals')),{
-   platform:platform.platform,
-   platformId,
-   amount,
-   currency:$('financeWithdrawCurrency').value,
-   method,
-   status:$('financeWithdrawStatus').value,
-   notes:$('financeWithdrawNotes').value.trim(),
-   createdAt:Date.now(),
-   recordedBy:auth.currentUser.uid
-  });
-  financeMessage('financeWithdrawMessage','Cash-out record saved. Submit the actual withdrawal on the platform.');
-  $('financeWithdrawAmount').value='';
-  $('financeWithdrawNotes').value='';
- }catch(error){
-  financeMessage('financeWithdrawMessage','Error: '+error.message);
- }
-};
-
-$('financeRefresh').onclick=()=>{
- if(admin){
-  financeLoaded=false;
-  loadAdminFinance();
-  financeMessage('financeRecordMessage','Refreshing finance records...');
- }
-};
-
-/* AUTHENTICATION */
-onAuthStateChanged(auth,async user=>{
- admin=!!user&&user.uid===ADMIN_UID;
- setVisible('adminDashboard',admin);
-
- if(admin){
-  setVisible('adminLoginPanel',false);
-  setVisible('partnerRegister',false);
-  setVisible('partnerDashboard',false);
-
-  if(!adminLoaded){
-   adminLoaded=true;
-   loadAdmin();
-  }
-  loadAdminFinance();
- }else{
-  adminLoaded=false;
-  financeLoaded=false;
-
-  if(user){
-   try{
-    const [profileSnapshot,statusSnapshot]=await Promise.all([
-     get(ref(db,'partners/'+user.uid+'/profile')),
-     get(ref(db,'partners/'+user.uid+'/status'))
-    ]);
-    if(profileSnapshot.exists()){
-     showPartner(user.uid,profileSnapshot.val(),statusSnapshot.val());
-    }else{
-     setVisible('partnerRegister',true);
-     setVisible('partnerDashboard',false);
-    }
-   }catch(error){
-    console.error(error);
-   }
-  }else{
-   setVisible('partnerRegister',true);
-   setVisible('partnerDashboard',false);
-  }
- }
-});
-</script>
-</body>
-</html>
-<section class="panel hidden" id="adminLoginPanel">
- <h2>Administrator login</h2>
- <p class="small">This area is for the authorised X GIRL administrator.</p>
-
- <label>Administrator email</label>
- <input id="adminEmail" type="email" placeholder="Admin email" autocomplete="username">
-
- <label>Password</label>
- <input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password">
-
- <button class="red" id="adminLogin">SIGN IN</button>
- <button class="light" id="closeAdminLogin">CANCEL</button>
- <p class="status" id="adminLoginStatus"></p>
-</section>
-
-<section class="panel hidden" id="adminDashboard">
- <h2>ADMINISTRATION</h2>
- <p class="small">Authorised administrator dashboard. Your finance records and administration tools are available below.</p>
-
- <div class="actions">
-  <button class="dark" onclick="document.getElementById('adminFinance').scrollIntoView({behavior:'smooth'})">OPEN FINANCE CENTRE</button>
-  <button class="dark" id="adminLogout">LOG OUT</button>
- </div>
-
- <div class="finance-area" id="adminFinance">
-  <h2>X GIRL FINANCE CENTRE</h2>
-  <p class="finance-muted">These are records entered by the administrator, not live balances held by banks or advertising platforms.</p>
-
-  <section class="finance-section">
-   <h3>Financial overview</h3>
-
-   <div class="finance-grid">
-    <div class="finance-stat">
-     <small>Recorded income</small>
-     <strong id="financeTotalIncome">UGX 0</strong>
-    </div>
-
-    <div class="finance-stat">
-     <small>Recorded expenses</small>
-     <strong id="financeTotalExpenses">UGX 0</strong>
-    </div>
-
-    <div class="finance-stat">
-     <small>Net recorded balance</small>
-     <strong id="financeNetBalance">UGX 0</strong>
-    </div>
-   </div>
-
-   <p class="finance-muted" style="margin-top:12px">Totals are separated by currency.</p>
-  </section>
-
-  <section class="finance-section">
-   <h3>1. Add financial record</h3>
-
-   <label>Record type</label>
-   <select id="financeRecordType">
-    <option value="Advertising income">Advertising income</option>
-    <option value="Affiliate commission">Affiliate commission</option>
-    <option value="Partner commission payable">Partner commission payable</option>
-    <option value="Partner payment">Partner payment</option>
-    <option value="Other expense">Other expense</option>
-   </select>
-
-   <label>Platform or description</label>
-   <input id="financeRecordDescription" placeholder="Example: Advertising platform payment">
-
-   <label>Amount</label>
-   <input id="financeRecordAmount" type="number" min="0" step="0.01" placeholder="Enter amount">
-
-   <label>Currency</label>
-   <select id="financeRecordCurrency">
-    <option>UGX</option>
-    <option>USD</option>
-    <option>EUR</option>
-    <option>GBP</option>
-   </select>
-
-   <label>Payment status</label>
-   <select id="financeRecordStatus">
-    <option>Received</option>
-    <option>Pending</option>
-    <option>Paid</option>
-   </select>
-
-   <button id="financeSaveRecord">SAVE FINANCIAL RECORD</button>
-   <p id="financeRecordMessage" class="finance-muted"></p>
-  </section>
-
-  <section class="finance-section">
-   <h3>2. Advertising and affiliate payout methods</h3>
-
-   <label>Advertising or affiliate platform</label>
-   <input id="financePlatformName" placeholder="Example: Platform name">
-
-   <label>Payment method</label>
-   <select id="financePaymentMethod">
-    <option value="">Select payment method</option>
-    <option>Bank transfer</option>
-    <option>PayPal</option>
-    <option>Payoneer</option>
-    <option>Mobile Money</option>
-    <option>Other - specify in notes</option>
-   </select>
-
-   <label>Payment currency</label>
-   <select id="financePayoutCurrency">
-    <option>USD</option>
-    <option>UGX</option>
-    <option>EUR</option>
-    <option>GBP</option>
-   </select>
-
-   <label>Minimum withdrawal amount</label>
-   <input id="financeMinimumPayout" type="number" min="0" step="0.01">
-
-   <label>Payment schedule</label>
-   <select id="financePaymentSchedule">
-    <option>Monthly</option>
-    <option>Weekly</option>
-    <option>Twice monthly</option>
-    <option>On request</option>
-    <option>Other / not confirmed</option>
-   </select>
-
-   <label>Receiving account label or masked reference</label>
-   <input id="financeReceivingReference" placeholder="Example: Business bank account ending 1234">
-
-   <label>Platform payout instructions or other notes</label>
-   <textarea id="financePayoutNotes"></textarea>
-
-   <p class="finance-muted">Do not enter account passwords, PINs or full banking credentials here.</p>
-
-   <button id="financeSavePayout">SAVE PAYOUT METHOD</button>
-   <p id="financePayoutMessage" class="finance-muted"></p>
-
-   <div id="financePayoutMethodsList"></div>
-  </section>
-
-  <section class="finance-section">
-   <h3>3. Cash-out / withdrawal request</h3>
-
-   <label>Choose platform</label>
-   <select id="financeWithdrawPlatform">
-    <option value="">Select a saved payout platform</option>
-   </select>
-
-   <label>Amount requested</label>
-   <input id="financeWithdrawAmount" type="number" min="0" step="0.01">
-
-   <label>Currency</label>
-   <select id="financeWithdrawCurrency">
-    <option>USD</option>
-    <option>UGX</option>
-    <option>EUR</option>
-    <option>GBP</option>
-   </select>
-
-   <label>Receiving method</label>
-   <select id="financeWithdrawMethod">
-    <option value="">Select receiving method</option>
-    <option>Bank transfer</option>
-    <option>PayPal</option>
-    <option>Payoneer</option>
-    <option>Mobile Money</option>
-    <option>Other</option>
-   </select>
-
-   <label>Withdrawal status</label>
-   <select id="financeWithdrawStatus">
-    <option>Preparing request</option>
-    <option>Requested from platform</option>
-    <option>Processing</option>
-    <option>Paid / received</option>
-    <option>Failed</option>
-   </select>
-
-   <label>Withdrawal reference or notes</label>
-   <textarea id="financeWithdrawNotes"></textarea>
-
-   <button id="financeSaveWithdrawal">SAVE CASH-OUT RECORD</button>
-   <p id="financeWithdrawMessage" class="finance-muted"></p>
-
-   <div id="financeWithdrawalsList"></div>
-  </section>
-
-  <section class="finance-section">
-   <h3>4. Financial records</h3>
-   <div id="financeRecordsList">
-    <p class="finance-muted">Loading records...</p>
-   </div>
-  </section>
-
-  <div class="finance-row">
-   <button class="secondary" id="financeRefresh">REFRESH FINANCE</button>
+<!-- VIDEOS -->
+<section id="videos" class="hidden">
+ <div class="section-heading">
+  <div>
+   <h2>Explore Videos</h2>
+   <p>Browse the latest published videos</p>
   </div>
  </div>
 
- <hr>
+ <div class="controls">
+  <input type="search" id="videoSearch" placeholder="Search videos...">
+  <select id="videoCategoryFilter">
+   <option value="all">All Categories</option>
+   <option value="featured">Featured</option>
+   <option value="popular">Popular</option>
+   <option value="new">New</option>
+   <option value="other">Other</option>
+  </select>
+ </div>
 
- <h3 style="margin-top:25px">Publish a video</h3>
+ <div class="video-grid" id="videoGrid">
+  <div class="empty-message">Loading videos...</div>
+ </div>
 
- <label>Video title *</label>
- <input id="videoTitle" placeholder="Video title">
+ <div class="pagination">
+  <button id="previousPage">Previous</button>
+  <span id="pageInfo">Page 1</span>
+  <button id="nextPage">Next</button>
+ </div>
 
- <label>Category *</label>
- <select id="videoCategory">
-  <option>Amateur</option>
-  <option>Couples</option>
-  <option>Solo</option>
-  <option>Lesbian</option>
-  <option>Gay</option>
-  <option>Transgender</option>
-  <option>Professional</option>
-  <option>Romantic</option>
-  <option>Sensual</option>
-  <option>Featured</option>
-  <option>Popular</option>
-  <option>Trending</option>
-  <option>New Releases</option>
-  <option>Most Viewed</option>
- </select>
+ <div class="ad-box">
+  Advertisement space
+ </div>
+</section>
 
- <label>Choose a video file (optional if a link is provided)</label>
- <input id="videoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime">
+<!-- PARTNERS -->
+<section id="partners" class="hidden">
+ <div class="section-heading">
+  <div>
+   <h2>Partner Programme</h2>
+   <p>Join the X GIRL partner community</p>
+  </div>
+ </div>
 
- <p class="small">File uploads use Firebase Storage. Your Firebase project may require the Blaze billing plan to activate Storage.</p>
+ <div class="panel">
+  <h3>Become a Partner</h3>
+  <p style="color:var(--muted);margin-bottom:15px">
+   Register for a partner account and access your referral dashboard.
+  </p>
+  <button class="primary-btn" onclick="showSection('account')">Register or Login</button>
+ </div>
 
- <label>External video URL (optional if a file is selected)</label>
- <input id="videoURL" type="url" placeholder="https://...">
+ <div class="panel">
+  <h3>Partner Information</h3>
+  <p style="color:var(--muted)">
+   Partner applications are subject to administrator review. Any promotional activity must follow applicable laws and platform rules.
+  </p>
+ </div>
+</section>
 
- <label>Thumbnail URL (optional)</label>
- <input id="thumbnailURL" type="url" placeholder="https://...">
+<!-- ACCOUNT -->
+<section id="account" class="hidden">
+ <div class="section-heading">
+  <div>
+   <h2>Partner Account</h2>
+   <p>Register, login and manage your account</p>
+  </div>
+ </div>
 
- <label>Description (optional)</label>
- <textarea id="videoDescription" rows="3" placeholder="Video description"></textarea>
+ <div class="account-tabs">
+  <button onclick="showAccountTab('register')">Register</button>
+  <button onclick="showAccountTab('login')">Login</button>
+  <button onclick="showAccountTab('partnerDashboard')">Dashboard</button>
+ </div>
 
- <button class="red" id="publishVideo">UPLOAD / PUBLISH</button>
- <p class="status" id="videoStatus"></p>
+ <div id="register" class="panel">
+  <h3>Create Partner Account</h3>
 
- <h3 style="margin-top:25px">Manage published videos</h3>
- <div id="adminVideos"></div>
+  <div class="form-group">
+   <label>Full Name</label>
+   <input id="partnerName" type="text" placeholder="Your full name">
+  </div>
 
- <h3 style="margin-top:25px">Partner applications</h3>
- <div id="partnerApplications">Loading...</div>
-    </section>
+  <div class="form-group">
+   <label>Email Address</label>
+   <input id="partnerEmail" type="email" placeholder="Your email address">
+  </div>
+
+  <div class="form-group">
+   <label>Phone Number</label>
+   <input id="partnerPhone" type="tel" placeholder="Your phone number">
+  </div>
+
+  <div class="form-group">
+   <label>Password</label>
+   <input id="partnerPassword" type="password" placeholder="Create a password">
+  </div>
+
+  <div class="form-group">
+   <label>Referral Code (optional)</label>
+   <input id="partnerReferralCode" type="text" placeholder="Referral code">
+  </div>
+
+  <button class="primary-btn" id="partnerRegisterButton">CREATE ACCOUNT</button>
+  <p class="status-message" id="partnerRegisterStatus"></p>
+ </div>
+
+ <div id="login" class="panel hidden">
+  <h3>Partner Login</h3>
+
+  <div class="form-group">
+   <label>Email Address</label>
+   <input id="partnerLoginEmail" type="email" placeholder="Email address">
+  </div>
+
+  <div class="form-group">
+   <label>Password</label>
+   <input id="partnerLoginPassword" type="password" placeholder="Password">
+  </div>
+
+  <button class="primary-btn" id="partnerLoginButton">LOGIN</button>
+  <p class="status-message" id="partnerLoginStatus"></p>
+ </div>
+
+ <div id="partnerDashboard" class="panel hidden">
+  <h3>Partner Dashboard</h3>
+
+  <div id="partnerWelcome">Welcome</div>
+
+  <div class="stat-grid" style="margin-top:15px">
+   <div class="stat-card">
+    <strong id="partnerReferralCount">0</strong>
+    <span>Referrals</span>
+   </div>
+   <div class="stat-card">
+    <strong id="partnerEarnings">UGX 0</strong>
+    <span>Earnings</span>
+   </div>
+   <div class="stat-card">
+    <strong id="partnerStatus">Pending</strong>
+    <span>Account Status</span>
+   </div>
+  </div>
+
+  <div class="form-group" style="margin-top:18px">
+   <label>Your Referral Link</label>
+   <input id="partnerReferralLink" type="text" readonly>
+  </div>
+
+  <button class="secondary-btn" id="copyReferralLink">Copy Referral Link</button>
+
+  <div id="partnerReferralList" style="margin-top:18px"></div>
+
+  <button class="secondary-btn" id="partnerLogoutButton" style="margin-top:18px">Logout</button>
+ </div>
+</section><!-- ADMIN -->
+<section id="admin" class="hidden">
+
+ <div class="section-heading">
+  <div>
+   <h2>Admin Control Panel</h2>
+   <p>Manage videos, partners and finances</p>
+  </div>
+ </div>
+
+ <!-- ADMIN LOGIN -->
+ <div id="adminLogin" class="panel">
+  <h3>Administrator Login</h3>
+
+  <div class="form-group">
+   <label>Email Address</label>
+   <input id="adminEmail" type="email" placeholder="Administrator email">
+  </div>
+
+  <div class="form-group">
+   <label>Password</label>
+   <input id="adminPassword" type="password" placeholder="Administrator password">
+  </div>
+
+  <button class="primary-btn" id="adminLoginButton">ADMIN LOGIN</button>
+  <p class="status-message" id="adminLoginStatus"></p>
+ </div>
+
+ <!-- ADMIN DASHBOARD -->
+ <div id="adminDashboard" class="hidden">
+
+  <div class="panel">
+   <h3>Dashboard Overview</h3>
+
+   <div class="stat-grid">
+    <div class="stat-card">
+     <strong id="adminVideoCount">0</strong>
+     <span>Published Videos</span>
+    </div>
+
+    <div class="stat-card">
+     <strong id="adminPartnerCount">0</strong>
+     <span>Registered Partners</span>
+    </div>
+
+    <div class="stat-card">
+     <strong id="adminPendingCount">0</strong>
+     <span>Pending Applications</span>
+    </div>
+   </div>
+
+   <button class="secondary-btn" id="adminLogoutButton" style="margin-top:18px">
+    Logout
+   </button>
+  </div>
+
+  <!-- PUBLISH VIDEO -->
+  <div class="panel">
+   <h3>Publish New Video</h3>
+
+   <div class="form-group">
+    <label>Video Title</label>
+    <input id="videoTitle" type="text" placeholder="Enter video title">
+   </div>
+
+   <div class="form-group">
+    <label>Video Category</label>
+    <select id="videoCategory">
+     <option value="featured">Featured</option>
+     <option value="popular">Popular</option>
+     <option value="new">New</option>
+     <option value="other">Other</option>
+    </select>
+   </div>
+
+   <div class="form-group">
+    <label>Video URL (DoodStream or supported video link)</label>
+    <input id="videoURL" type="url" placeholder="Paste video link">
+   </div>
+
+   <div class="form-group">
+    <label>Thumbnail Image URL</label>
+    <input id="thumbnailURL" type="url" placeholder="Paste thumbnail image link">
+   </div>
+
+   <div class="form-group">
+    <label>Video Description</label>
+    <textarea id="videoDescription" placeholder="Write a short description"></textarea>
+   </div>
+
+   <div class="form-group">
+    <label>Or Upload Video File</label>
+    <input id="videoFile" type="file" accept="video/*">
+    <p class="status-message">Maximum upload size: 500 MB. Uploads require Firebase Storage to be configured.</p>
+   </div>
+
+   <button class="primary-btn" id="addVideoButton">PUBLISH VIDEO</button>
+   <p class="status-message" id="adminStatus"></p>
+  </div>
+
+  <!-- PUBLISHED VIDEOS -->
+  <div class="panel">
+   <h3>Published Videos</h3>
+   <div id="adminVideoList">
+    <p class="status-message">Published videos will appear here.</p>
+   </div>
+  </div>
+
+  <!-- PARTNER APPLICATIONS -->
+  <div class="panel">
+   <h3>Partner Applications</h3>
+   <p class="status-message">Review and manage registered partner accounts.</p>
+
+   <div id="partnerApplications">
+    <p class="status-message">Partner applications will appear here.</p>
+   </div>
+  </div>
+
+  <!-- FINANCE CENTRE -->
+  <div class="panel">
+   <h3>Finance Centre</h3>
+   <p class="status-message">Manage income, expenses, payout methods and withdrawal records.</p>
+
+   <div class="stat-grid" style="margin-bottom:18px">
+
+    <div class="stat-card">
+     <strong id="financeTotalIncome">UGX 0</strong>
+     <span>Total Income</span>
+    </div>
+
+    <div class="stat-card">
+     <strong id="financeTotalExpenses">UGX 0</strong>
+     <span>Total Expenses</span>
+    </div>
+
+    <div class="stat-card">
+     <strong id="financeNetBalance">UGX 0</strong>
+     <span>Net Balance</span>
+    </div>
+
+   </div>
+
+   <!-- ADD FINANCE RECORD -->
+   <div class="panel">
+    <h3>Add Finance Record</h3>
+
+    <div class="form-group">
+     <label>Record Type</label>
+     <select id="financeRecordType">
+      <option value="income">Income</option>
+      <option value="expense">Expense</option>
+     </select>
+    </div>
+
+    <div class="form-group">
+     <label>Description</label>
+     <input id="financeDescription" type="text" placeholder="Description of transaction">
+    </div>
+
+    <div class="form-grid">
+
+     <div class="form-group">
+      <label>Amount</label>
+      <input id="financeAmount" type="number" min="0" step="any" placeholder="Enter amount">
+     </div>
+
+     <div class="form-group">
+      <label>Currency</label>
+      <select id="financeCurrency">
+       <option value="UGX">UGX</option>
+       <option value="USD">USD</option>
+      </select>
+     </div>
+
+    </div>
+
+    <div class="form-group">
+     <label>Status</label>
+     <select id="financeStatusSelect">
+      <option value="Received">Received</option>
+      <option value="Paid">Paid</option>
+      <option value="Pending">Pending</option>
+     </select>
+    </div>
+
+    <button class="primary-btn" id="financeSaveRecord">SAVE FINANCE RECORD</button>
+   </div>
+
+   <!-- PAYOUT METHODS -->
+   <div class="panel">
+    <h3>Payout Methods</h3>
+
+    <div class="form-group">
+     <label>Method Name</label>
+     <input id="financeMethodName" type="text" placeholder="Example: Mobile Money">
+    </div>
+
+    <div class="form-group">
+     <label>Method Type</label>
+     <select id="financeMethodType">
+      <option value="Mobile Money">Mobile Money</option>
+      <option value="Bank">Bank Transfer</option>
+      <option value="Other">Other</option>
+     </select>
+    </div>
+
+    <div class="form-group">
+     <label>Payment Details</label>
+     <textarea id="financeMethodDetails" placeholder="Account name, number or payment details"></textarea>
+    </div>
+
+    <button class="primary-btn" id="financeSaveMethod">SAVE PAYOUT METHOD</button>
+
+    <div id="financeMethodsList" style="margin-top:15px"></div>
+   </div>
+
+   <!-- CASH OUT -->
+   <div class="panel">
+    <h3>Record Cash-out</h3>
+
+    <div class="form-group">
+     <label>Amount</label>
+     <input id="financeWithdrawalAmount" type="number" min="0" step="any" placeholder="Enter withdrawal amount">
+    </div>
+
+    <div class="form-group">
+     <label>Currency</label>
+     <select id="financeWithdrawalCurrency">
+      <option value="UGX">UGX</option>
+      <option value="USD">USD</option>
+     </select>
+    </div>
+
+    <div class="form-group">
+     <label>Payment Method</label>
+     <select id="financeWithdrawalMethod">
+      <option value="">Select payment method</option>
+     </select>
+    </div>
+
+    <button class="primary-btn" id="financeSaveWithdrawal">SAVE CASH-OUT</button>
+
+    <div id="financeWithdrawalsList" style="margin-top:15px"></div>
+   </div>
+
+   <!-- FINANCE RECORDS -->
+   <div class="panel">
+    <div class="section-heading">
+     <h3>Finance Records</h3>
+     <button class="secondary-btn" id="financeRefresh">Refresh</button>
+    </div>
+
+    <div id="financeRecordsList">
+     <p class="status-message">Finance records will appear here.</p>
+    </div>
+   </div>
+
+   <p class="status-message" id="financeStatus"></p>
+
+  </div>
+  <!-- END FINANCE CENTRE -->
+
+ </div>
+ <!-- END ADMIN DASHBOARD -->
+
+</section>
+
+<!-- PART 3 WILL CONTINUE HERE --><!-- PART 3: JAVASCRIPT AND FIREBASE -->
 <footer>
  <div class="logo">X<span>GIRL</span></div>
  <p>© 2026 X GIRL. Adults 18+ only.</p>
@@ -1445,57 +918,81 @@ if(localStorage.getItem('xgirl_age_confirmed')==='yes'){
  ageGate.classList.add('hidden');
 }
 
-document.getElementById('ageYes').onclick=()=>{
+document.getElementById('confirmAge').onclick=()=>{
  localStorage.setItem('xgirl_age_confirmed','yes');
  ageGate.classList.add('hidden');
 };
 
-document.getElementById('ageNo').onclick=()=>{
- document.body.innerHTML='<h2 style="padding:50px;text-align:center">Access denied</h2>';
+document.getElementById('leaveSite').onclick=()=>{
+ window.location.href='about:blank';
 };
 
-window.selectedCategory='All';
-window.videoPage=1;
-
-document.querySelectorAll('[data-cat]').forEach(button=>{
- button.addEventListener('click',()=>{
-  window.selectedCategory=button.dataset.cat;
-  document.querySelectorAll('[data-cat]').forEach(item=>{
-   item.classList.toggle('active',item===button);
-  });
-  window.videoPage=1;
-  window.renderVideos?.();
+function showSection(sectionId){
+ document.querySelectorAll('main section').forEach(section=>{
+  section.classList.add('hidden');
  });
-});
+ const target=document.getElementById(sectionId);
+ if(target) target.classList.remove('hidden');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
 
-document.getElementById('search').addEventListener('input',()=>{
- window.videoPage=1;
- window.renderVideos?.();
-});
+function showAccountTab(tabId){
+ ['register','login','partnerDashboard'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.classList.add('hidden');
+ });
+ const target=document.getElementById(tabId);
+ if(target) target.classList.remove('hidden');
+}
 
-window.addEventListener('unhandledrejection',()=>{
- const status=document.getElementById('adminLoginStatus');
- if(status){
-  status.textContent='Connection problem. Refresh the page and try again.';
- }
-});
+const videoSearch=document.getElementById('videoSearch');
+const videoCategoryFilter=document.getElementById('videoCategoryFilter');
+
+if(videoSearch){
+ videoSearch.addEventListener('input',()=>{
+  window.currentPage=1;
+  if(window.renderVideos) window.renderVideos();
+ });
+}
+if(videoCategoryFilter){
+ videoCategoryFilter.addEventListener('change',()=>{
+  window.currentPage=1;
+  if(window.renderVideos) window.renderVideos();
+ });
+}
 </script>
 
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
+
 import{
- getAuth,createUserWithEmailAndPassword,
- signInWithEmailAndPassword,onAuthStateChanged,signOut
+ getAuth,
+ createUserWithEmailAndPassword,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
 }from'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
+
 import{
- getDatabase,ref,push,set,get,onValue,update,remove
+ getDatabase,
+ ref,
+ push,
+ set,
+ get,
+ onValue,
+ update,
+ remove
 }from'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
+
 import{
- getStorage,ref as storageRef,uploadBytesResumable,getDownloadURL
+ getStorage,
+ ref as storageRef,
+ uploadBytesResumable,
+ getDownloadURL
 }from'https://www.gstatic.com/firebasejs/13.5.0/firebase-storage.js';
 
 const firebaseConfig={
- apiKey:'AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8',
+ apiKey:'AIzaSyCiwlxRvV89D7SCpatoSosHkO46VNHLHf8',
  authDomain:'x-girl-4beab.firebaseapp.com',
  databaseURL:'https://x-girl-4beab-default-rtdb.firebaseio.com',
  projectId:'x-girl-4beab',
@@ -1510,92 +1007,28 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getDatabase(app);
 const storage=getStorage(app);
+
 const $=id=>document.getElementById(id);
 
+function msg(id,message){
+ const el=$(id);
+ if(el) el.textContent=message;
+}
+
+function escapeHTML(value){
+ return String(value??'').replace(/[&<>"']/g,char=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ })[char]);
+}
+
 let videos={};
-let admin=false;
-let adminLoaded=false;
-let financeLoaded=false;
-let financeMethods={};
-let financeRecords={};
-let financeWithdrawals={};
-let currentPartner=null;
-
-window.videoPage=1;
-
-function msg(id,text){
- if($(id))$(id).textContent=text;
-}
-
-function setVisible(id,visible){
- if($(id))$(id).classList.toggle('hidden',!visible);
-}
-
-function validURL(value){
- try{
-  const url=new URL(value);
-  return ['https:','http:'].includes(url.protocol)?url.href:'';
- }catch{
-  return '';
- }
-}
-
-function codeFor(uid){
- return 'XG'+uid.slice(0,8).toUpperCase();
-}
-
-/* ADMIN LOGIN */
-
-$('adminButton').onclick=()=>{
- if(admin){
-  $('adminDashboard').scrollIntoView({behavior:'smooth'});
- }else{
-  setVisible('adminLoginPanel',true);
-  $('adminLoginPanel').scrollIntoView({behavior:'smooth'});
- }
-};
-
-$('closeAdminLogin').onclick=()=>{
- setVisible('adminLoginPanel',false);
-};
-
-$('adminLoginButton').onclick=async()=>{
- const email=$('adminEmail').value.trim();
- const password=$('adminPassword').value;
-
- if(!email||!password){
-  msg('adminLoginStatus','Enter your email and password.');
-  return;
- }
-
- $('adminLoginButton').disabled=true;
- msg('adminLoginStatus','Signing in...');
-
- try{
-  const result=await signInWithEmailAndPassword(auth,email,password);
-
-  if(result.user.uid!==ADMIN_UID){
-   await signOut(auth);
-   msg('adminLoginStatus','Access denied. This account is not the administrator.');
-   return;
-  }
-
-  msg('adminLoginStatus','Administrator login successful.');
- }catch(error){
-  msg('adminLoginStatus',error.message||'Login failed. Check your details.');
- }finally{
-  $('adminLoginButton').disabled=false;
- }
-};
-
-$('adminLogout').onclick=async()=>{
- await signOut(auth);
- admin=false;
- setVisible('adminDashboard',false);
- setVisible('adminLoginPanel',false);
-};
-
-/* VIDEO SOURCE AND PLAYER */
+let currentPage=1;
+const VIDEOS_PER_PAGE=6;
+window.currentPage=1;
 
 function videoSource(video){
  return video.videoURL||
@@ -1610,359 +1043,283 @@ function videoSource(video){
 }
 
 function getPlayerURL(source){
- let parsed;
+ if(!source) return null;
 
  try{
-  parsed=new URL(source);
- }catch{
+  const url=new URL(source);
+  const host=url.hostname.toLowerCase();
+
+  const doodHosts=[
+   'doodstream.com','dood.ws','dood.to',
+   'dood.pm','dood.re','dood.so',
+   'dood.la','dood.watch','dood.li',
+   'dood.yt','dood.cx','dood.wf'
+  ];
+
+  if(doodHosts.some(domain=>host===domain||host.endsWith('.'+domain))){
+   const match=url.pathname.match(/\/(?:d|e|embed)\/([a-zA-Z0-9]+)/);
+   if(match){
+    return 'https://'+host+'/e/'+match[1];
+   }
+   return source;
+  }
+
+  if(host.endsWith('playmogo.com')){
+   const match=url.pathname.match(/\/(?:d|e|embed)\/([a-zA-Z0-9]+)/);
+   if(match) return 'https://'+host+'/e/'+match[1];
+   return source;
+  }
+
+  if(/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url.pathname+url.search)){
+   return source;
+  }
+
+  return source;
+ }catch(error){
   return null;
  }
-
- if(!['https:','http:'].includes(parsed.protocol))return null;
-
- const host=parsed.hostname.toLowerCase();
-
- const doodHosts=[
-  'doodstream.com','dood.ws','dood.to','dood.pm',
-  'dood.re','dood.so','dood.la','dood.watch',
-  'dood.li','dood.yt','dood.cx','dood.wf'
- ];
-
- const isDood=doodHosts.some(domain=>
-  host===domain||host.endsWith('.'+domain)
- );
-
- if(isDood){
-  const match=parsed.pathname.match(/\/(?:d|e|embed)\/([a-zA-Z0-9_-]+)/);
-
-  if(match){
-   return{type:'iframe',url:parsed.origin+'/e/'+match[1]};
-  }
- }
-
- if(host==='playmogo.com'&&/^\/e\/[a-zA-Z0-9_-]+\/?$/.test(parsed.pathname)){
-  return{type:'iframe',url:parsed.href};
- }
-
- if(/\.(mp4|webm|ogg|mov)$/i.test(parsed.pathname)){
-  return{type:'video',url:parsed.href};
- }
-
- return null;
 }
 
-function renderCard(id,video,adminMode=false){
- const card=document.createElement('div');
- card.className='video-card';
+function openPlayer(videoId,container){
+ const video=videos[videoId];
+ if(!video) return;
 
- const playerInfo=getPlayerURL(videoSource(video));
+ const source=videoSource(video);
+ const playerURL=getPlayerURL(source);
 
- const thumb=document.createElement('div');
- thumb.className='video-thumb';
- thumb.style.cursor=playerInfo?'pointer':'default';
+ if(!playerURL){
+  container.innerHTML='<p class="status-message">This video does not have a valid playback link.</p>';
+  return;
+ }
 
- const thumbnail=validURL(video.thumbnailURL||'');
-
- if(thumbnail){
-  const image=document.createElement('img');
-  image.src=thumbnail;
-  image.alt=video.title||'Video thumbnail';
-  image.loading='lazy';
-  thumb.appendChild(image);
+ if(/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(playerURL)){
+  const safeURL=escapeHTML(playerURL);
+  container.innerHTML='<video controls playsinline preload="metadata" src="'+safeURL+'"></video>';
  }else{
-  thumb.textContent='▶';
+  const safeURL=escapeHTML(playerURL);
+  container.innerHTML='<iframe src="'+safeURL+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
  }
-
- const title=document.createElement('h3');
- title.textContent=video.title||'Untitled video';
- title.style.cursor=playerInfo?'pointer':'default';
-
- const category=document.createElement('p');
- category.className='video-category';
- category.textContent=video.category||'General';
-
- const description=document.createElement('p');
- description.textContent=video.description||'';
-
- const watch=document.createElement('button');
- watch.className='red';
- watch.textContent='WATCH VIDEO';
-
- const playerBox=document.createElement('div');
- playerBox.className='video-player-box';
- playerBox.style.display='none';
- playerBox.style.width='100%';
- playerBox.style.marginTop='12px';
-
- let playerOpen=false;
-
- function openPlayer(){
-  if(!playerInfo){
-   playerBox.style.display='block';
-   playerBox.textContent='Video link unavailable or unsupported. Please check the video URL.';
-   return;
-  }
-
-  if(playerOpen){
-   playerBox.style.display='none';
-   playerBox.innerHTML='';
-   playerOpen=false;
-   return;
-  }
-
-  playerBox.innerHTML='';
-  playerBox.style.display='block';
-
-  if(playerInfo.type==='iframe'){
-   const frame=document.createElement('iframe');
-   frame.src=playerInfo.url;
-   frame.title=video.title||'Video player';
-   frame.allow='autoplay; fullscreen; picture-in-picture';
-   frame.allowFullscreen=true;
-   frame.referrerPolicy='strict-origin-when-cross-origin';
-   frame.style.width='100%';
-   frame.style.aspectRatio='16/9';
-   frame.style.border='0';
-   frame.style.background='#000';
-   playerBox.appendChild(frame);
-  }else{
-   const player=document.createElement('video');
-   player.src=playerInfo.url;
-   player.controls=true;
-   player.playsInline=true;
-   player.preload='metadata';
-   player.style.width='100%';
-   player.style.maxHeight='500px';
-   player.style.background='#000';
-   playerBox.appendChild(player);
-   player.play().catch(()=>{});
-  }
-
-  playerOpen=true;
-  playerBox.scrollIntoView({behavior:'smooth',block:'nearest'});
- }
-
- if(playerInfo){
-  thumb.onclick=openPlayer;
-  title.onclick=openPlayer;
-  watch.onclick=openPlayer;
- }else{
-  watch.onclick=openPlayer;
- }
-
- card.appendChild(thumb);
- card.appendChild(title);
- card.appendChild(category);
-
- if(video.description)card.appendChild(description);
-
- card.appendChild(watch);
- card.appendChild(playerBox);
-
- if(adminMode&&admin){
-  const deleteButton=document.createElement('button');
-  deleteButton.className='red';
-  deleteButton.textContent='DELETE VIDEO';
-
-  deleteButton.onclick=async()=>{
-   if(!confirm('Delete this video?'))return;
-
-   try{
-    await remove(ref(db,'videos/'+id));
-   }catch(error){
-    alert('Could not delete video: '+error.message);
-   }
-  };
-
-  card.appendChild(deleteButton);
- }
-
- return card;
 }
 
-/* HOME VIDEOS AND VIDEO PAGE */
+function renderCard(id,video,admin=false){
+ const title=escapeHTML(video.title||'Untitled video');
+ const category=escapeHTML(video.category||'Other');
+ const description=escapeHTML(video.description||'');
+ const thumbnail=escapeHTML(video.thumbnailURL||'https://placehold.co/640x360/171720/ffffff?text=X+GIRL');
+
+ const playerId='player_'+id.replace(/[^a-zA-Z0-9_-]/g,'_');
+
+ return `
+ <article class="video-card">
+  <img class="video-thumb"
+   src="${thumbnail}"
+   alt="${title}"
+   loading="lazy"
+   onclick="window.playXGirlVideo('${escapeHTML(id)}','${playerId}')"
+   onerror="this.src='https://placehold.co/640x360/171720/ffffff?text=X+GIRL'">
+
+  <div class="video-info">
+   <h3 onclick="window.playXGirlVideo('${escapeHTML(id)}','${playerId}')">${title}</h3>
+   <p>${category}${description?' • '+description:''}</p>
+
+   <div class="video-actions">
+    <button class="watch-btn" onclick="window.playXGirlVideo('${escapeHTML(id)}','${playerId}')">WATCH VIDEO</button>
+    ${admin?`<button class="secondary-btn" onclick="window.deleteXGirlVideo('${escapeHTML(id)}')">Delete</button>`:''}
+   </div>
+
+   <div class="player-area" id="${playerId}"></div>
+  </div>
+ </article>`;
+}
+
+window.playXGirlVideo=(id,playerId)=>{
+ const container=$(playerId);
+ if(container) openPlayer(id,container);
+};
+
+window.deleteXGirlVideo=async id=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){
+  alert('Administrator access required.');
+  return;
+ }
+ if(!confirm('Delete this video?')) return;
+
+ try{
+  await remove(ref(db,'videos/'+id));
+ }catch(error){
+  alert(error.message);
+ }
+};
+
+function getFilteredVideos(){
+ const search=(videoSearch?.value||'').trim().toLowerCase();
+ const category=videoCategoryFilter?.value||'all';
+
+ return Object.entries(videos)
+  .filter(([id,video])=>{
+   const text=((video.title||'')+' '+(video.description||'')).toLowerCase();
+   const matchesSearch=!search||text.includes(search);
+   const matchesCategory=category==='all'||String(video.category||'other').toLowerCase()===category;
+   return matchesSearch&&matchesCategory;
+  })
+  .sort((a,b)=>(Number(b[1].createdAt)||0)-(Number(a[1].createdAt)||0));
+}
 
 window.renderVideos=()=>{
  const homeGrid=$('homeVideoGrid');
  const videoGrid=$('videoGrid');
 
- if(!homeGrid||!videoGrid)return;
+ if(!homeGrid||!videoGrid) return;
 
- homeGrid.innerHTML='';
- videoGrid.innerHTML='';
+ const entries=Object.entries(videos)
+  .sort((a,b)=>(Number(b[1].createdAt)||0)-(Number(a[1].createdAt)||0));
 
- const all=Object.entries(videos).sort((a,b)=>
-  Number(b[1].createdAt||0)-Number(a[1].createdAt||0)
- );
+ homeGrid.innerHTML=entries.length
+  ?entries.slice(0,6).map(([id,video])=>renderCard(id,video)).join('')
+  :'<div class="empty-message">No videos have been published yet.</div>';
 
- const latest=all.slice(0,6);
+ const filtered=getFilteredVideos();
+ const totalPages=Math.max(1,Math.ceil(filtered.length/VIDEOS_PER_PAGE));
 
- if(latest.length===0){
-  homeGrid.innerHTML='<p>No videos have been published yet.</p>';
- }else{
-  latest.forEach(([id,video])=>{
-   homeGrid.appendChild(renderCard(id,video));
-  });
- }
+ currentPage=Math.min(Math.max(1,window.currentPage||1),totalPages);
+ window.currentPage=currentPage;
 
- const search=($('search')?.value||'').trim().toLowerCase();
- const category=window.selectedCategory||'All';
+ const start=(currentPage-1)*VIDEOS_PER_PAGE;
+ const pageVideos=filtered.slice(start,start+VIDEOS_PER_PAGE);
 
- const filtered=all.filter(([id,video])=>{
-  const matchesCategory=category==='All'||
-   (video.category||'General')===category;
+ videoGrid.innerHTML=pageVideos.length
+  ?pageVideos.map(([id,video])=>renderCard(id,video)).join('')
+  :'<div class="empty-message">No matching videos found.</div>';
 
-  const text=[
-   video.title||'',
-   video.description||'',
-   video.category||''
-  ].join(' ').toLowerCase();
-
-  return matchesCategory&&text.includes(search);
- });
-
- const perPage=6;
- const totalPages=Math.max(1,Math.ceil(filtered.length/perPage));
-
- if(window.videoPage>totalPages)window.videoPage=totalPages;
- if(window.videoPage<1)window.videoPage=1;
-
- const start=(window.videoPage-1)*perPage;
- const pageItems=filtered.slice(start,start+perPage);
-
- if(pageItems.length===0){
-  videoGrid.innerHTML='<p>No videos found.</p>';
- }else{
-  pageItems.forEach(([id,video])=>{
-   videoGrid.appendChild(renderCard(id,video));
-  });
- }
-
- msg('pageInfo','Page '+window.videoPage+' of '+totalPages+
-  ' · '+filtered.length+' videos');
-
- if($('prevPage'))$('prevPage').disabled=window.videoPage<=1;
- if($('nextPage'))$('nextPage').disabled=window.videoPage>=totalPages;
+ $('pageInfo').textContent='Page '+currentPage+' of '+totalPages;
+ $('previousPage').disabled=currentPage<=1;
+ $('nextPage').disabled=currentPage>=totalPages;
 };
 
-if($('prevPage')){
- $('prevPage').onclick=()=>{
-  window.videoPage=Math.max(1,window.videoPage-1);
-  window.renderVideos();
- };
-}
+$('previousPage').onclick=()=>{
+ window.currentPage=Math.max(1,(window.currentPage||1)-1);
+ window.renderVideos();
+};
 
-if($('nextPage')){
- $('nextPage').onclick=()=>{
-  window.videoPage++;
-  window.renderVideos();
- };
-}
-
-/* ADMIN VIDEO LIST */
-
-function renderAdminVideos(){
- const container=$('adminVideoList');
- if(!container)return;
-
- container.innerHTML='';
-
- const entries=Object.entries(videos).sort((a,b)=>
-  Number(b[1].createdAt||0)-Number(a[1].createdAt||0)
- );
-
- if(entries.length===0){
-  container.innerHTML='<p>No videos published yet.</p>';
-  return;
- }
-
- entries.forEach(([id,video])=>{
-  container.appendChild(renderCard(id,video,true));
- });
-}
-
-/* REAL-TIME VIDEO DATABASE */
+$('nextPage').onclick=()=>{
+ window.currentPage=(window.currentPage||1)+1;
+ window.renderVideos();
+};
 
 onValue(ref(db,'videos'),snapshot=>{
  videos=snapshot.val()||{};
- window.videoPage=1;
  window.renderVideos();
-
- if(admin)renderAdminVideos();
-},error=>{
- console.error('Video database error:',error);
-
- if($('homeVideoGrid')){
-  $('homeVideoGrid').innerHTML='<p>Unable to load videos. Please refresh.</p>';
- }
+ renderAdminVideos();
 });
+
+function renderAdminVideos(){
+ const container=$('adminVideoList');
+ if(!container) return;
+
+ const entries=Object.entries(videos)
+  .sort((a,b)=>(Number(b[1].createdAt)||0)-(Number(a[1].createdAt)||0));
+
+ $('adminVideoCount').textContent=entries.length;
+
+ container.innerHTML=entries.length
+  ?entries.map(([id,video])=>`
+   <div class="panel">
+    <strong>${escapeHTML(video.title||'Untitled video')}</strong>
+    <p class="status-message">${escapeHTML(video.category||'Other')}</p>
+    <button class="secondary-btn" onclick="window.deleteXGirlVideo('${escapeHTML(id)}')">Delete Video</button>
+   </div>`).join('')
+  :'<p class="status-message">No videos published yet.</p>';
+}
+
+/* ADMIN LOGIN */
+
+$('adminLoginButton').onclick=async()=>{
+ const email=$('adminEmail').value.trim();
+ const password=$('adminPassword').value;
+
+ if(!email||!password){
+  msg('adminLoginStatus','Enter your email and password.');
+  return;
+ }
+
+ try{
+  const result=await signInWithEmailAndPassword(auth,email,password);
+
+  if(result.user.uid!==ADMIN_UID){
+   await signOut(auth);
+   msg('adminLoginStatus','This account is not authorised as administrator.');
+   return;
+  }
+
+  msg('adminLoginStatus','Administrator login successful.');
+ }catch(error){
+  msg('adminLoginStatus',error.message||'Login failed. Check your details.');
+ }
+};
+
+$('adminLogoutButton').onclick=()=>signOut(auth);
 
 /* PARTNER REGISTRATION */
 
 $('partnerRegisterButton').onclick=async()=>{
  const name=$('partnerName').value.trim();
  const email=$('partnerEmail').value.trim();
+ const phone=$('partnerPhone').value.trim();
  const password=$('partnerPassword').value;
- const website=validURL($('partnerWebsite').value.trim());
+ const referralCode=$('partnerReferralCode').value.trim();
 
  if(!name||!email||!password){
-  msg('partnerRegisterStatus','Complete your name, email and password.');
+  msg('partnerRegisterStatus','Enter your name, email and password.');
   return;
  }
 
  if(password.length<6){
-  msg('partnerRegisterStatus','Password must contain at least 6 characters.');
+  msg('partnerRegisterStatus','Password must contain at least six characters.');
   return;
  }
-
- if(!website){
-  msg('partnerRegisterStatus','Enter a valid website address starting with https:// or http://.');
-  return;
- }
-
- $('partnerRegisterButton').disabled=true;
- msg('partnerRegisterStatus','Creating your partner account...');
 
  try{
-  const credential=await createUserWithEmailAndPassword(auth,email,password);
-  const uid=credential.user.uid;
-  const code=codeFor(uid);
+  let referrerUid='';
 
-  const profile={
-   name,email,website,code,
-   status:'Pending review',
-   createdAt:Date.now()
-  };
+  if(referralCode){
+   const snapshot=await get(ref(db,'partners'));
+   const partners=snapshot.val()||{};
 
-  await set(ref(db,'partners/'+uid),profile);
-
-  const referredBy=new URLSearchParams(location.search).get('ref');
-
-  if(referredBy){
-   const partnersSnapshot=await get(ref(db,'partners'));
-
-   if(partnersSnapshot.exists()){
-    const partners=partnersSnapshot.val();
-
-    const matching=Object.entries(partners).find(([partnerId,item])=>
-     item.code===referredBy&&partnerId!==uid
-    );
-
-    if(matching){
-     await set(ref(db,'referrals/'+matching[0]+'/'+uid),{
-      name,
-      createdAt:Date.now(),
-      status:'Registered'
-     });
+   for(const [uid,partner] of Object.entries(partners)){
+    if(partner.referralCode===referralCode){
+     referrerUid=uid;
+     break;
     }
    }
   }
 
-  msg('partnerRegisterStatus','Account created. Your application is awaiting approval.');
+  const credential=await createUserWithEmailAndPassword(auth,email,password);
+  const user=credential.user;
+
+  const code='XG'+user.uid.slice(0,8).toUpperCase();
+
+  await set(ref(db,'partners/'+user.uid),{
+   name,
+   email,
+   phone,
+   referralCode:code,
+   referredBy:referrerUid,
+   status:'Pending',
+   earnings:0,
+   createdAt:Date.now()
+  });
+
+  if(referrerUid){
+   await set(ref(db,'referrals/'+referrerUid+'/'+user.uid),{
+    name,
+    email,
+    createdAt:Date.now()
+   });
+  }
+
+  msg('partnerRegisterStatus','Account created successfully. Your application is pending approval.');
  }catch(error){
-  msg('partnerRegisterStatus',error.message||'Registration failed.');
- }finally{
-  $('partnerRegisterButton').disabled=false;
+  msg('partnerRegisterStatus',error.message);
  }
 };
 
@@ -1977,170 +1334,141 @@ $('partnerLoginButton').onclick=async()=>{
   return;
  }
 
- $('partnerLoginButton').disabled=true;
- msg('partnerLoginStatus','Signing in...');
-
  try{
   await signInWithEmailAndPassword(auth,email,password);
   msg('partnerLoginStatus','Login successful.');
  }catch(error){
-  msg('partnerLoginStatus',error.message||'Login failed.');
- }finally{
-  $('partnerLoginButton').disabled=false;
+  msg('partnerLoginStatus',error.message);
  }
 };
 
 /* PARTNER DASHBOARD */
 
-function showPartner(uid,profile){
- currentPartner=profile;
+let referralListener=null;
 
- setVisible('partnerDashboard',true);
- setVisible('partnerLoginPanel',false);
-
- msg('partnerWelcome','Welcome, '+(profile.name||'Partner'));
- msg('partnerStatus',profile.status||'Pending review');
- msg('partnerCode',profile.code||codeFor(uid));
-
- const referralLink=location.origin+location.pathname+
-  '?ref='+encodeURIComponent(profile.code||codeFor(uid));
-
- if($('partnerReferralLink')){
-  $('partnerReferralLink').value=referralLink;
+async function loadPartnerDashboard(user){
+ if(referralListener){
+  referralListener();
+  referralListener=null;
  }
 
- onValue(ref(db,'referrals/'+uid),snapshot=>{
-  const referrals=snapshot.val()||{};
-  msg('partnerReferralCount',Object.keys(referrals).length);
+ const snapshot=await get(ref(db,'partners/'+user.uid));
+ const partner=snapshot.val();
+
+ if(!partner){
+  msg('partnerWelcome','Partner profile not found.');
+  return;
+ }
+
+ $('partnerWelcome').textContent='Welcome, '+(partner.name||'Partner');
+ $('partnerStatus').textContent=partner.status||'Pending';
+ $('partnerEarnings').textContent='UGX '+Number(partner.earnings||0).toLocaleString();
+
+ const referralLink=location.origin+location.pathname+'?ref='+encodeURIComponent(partner.referralCode||'');
+
+ $('partnerReferralLink').value=referralLink;
+
+ referralListener=onValue(ref(db,'referrals/'+user.uid),referralSnapshot=>{
+  const referrals=referralSnapshot.val()||{};
+  const entries=Object.entries(referrals);
+
+  $('partnerReferralCount').textContent=entries.length;
+
+  $('partnerReferralList').innerHTML=entries.length
+   ?'<h3>Your Referrals</h3>'+entries.map(([id,item])=>`
+    <div class="panel">
+     ${escapeHTML(item.name||'Partner')}
+     <p class="status-message">${escapeHTML(item.email||'')}</p>
+    </div>`).join('')
+   :'<p class="status-message">No referrals yet.</p>';
  });
 }
 
-/* COPY REFERRAL LINK */
+$('copyReferralLink').onclick=async()=>{
+ const input=$('partnerReferralLink');
 
-if($('copyReferralLink')){
- $('copyReferralLink').onclick=async()=>{
-  const link=$('partnerReferralLink').value;
+ if(!input.value) return;
 
-  try{
-   await navigator.clipboard.writeText(link);
-   msg('partnerCopyStatus','Referral link copied.');
-  }catch{
-   $('partnerReferralLink').select();
-   document.execCommand('copy');
-   msg('partnerCopyStatus','Referral link copied.');
-  }
- };
-}
-
-/* PARTNER LOGOUT */
-
-if($('partnerLogout')){
- $('partnerLogout').onclick=async()=>{
-  await signOut(auth);
-  currentPartner=null;
-  setVisible('partnerDashboard',false);
- };
-}
-
-/
-/* =====================================
-   VIDEO PUBLISHING
-===================================== */
-
-function fieldValue(ids){
- for(const id of ids){
-  if($(id))return $(id).value.trim();
+ try{
+  await navigator.clipboard.writeText(input.value);
+  msg('partnerWelcome','Referral link copied.');
+ }catch(error){
+  input.select();
+  document.execCommand('copy');
+  msg('partnerWelcome','Referral link copied.');
  }
- return '';
-}
+};
 
-function setFieldMessage(ids,message){
- for(const id of ids){
-  if($(id)){
-   $(id).textContent=message;
-   return;
-  }
- }
-}
+$('partnerLogoutButton').onclick=()=>signOut(auth);
 
-async function publishVideo(){
- if(!admin){
-  setFieldMessage(['adminStatus'],'Administrator access required.');
+/* PART 4 CONTINUES INSIDE THIS MODULE SCRIPT */
+
+<!-- PART 2 WILL CONTINUE HERE -->/* VIDEO PUBLISHING AND UPLOAD */
+
+$('addVideoButton').onclick=async()=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){
+  msg('adminStatus','Administrator login required.');
   return;
  }
 
- const title=fieldValue(['videoTitle']);
- const category=fieldValue(['videoCategory'])||'General';
- const externalURL=fieldValue(['videoURL']);
- const thumbnailURL=validURL(fieldValue(['thumbnailURL']));
- const description=fieldValue(['videoDescription','videoDesc']);
-
- const fileInput=$('videoFile')||$('videoUpload');
- const file=fileInput?.files?.[0]||null;
+ const title=$('videoTitle').value.trim();
+ const category=$('videoCategory').value;
+ const videoURL=$('videoURL').value.trim();
+ const thumbnailURL=$('thumbnailURL').value.trim();
+ const description=$('videoDescription').value.trim();
+ const file=$('videoFile').files[0];
 
  if(!title){
-  setFieldMessage(['adminStatus'],'Enter the video title.');
+  msg('adminStatus','Please enter a video title.');
   return;
  }
 
- if(!externalURL&&!file){
-  setFieldMessage(['adminStatus'],'Enter a video URL or select a video file.');
-  return;
- }
-
- if(externalURL&&!validURL(externalURL)){
-  setFieldMessage(['adminStatus'],'Enter a valid video URL.');
+ if(!videoURL&&!file){
+  msg('adminStatus','Enter a video URL or select a video file.');
   return;
  }
 
  if(file&&file.size>500*1024*1024){
-  setFieldMessage(['adminStatus'],'Video file must not exceed 500 MB.');
+  msg('adminStatus','The selected video is larger than 500 MB.');
   return;
  }
 
  const button=$('addVideoButton');
- if(button)button.disabled=true;
-
- setFieldMessage(['adminStatus'],'Preparing video...');
+ button.disabled=true;
+ button.textContent='PUBLISHING...';
 
  try{
-  let finalURL=externalURL?validURL(externalURL):'';
   let finalFileURL='';
 
   if(file){
+   msg('adminStatus','Uploading video...');
+
    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-   const path='videos/'+Date.now()+'_'+safeName;
-   const fileRef=storageRef(storage,path);
+   const filePath='videos/'+Date.now()+'_'+safeName;
+   const fileReference=storageRef(storage,filePath);
 
-   const upload=uploadBytesResumable(fileRef,file);
+   const uploadTask=uploadBytesResumable(fileReference,file);
 
-   finalFileURL=await new Promise((resolve,reject)=>{
-    upload.on('state_changed',
+   await new Promise((resolve,reject)=>{
+    uploadTask.on('state_changed',
      snapshot=>{
       const percent=Math.round(
        snapshot.bytesTransferred/snapshot.totalBytes*100
       );
-      setFieldMessage(
-       ['adminStatus'],
-       'Uploading video: '+percent+'%'
-      );
+      msg('adminStatus','Uploading video: '+percent+'%');
      },
      reject,
-     async()=>{
-      try{
-       resolve(await getDownloadURL(upload.snapshot.ref));
-      }catch(error){
-       reject(error);
-      }
-     }
+     resolve
     );
    });
+
+   finalFileURL=await getDownloadURL(fileReference);
   }
 
-  const videoData={
+  const newVideo={
    title,
    category,
-   videoURL:finalURL||finalFileURL,
+   videoURL:videoURL||finalFileURL,
    fileURL:finalFileURL,
    thumbnailURL,
    description,
@@ -2148,388 +1476,240 @@ async function publishVideo(){
    publishedBy:auth.currentUser.uid
   };
 
-  await set(push(ref(db,'videos')),videoData);
+  await push(ref(db,'videos'),newVideo);
 
-  if($('videoTitle'))$('videoTitle').value='';
-  if($('videoURL'))$('videoURL').value='';
-  if($('thumbnailURL'))$('thumbnailURL').value='';
-  if($('videoDescription'))$('videoDescription').value='';
-  if($('videoDesc'))$('videoDesc').value='';
-  if(fileInput)fileInput.value='';
+  $('videoTitle').value='';
+  $('videoURL').value='';
+  $('thumbnailURL').value='';
+  $('videoDescription').value='';
+  $('videoFile').value='';
 
-  setFieldMessage(['adminStatus'],'Video published successfully.');
+  msg('adminStatus','Video published successfully.');
+
  }catch(error){
-  console.error(error);
-  setFieldMessage(
-   ['adminStatus'],
-   'Publishing failed: '+(error.message||'Please try again.')
-  );
+  msg('adminStatus','Publishing failed: '+error.message);
  }finally{
-  if(button)button.disabled=false;
+  button.disabled=false;
+  button.textContent='PUBLISH VIDEO';
  }
+};
+
+/* PARTNER APPLICATION MANAGEMENT */
+
+let partnerData={};
+let partnerListener=null;
+
+function renderPartnerApplications(){
+ const container=$('partnerApplications');
+ if(!container) return;
+
+ const entries=Object.entries(partnerData);
+
+ $('adminPartnerCount').textContent=entries.length;
+
+ const pending=entries.filter(([id,partner])=>
+  String(partner.status||'Pending').toLowerCase()==='pending'
+ );
+
+ $('adminPendingCount').textContent=pending.length;
+
+ container.innerHTML=entries.length
+  ?entries.map(([id,partner])=>{
+   const status=String(partner.status||'Pending');
+
+   return `
+    <div class="panel">
+     <h3>${escapeHTML(partner.name||'Unnamed partner')}</h3>
+     <p class="status-message">Email: ${escapeHTML(partner.email||'')}</p>
+     <p class="status-message">Phone: ${escapeHTML(partner.phone||'')}</p>
+     <p class="status-message">Status: ${escapeHTML(status)}</p>
+     <p class="status-message">Referral code: ${escapeHTML(partner.referralCode||'')}</p>
+
+     <div class="form-actions" style="margin-top:12px">
+      <button class="primary-btn"
+       onclick="window.updatePartnerStatus('${escapeHTML(id)}','Approved')">
+       Approve
+      </button>
+
+      <button class="secondary-btn"
+       onclick="window.updatePartnerStatus('${escapeHTML(id)}','Rejected')">
+       Reject
+      </button>
+     </div>
+    </div>`;
+  }).join('')
+  :'<p class="status-message">No partner applications yet.</p>';
 }
 
-if($('addVideoButton')){
- $('addVideoButton').onclick=publishVideo;
-}
-
-
-/* =====================================
-   ADMIN PARTNER APPLICATIONS
-===================================== */
-
-function renderPartnerApplications(data){
- const container=$('partnerApplications')||
-                 $('adminPartnerList')||
-                 $('partnerApplicationsList');
-
- if(!container)return;
-
- container.innerHTML='';
-
- const entries=Object.entries(data||{});
-
- if(entries.length===0){
-  container.innerHTML='<p>No partner applications yet.</p>';
+window.updatePartnerStatus=async(uid,status)=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){
+  alert('Administrator access required.');
   return;
  }
 
- entries.forEach(([uid,partner])=>{
-  const card=document.createElement('div');
-  card.className='video-card';
+ try{
+  await update(ref(db,'partners/'+uid),{
+   status,
+   reviewedAt:Date.now(),
+   reviewedBy:auth.currentUser.uid
+  });
+ }catch(error){
+  alert('Could not update partner: '+error.message);
+ }
+};
 
-  const heading=document.createElement('h3');
-  heading.textContent=partner.name||'Unnamed partner';
+function loadAdminPartners(){
+ if(partnerListener) return;
 
-  const email=document.createElement('p');
-  email.textContent='Email: '+(partner.email||'Not provided');
-
-  const website=document.createElement('p');
-  website.textContent='Website: '+(partner.website||'Not provided');
-
-  const code=document.createElement('p');
-  code.textContent='Partner code: '+(partner.code||codeFor(uid));
-
-  const status=document.createElement('p');
-  status.textContent='Status: '+(partner.status||'Pending review');
-
-  card.append(heading,email,website,code,status);
-
-  const approve=document.createElement('button');
-  approve.className='red';
-  approve.textContent='APPROVE';
-
-  approve.onclick=async()=>{
-   try{
-    await update(ref(db,'partners/'+uid),{
-     status:'Approved',
-     reviewedAt:Date.now()
-    });
-    status.textContent='Status: Approved';
-   }catch(error){
-    alert('Could not approve partner: '+error.message);
-   }
-  };
-
-  const reject=document.createElement('button');
-  reject.className='red';
-  reject.textContent='REJECT';
-
-  reject.onclick=async()=>{
-   if(!confirm('Reject this partner application?'))return;
-
-   try{
-    await update(ref(db,'partners/'+uid),{
-     status:'Rejected',
-     reviewedAt:Date.now()
-    });
-    status.textContent='Status: Rejected';
-   }catch(error){
-    alert('Could not reject application: '+error.message);
-   }
-  };
-
-  card.append(approve,reject);
-  container.appendChild(card);
+ partnerListener=onValue(ref(db,'partners'),snapshot=>{
+  partnerData=snapshot.val()||{};
+  renderPartnerApplications();
  });
 }
 
-function loadAdmin(){
- if(adminLoaded)return;
- adminLoaded=true;
+/* FINANCE CENTRE */
 
- setVisible('adminDashboard',true);
- setVisible('adminLoginPanel',false);
+let financeRecords={};
+let financeMethods={};
+let financeWithdrawals={};
 
- renderAdminVideos();
- loadAdminFinance();
-
- onValue(ref(db,'partners'),snapshot=>{
-  renderPartnerApplications(snapshot.val()||{});
- },error=>{
-  console.error('Partner applications:',error);
-  msg('adminStatus','Unable to load partner applications.');
- });
+function formatMoney(amount,currency){
+ return (currency||'UGX')+' '+Number(amount||0).toLocaleString();
 }
 
-
-/* =====================================
-   FINANCE CENTRE
-===================================== */
-
-function financeMessage(message){
- const ids=[
-  'financeStatus',
-  'financeMessage',
-  'financeSaveStatus'
- ];
-
- setFieldMessage(ids,message);
+function financeIsIncome(record){
+ return String(record.type||'').toLowerCase()==='income';
 }
 
-function financeMoney(value,currency){
- const amount=Number(value||0);
- const unit=currency||'UGX';
-
- return unit+' '+amount.toLocaleString();
-}
-
-function financeTotalsText(){
- let income=0;
- let expenses=0;
+function financeCalculate(){
+ let incomeUGX=0;
+ let expenseUGX=0;
 
  Object.values(financeRecords).forEach(record=>{
-  const amount=Number(record.amount||0);
+  const amount=Number(record.amount)||0;
+  const currency=record.currency||'UGX';
+  const status=String(record.status||'').toLowerCase();
 
-  if(
-   (record.type==='Advertising income'||
-    record.type==='Affiliate commission')&&
-   record.status==='Received'
-  ){
-   income+=amount;
-  }else if(record.status==='Paid'){
-   expenses+=amount;
+  if(currency!=='UGX'||status==='pending') return;
+
+  if(financeIsIncome(record)&&status==='received'){
+   incomeUGX+=amount;
+  }
+
+  if(!financeIsIncome(record)&&status==='paid'){
+   expenseUGX+=amount;
   }
  });
 
- const balance=income-expenses;
-
- msg('financeTotalIncome',income.toLocaleString());
- msg('financeTotalExpenses',expenses.toLocaleString());
- msg('financeNetBalance',balance.toLocaleString());
+ $('financeTotalIncome').textContent=formatMoney(incomeUGX,'UGX');
+ $('financeTotalExpenses').textContent=formatMoney(expenseUGX,'UGX');
+ $('financeNetBalance').textContent=formatMoney(incomeUGX-expenseUGX,'UGX');
 }
 
 function renderFinanceRecords(){
- const container=$('financeRecordsList')||
-                 $('financeRecordList');
+ const container=$('financeRecordsList');
+ if(!container) return;
 
- if(!container)return;
+ const entries=Object.entries(financeRecords)
+  .sort((a,b)=>(Number(b[1].createdAt)||0)-(Number(a[1].createdAt)||0));
 
- container.innerHTML='';
+ container.innerHTML=entries.length
+  ?entries.map(([id,record])=>`
+   <div class="panel">
+    <strong>${escapeHTML(record.description||'Finance record')}</strong>
+    <p class="status-message">Type: ${escapeHTML(record.type||'')}</p>
+    <p class="status-message">Amount: ${formatMoney(record.amount,record.currency)}</p>
+    <p class="status-message">Status: ${escapeHTML(record.status||'')}</p>
+    <button class="secondary-btn"
+     onclick="window.deleteFinanceRecord('${escapeHTML(id)}')">
+     Delete Record
+    </button>
+   </div>`).join('')
+  :'<p class="status-message">No finance records yet.</p>';
 
- const entries=Object.entries(financeRecords).reverse();
-
- if(entries.length===0){
-  container.innerHTML='<p>No finance records yet.</p>';
-  return;
- }
-
- entries.forEach(([id,record])=>{
-  const item=document.createElement('div');
-  item.className='video-card';
-
-  const heading=document.createElement('h3');
-  heading.textContent=record.description||record.type||'Finance record';
-
-  const details=document.createElement('p');
-  details.textContent=
-   (record.type||'')+' · '+
-   financeMoney(record.amount,record.currency)+
-   ' · '+(record.status||'Pending');
-
-  const date=document.createElement('p');
-  date.textContent=record.createdAt?
-   new Date(record.createdAt).toLocaleString():'';
-
-  const removeButton=document.createElement('button');
-  removeButton.className='red';
-  removeButton.textContent='DELETE RECORD';
-
-  removeButton.onclick=async()=>{
-   if(!confirm('Delete this finance record?'))return;
-
-   try{
-    await remove(ref(db,'finance/records/'+id));
-   }catch(error){
-    financeMessage('Could not delete record: '+error.message);
-   }
-  };
-
-  item.append(heading,details,date,removeButton);
-  container.appendChild(item);
- });
+ financeCalculate();
 }
 
 function renderFinanceMethods(){
- const container=$('financeMethodsList')||
-                 $('payoutMethodsList');
+ const container=$('financeMethodsList');
+ const select=$('financeWithdrawalMethod');
 
- if(!container)return;
-
- container.innerHTML='';
+ if(!container||!select) return;
 
  const entries=Object.entries(financeMethods);
 
- if(entries.length===0){
-  container.innerHTML='<p>No payout methods saved.</p>';
-  return;
- }
+ container.innerHTML=entries.length
+  ?entries.map(([id,method])=>`
+   <div class="panel">
+    <strong>${escapeHTML(method.name||'Payment method')}</strong>
+    <p class="status-message">${escapeHTML(method.type||'')}</p>
+    <p class="status-message">${escapeHTML(method.details||'')}</p>
+    <button class="secondary-btn"
+     onclick="window.deleteFinanceMethod('${escapeHTML(id)}')">
+     Delete Method
+    </button>
+   </div>`).join('')
+  :'<p class="status-message">No payout methods added.</p>';
 
- entries.forEach(([id,method])=>{
-  const item=document.createElement('div');
-  item.className='video-card';
-
-  const heading=document.createElement('h3');
-  heading.textContent=method.name||'Payment method';
-
-  const details=document.createElement('p');
-  details.textContent=
-   (method.type||'')+' · '+
-   (method.details||'');
-
-  const removeButton=document.createElement('button');
-  removeButton.className='red';
-  removeButton.textContent='DELETE METHOD';
-
-  removeButton.onclick=async()=>{
-   if(!confirm('Delete this payout method?'))return;
-
-   try{
-    await remove(ref(db,'finance/methods/'+id));
-   }catch(error){
-    financeMessage('Could not delete method: '+error.message);
-   }
-  };
-
-  item.append(heading,details,removeButton);
-  container.appendChild(item);
- });
+ select.innerHTML='<option value="">Select payment method</option>'+
+  entries.map(([id,method])=>
+   `<option value="${escapeHTML(id)}">${escapeHTML(method.name||method.type||'Payment method')}</option>`
+  ).join('');
 }
 
 function renderFinanceWithdrawals(){
- const container=$('financeWithdrawalsList')||
-                 $('cashoutList');
+ const container=$('financeWithdrawalsList');
+ if(!container) return;
 
- if(!container)return;
+ const entries=Object.entries(financeWithdrawals)
+  .sort((a,b)=>(Number(b[1].createdAt)||0)-(Number(a[1].createdAt)||0));
 
- container.innerHTML='';
-
- const entries=Object.entries(financeWithdrawals).reverse();
-
- if(entries.length===0){
-  container.innerHTML='<p>No cash-out records yet.</p>';
-  return;
- }
-
- entries.forEach(([id,withdrawal])=>{
-  const item=document.createElement('div');
-  item.className='video-card';
-
-  const heading=document.createElement('h3');
-  heading.textContent='Cash-out request';
-
-  const details=document.createElement('p');
-  details.textContent=
-   financeMoney(withdrawal.amount,withdrawal.currency)+
-   ' · '+(withdrawal.method||'')+
-   ' · '+(withdrawal.status||'Pending');
-
-  const paid=document.createElement('button');
-  paid.className='red';
-  paid.textContent='MARK PAID';
-
-  paid.onclick=async()=>{
-   try{
-    await update(ref(db,'finance/withdrawals/'+id),{
-     status:'Paid',
-     paidAt:Date.now()
-    });
-   }catch(error){
-    financeMessage('Could not update cash-out: '+error.message);
-   }
-  };
-
-  const cancel=document.createElement('button');
-  cancel.className='red';
-  cancel.textContent='CANCEL';
-
-  cancel.onclick=async()=>{
-   if(!confirm('Cancel this cash-out record?'))return;
-
-   try{
-    await update(ref(db,'finance/withdrawals/'+id),{
-     status:'Cancelled',
-     updatedAt:Date.now()
-    });
-   }catch(error){
-    financeMessage('Could not cancel cash-out: '+error.message);
-   }
-  };
-
-  item.append(heading,details,paid,cancel);
-  container.appendChild(item);
- });
+ container.innerHTML=entries.length
+  ?entries.map(([id,item])=>`
+   <div class="panel">
+    <strong>${formatMoney(item.amount,item.currency)}</strong>
+    <p class="status-message">Method: ${escapeHTML(item.methodName||'')}</p>
+    <p class="status-message">Status: ${escapeHTML(item.status||'Pending')}</p>
+   </div>`).join('')
+  :'<p class="status-message">No cash-out records yet.</p>';
 }
 
 function loadAdminFinance(){
- if(financeLoaded)return;
- financeLoaded=true;
-
  onValue(ref(db,'finance/records'),snapshot=>{
   financeRecords=snapshot.val()||{};
-  financeTotalsText();
   renderFinanceRecords();
- },error=>{
-  console.error(error);
-  financeMessage('Unable to load finance records.');
  });
 
  onValue(ref(db,'finance/methods'),snapshot=>{
   financeMethods=snapshot.val()||{};
   renderFinanceMethods();
- },error=>{
-  console.error(error);
-  financeMessage('Unable to load payout methods.');
  });
 
  onValue(ref(db,'finance/withdrawals'),snapshot=>{
   financeWithdrawals=snapshot.val()||{};
   renderFinanceWithdrawals();
- },error=>{
-  console.error(error);
-  financeMessage('Unable to load cash-out records.');
  });
 }
 
+$('financeSaveRecord').onclick=async()=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){
+  msg('financeStatus','Administrator access required.');
+  return;
+ }
 
-/* SAVE FINANCE RECORD */
+ const type=$('financeRecordType').value;
+ const description=$('financeDescription').value.trim();
+ const amount=Number($('financeAmount').value);
+ const currency=$('financeCurrency').value;
+ const status=$('financeStatusSelect').value;
 
-async function financeAddItem(){
- const type=fieldValue(['financeRecordType']);
- const description=fieldValue(['financeDescription']);
- const amount=Number(fieldValue(['financeAmount']));
- const currency=fieldValue(['financeCurrency'])||'UGX';
- const status=fieldValue(['financeStatusSelect'])||
-              fieldValue(['financeRecordStatus'])||
-              'Received';
-
- if(!type||!description||!Number.isFinite(amount)||amount<=0){
-  financeMessage('Enter a record type, description and valid amount.');
+ if(!description||!Number.isFinite(amount)||amount<=0){
+  msg('financeStatus','Enter a description and a valid amount.');
   return;
  }
 
  try{
-  await set(push(ref(db,'finance/records')),{
+  await push(ref(db,'finance/records'),{
    type,
    description,
    amount,
@@ -2539,170 +1719,160 @@ async function financeAddItem(){
    createdBy:auth.currentUser.uid
   });
 
-  financeMessage('Finance record saved successfully.');
-
-  ['financeDescription','financeAmount'].forEach(id=>{
-   if($(id))$(id).value='';
-  });
+  $('financeDescription').value='';
+  $('financeAmount').value='';
+  msg('financeStatus','Finance record saved.');
  }catch(error){
-  financeMessage('Could not save record: '+error.message);
+  msg('financeStatus',error.message);
  }
-}
+};
 
-if($('financeSaveRecord')){
- $('financeSaveRecord').onclick=financeAddItem;
-}
+$('financeSaveMethod').onclick=async()=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){
+  msg('financeStatus','Administrator access required.');
+  return;
+ }
 
-if($('saveFinanceRecord')){
- $('saveFinanceRecord').onclick=financeAddItem;
-}
-
-
-/* SAVE PAYOUT METHOD */
-
-async function saveFinanceMethod(){
- const name=fieldValue(['financeMethodName','payoutMethodName']);
- const type=fieldValue(['financeMethodType','payoutMethodType']);
- const details=fieldValue(['financeMethodDetails','payoutMethodDetails']);
+ const name=$('financeMethodName').value.trim();
+ const type=$('financeMethodType').value;
+ const details=$('financeMethodDetails').value.trim();
 
  if(!name||!details){
-  financeMessage('Enter the payout method name and details.');
+  msg('financeStatus','Enter the method name and payment details.');
   return;
  }
 
  try{
-  await set(push(ref(db,'finance/methods')),{
+  await push(ref(db,'finance/methods'),{
    name,
    type,
    details,
    createdAt:Date.now()
   });
 
-  financeMessage('Payout method saved.');
-
-  ['financeMethodName','financeMethodDetails',
-   'payoutMethodName','payoutMethodDetails'].forEach(id=>{
-   if($(id))$(id).value='';
-  });
+  $('financeMethodName').value='';
+  $('financeMethodDetails').value='';
+  msg('financeStatus','Payout method saved.');
  }catch(error){
-  financeMessage('Could not save payout method: '+error.message);
+  msg('financeStatus',error.message);
  }
-}
+};
 
-if($('financeSaveMethod')){
- $('financeSaveMethod').onclick=saveFinanceMethod;
-}
+$('financeSaveWithdrawal').onclick=async()=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){
+  msg('financeStatus','Administrator access required.');
+  return;
+ }
 
-if($('savePayoutMethod')){
- $('savePayoutMethod').onclick=saveFinanceMethod;
-}
+ const amount=Number($('financeWithdrawalAmount').value);
+ const currency=$('financeWithdrawalCurrency').value;
+ const methodId=$('financeWithdrawalMethod').value;
 
+ if(!Number.isFinite(amount)||amount<=0||!methodId){
+  msg('financeStatus','Enter a valid amount and select a payment method.');
+  return;
+ }
 
-/* SAVE CASH-OUT RECORD */
+ const method=financeMethods[methodId];
 
-async function saveFinanceWithdrawal(){
- const amount=Number(fieldValue(['financeWithdrawalAmount','cashoutAmount']));
- const currency=fieldValue(['financeWithdrawalCurrency','cashoutCurrency'])||'UGX';
- const method=fieldValue(['financeWithdrawalMethod','cashoutMethod']);
-
- if(!Number.isFinite(amount)||amount<=0||!method){
-  financeMessage('Enter a valid cash-out amount and payment method.');
+ if(!method){
+  msg('financeStatus','Selected payment method was not found.');
   return;
  }
 
  try{
-  await set(push(ref(db,'finance/withdrawals')),{
+  await push(ref(db,'finance/withdrawals'),{
    amount,
    currency,
-   method,
+   methodId,
+   methodName:method.name||method.type||'',
    status:'Pending',
    createdAt:Date.now(),
    createdBy:auth.currentUser.uid
   });
 
-  financeMessage('Cash-out record saved.');
-
-  ['financeWithdrawalAmount','cashoutAmount'].forEach(id=>{
-   if($(id))$(id).value='';
-  });
+  $('financeWithdrawalAmount').value='';
+  msg('financeStatus','Cash-out record saved as Pending.');
  }catch(error){
-  financeMessage('Could not save cash-out: '+error.message);
+  msg('financeStatus',error.message);
  }
-}
-
-if($('financeSaveWithdrawal')){
- $('financeSaveWithdrawal').onclick=saveFinanceWithdrawal;
-}
-
-if($('saveCashout')){
- $('saveCashout').onclick=saveFinanceWithdrawal;
-}
-
-
-/* FINANCE REFRESH */
-
-const refreshFinance=()=>{
- financeTotalsText();
- renderFinanceRecords();
- renderFinanceMethods();
- renderFinanceWithdrawals();
- financeMessage('Finance display refreshed.');
 };
 
-if($('financeRefresh')){
- $('financeRefresh').onclick=refreshFinance;
-}
+window.deleteFinanceRecord=async id=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID) return;
+ if(!confirm('Delete this finance record?')) return;
 
+ try{
+  await remove(ref(db,'finance/records/'+id));
+ }catch(error){
+  alert(error.message);
+ }
+};
 
-/* =====================================
-   AUTHENTICATION STATE
-===================================== */
+window.deleteFinanceMethod=async id=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID) return;
+ if(!confirm('Delete this payout method?')) return;
+
+ try{
+  await remove(ref(db,'finance/methods/'+id));
+ }catch(error){
+  alert(error.message);
+ }
+};
+
+$('financeRefresh').onclick=()=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID) return;
+ get(ref(db,'finance/records')).then(snapshot=>{
+  financeRecords=snapshot.val()||{};
+  renderFinanceRecords();
+ }).catch(error=>msg('financeStatus',error.message));
+};
+
+/* AUTHENTICATION STATE */
+
+let financeLoaded=false;
+let adminPartnersLoaded=false;
 
 onAuthStateChanged(auth,async user=>{
- admin=!!user&&user.uid===ADMIN_UID;
+ if(user&&user.uid===ADMIN_UID){
+  $('adminLogin').classList.add('hidden');
+  $('adminDashboard').classList.remove('hidden');
 
- if(admin){
-  setVisible('adminLoginPanel',false);
-  setVisible('adminDashboard',true);
-  setVisible('partnerDashboard',false);
+  showSection('admin');
 
-  loadAdmin();
-  renderAdminVideos();
+  if(!adminPartnersLoaded){
+   loadAdminPartners();
+   adminPartnersLoaded=true;
+  }
+
+  if(!financeLoaded){
+   loadAdminFinance();
+   financeLoaded=true;
+  }
+
   return;
  }
 
- adminLoaded=false;
- financeLoaded=false;
-
- setVisible('adminDashboard',false);
+ $('adminLogin').classList.remove('hidden');
+ $('adminDashboard').classList.add('hidden');
 
  if(user){
-  try{
-   const profileSnapshot=await get(ref(db,'partners/'+user.uid));
+  showSection('account');
+  showAccountTab('partnerDashboard');
 
-   if(profileSnapshot.exists()){
-    const profile=profileSnapshot.val();
-    showPartner(user.uid,profile);
-   }else{
-    setVisible('partnerDashboard',false);
-   }
+  try{
+   await loadPartnerDashboard(user);
   }catch(error){
-   console.error('Partner profile error:',error);
-   setVisible('partnerDashboard',false);
+   msg('partnerWelcome','Could not load account: '+error.message);
   }
  }else{
-  currentPartner=null;
-  setVisible('partnerDashboard',false);
+  if(referralListener){
+   referralListener();
+   referralListener=null;
+  }
  }
 });
 
-
-/* INITIAL VIDEO DISPLAY */
-
-window.renderVideos();
-
-/* END OF X GIRL WEBSITE SCRIPT */
 </script>
 </body>
 </html>
-* PART 4 CONTINUES INSIDE THIS MODULE SCRIPT */
