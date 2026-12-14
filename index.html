@@ -35,7 +35,8 @@ main{min-height:70vh}
 .video-card{position:relative;width:100%;height:min(82svh,850px);min-height:520px;margin:0 auto 18px;border-radius:24px;overflow:hidden;background:#17131a;box-shadow:var(--shadow);scroll-snap-align:start;isolation:isolate}
 .media-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#17131a}
 .media-wrap video{width:100%;height:100%;border:0;object-fit:contain;background:#17131a}
-.video-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
+.video-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#17131a}
+.preview-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#17131a}
 .play-overlay{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;border:1px solid #ffffff99;background:#ffffffdf;color:var(--pink);font-size:27px}
 .video-shade{position:absolute;z-index:2;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
 .video-info{position:absolute;z-index:4;left:18px;right:18px;bottom:18px;color:#fff;text-shadow:0 1px 8px #0008;pointer-events:none}
@@ -111,7 +112,7 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
 </header>
 <main>
 <section class="page" id="homePage">
- <div class="feed-head"><div><h1>Home</h1></div><span class="video-meta" style="color:#9a7c91">18+ ONLY</span></div>
+ <div class="feed-head"><div><h1>Home</h1><p>Discover videos on X GIRL</p></div><span class="video-meta" style="color:#9a7c91">18+ ONLY</span></div>
  <div class="search-row">
   <input id="homeSearch" type="search" placeholder="Search videos">
   <select id="homeCategory"><option value="all">All categories</option><option>Featured</option><option>Entertainment</option><option>Other</option></select>
@@ -120,7 +121,7 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
  <div class="pager" id="homePager"></div>
 </section>
 <section class="page hidden" id="videosPage">
- <div class="feed-head"><div><h1>Videos</h1></div></div>
+ <div class="feed-head"><div><h1>Videos</h1><p>Browse the latest videos</p></div></div>
  <div class="search-row">
   <input id="videoSearch" type="search" placeholder="Search videos">
   <select id="videoCategory"><option value="all">All categories</option><option>Featured</option><option>Entertainment</option><option>Other</option></select>
@@ -197,7 +198,7 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
    <input id="videoThumbnail" type="url" placeholder="Thumbnail image URL (optional)">
    <label>Or upload a video file</label>
    <input id="videoFile" type="file" accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg">
-   <p class="notice">External embed links are not supported. Use a direct video file URL or upload a video.</p>
+   <p class="notice">The video preview is taken from the video itself when a thumbnail image is not supplied. External embed links are not supported.</p>
    <button class="btn" type="submit">Publish video</button>
    <div id="publishMessage" class="notice"></div>
   </form>
@@ -259,12 +260,14 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
   <div class="age-actions"><button class="btn" id="ageYes" type="button">I AM 18 OR OLDER</button><button class="btn secondary" id="ageNo" type="button">EXIT</button></div>
  </div>
 </div>
+
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getDatabase,ref,set,get,push,update,remove}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import{getStorage,ref as storageRef,uploadBytesResumable,getDownloadURL,deleteObject}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
+/* YOUR COPIED FIREBASE WEB APP CONFIGURATION */
 const firebaseConfig={
  apiKey:"AIzaSyCiwlxRvV89D7SCpatoSosHkO46VNHLHf8",
  authDomain:"x-girl-4beab.firebaseapp.com",
@@ -272,25 +275,25 @@ const firebaseConfig={
  projectId:"x-girl-4beab",
  storageBucket:"x-girl-4beab.firebasestorage.app",
  messagingSenderId:"989353676754",
- appId:"1:989353676754:web:1cc7d5d3583169f470020b"
+ appId:"1:989353676754:web:1cc7d5d3583169f470020b",
+ measurementId:"G-BPZVN3DMTK"
 };
+
 const ADMIN_UID="TWmkvIO5OXSAYizNmKoFo6kNUyF3";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),storage=getStorage(app);
-let currentUser=null,allVideos=[],allAdvertisements=[],homePage=1,videoPage=1,activePlayer=null;
+let currentUser=null,allVideos=[],allAdvertisements=[],homePage=1,videoPage=1;
+let activePlayback=null,playbackSequence=0,adsLoaded=false;
 const PER_PAGE=6,$=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=value=>value?new Date(value).toLocaleDateString():"Recently";
 const money=(value,currency="UGX")=>new Intl.NumberFormat("en-UG",{style:"currency",currency,maximumFractionDigits:0}).format(Number(value||0));
 const say=(id,text,bad=false)=>{if($(id)){$(id).textContent=text;$(id).style.color=bad?"#c52e58":"#26966b";}};
 
-/* Direct HTTPS video validation, including Firebase Storage download URLs. */
 function isDirectVideo(url){
  try{
   const u=new URL(String(url||"").trim());
   if(u.protocol!=="https:")return false;
-  if(u.hostname==="firebasestorage.googleapis.com"){
-   return /^\/v0\/b\/[^/]+\/o\/.+/i.test(u.pathname);
-  }
+  if(u.hostname==="firebasestorage.googleapis.com"&&/^\/v0\/b\/[^/]+\/o\/.+/i.test(u.pathname))return true;
   return /\.(mp4|webm|ogg)$/i.test(u.pathname);
  }catch(e){return false;}
 }
@@ -326,7 +329,7 @@ window.showPage=name=>{
  if(name==="account"&&currentUser)loadPartnerDashboard();
 };
 
-/* FEEDS */
+/* VIDEO FEEDS */
 function filteredVideos(search,category){
  const q=(search||"").trim().toLowerCase();
  return allVideos.filter(v=>{
@@ -334,11 +337,22 @@ function filteredVideos(search,category){
   return(!q||text.includes(q))&&(category==="all"||String(v.category||"").toLowerCase()===category.toLowerCase());
  });
 }
+
+/*
+  AUTOMATIC VIDEO PREVIEW:
+  If the administrator supplied a thumbnail URL, use it.
+  Otherwise load the actual video muted and paused to show its first frame.
+  This preview does not play an advertisement or start the video for visitors.
+*/
 function videoCard(v){
- const poster=v.thumbnail||"https://placehold.co/700x1000/fff0f7/ed4b9b?text=X+GIRL";
+ const poster=v.thumbnail||"";
+ const videoURL=v.videoURL||v.url||"";
+ const preview=poster
+  ?`<img class="video-poster" src="${esc(poster)}" alt="${esc(v.title||"Video preview")}" loading="lazy">`
+  :`<video class="preview-video" muted playsinline preload="metadata" aria-label="${esc(v.title||"Video preview")}"></video>`;
  return `<article class="video-card" data-video-card="${esc(v.id)}">
-  <div class="media-wrap">
-   <img class="video-poster" src="${esc(poster)}" alt="" loading="lazy">
+  <div class="media-wrap" data-preview-url="${poster?"":esc(videoURL)}">
+   ${preview}
    <button class="play-overlay" type="button" data-play="${esc(v.id)}" aria-label="Play video">▶</button>
   </div>
   <div class="video-shade"></div>
@@ -350,12 +364,40 @@ function videoCard(v){
   </div>
  </article>`;
 }
+function loadPreviewFrames(root){
+ (root||document).querySelectorAll(".preview-video").forEach(video=>{
+  const media=video.closest(".media-wrap");
+  const url=media?.dataset.previewUrl;
+  if(!url||!isDirectVideo(url))return;
+  video.src=url;
+  video.muted=true;
+  video.playsInline=true;
+  video.preload="metadata";
+  video.addEventListener("loadedmetadata",()=>{
+   try{
+    const target=Math.min(1,Math.max(0,(video.duration||1)*0.05));
+    video.currentTime=target;
+   }catch(e){}
+  },{once:true});
+  video.addEventListener("seeked",()=>{
+   try{video.pause();}catch(e){}
+  },{once:true});
+  video.addEventListener("error",()=>{
+   video.style.display="none";
+   const fallback=document.createElement("div");
+   fallback.className="ad-message";
+   fallback.textContent="Video preview unavailable";
+   media?.prepend(fallback);
+  },{once:true});
+ });
+}
 function drawFeed(which){
  const isHome=which==="home",search=$(isHome?"homeSearch":"videoSearch").value,category=$(isHome?"homeCategory":"videoCategory").value;
  const page=isHome?homePage:videoPage,results=filteredVideos(search,category),total=Math.max(1,Math.ceil(results.length/PER_PAGE)),safePage=Math.min(page,total);
  if(isHome)homePage=safePage;else videoPage=safePage;
  const items=results.slice((safePage-1)*PER_PAGE,(safePage-1)*PER_PAGE+PER_PAGE),feed=$(isHome?"homeFeed":"videoFeed");
  feed.innerHTML=items.length?items.map(videoCard).join(""):'<div class="feed-empty">No videos available yet.</div>';
+ loadPreviewFrames(feed);
  const pager=$(isHome?"homePager":"videoPager");
  pager.innerHTML=results.length?`<button class="btn secondary" id="${which}Prev" ${safePage===1?"disabled":""}>Previous</button><span>${safePage} / ${total}</span><button class="btn secondary" id="${which}Next" ${safePage===total?"disabled":""}>Next</button>`:"";
  $(which+"Prev")?.addEventListener("click",()=>{if(isHome)homePage--;else videoPage--;drawFeed(which);window.scrollTo({top:0,behavior:"smooth"});});
@@ -364,6 +406,7 @@ function drawFeed(which){
 function renderFeeds(){drawFeed("home");drawFeed("video");}
 ["homeSearch","homeCategory"].forEach(id=>$(id).addEventListener(id.endsWith("Search")?"input":"change",()=>{homePage=1;drawFeed("home");}));
 ["videoSearch","videoCategory"].forEach(id=>$(id).addEventListener(id.endsWith("Search")?"input":"change",()=>{videoPage=1;drawFeed("video");}));
+
 async function loadVideos(){
  try{
   const snap=await get(ref(db,"videos")),data=snap.val()||{};
@@ -382,16 +425,25 @@ async function loadAdvertisements(){
  try{
   const snap=await get(ref(db,"advertisements")),data=snap.val()||{};
   allAdvertisements=Object.entries(data).map(([id,ad])=>({...ad,id})).filter(ad=>ad.active===true&&isDirectVideo(ad.videoURL));
- }catch(error){console.error("Advertisement loading error:",error);allAdvertisements=[];}
+  adsLoaded=true;
+ }catch(error){
+  console.error("Advertisement loading error:",error);
+  allAdvertisements=[];
+  adsLoaded=true;
+ }
 }
 function chooseAdvertisement(){
  if(!allAdvertisements.length)return null;
  return allAdvertisements[Math.floor(Math.random()*allAdvertisements.length)];
 }
-function stopActivePlayer(){
- if(!activePlayer)return;
- try{activePlayer.pause();activePlayer.removeAttribute("src");activePlayer.load();}catch(e){}
- activePlayer=null;
+
+/* PLAYBACK CONTROL */
+function stopActivePlayback(){
+ playbackSequence++;
+ if(activePlayback){
+  try{activePlayback.pause();activePlayback.removeAttribute("src");activePlayback.load();}catch(e){}
+ }
+ activePlayback=null;
 }
 function showPlayerMessage(media,message,buttonText,action){
  media.innerHTML="";
@@ -403,90 +455,161 @@ function showPlayerMessage(media,message,buttonText,action){
  }
  media.appendChild(box);
 }
-function makeContentVideo(card,item){
- const media=card?.querySelector(".media-wrap");if(!media)return;
+function addCenteredButton(media,label,action){
+ const btn=document.createElement("button");
+ btn.className="player-action";
+ btn.textContent=label;
+ btn.style.position="absolute";
+ btn.style.zIndex="15";
+ btn.style.left="50%";
+ btn.style.top="50%";
+ btn.style.transform="translate(-50%,-50%)";
+ media.appendChild(btn);
+ btn.addEventListener("click",action);
+ return btn;
+}
+function startContentVideo(card,item,token){
+ const media=card?.querySelector(".media-wrap");
+ if(!media||token!==playbackSequence)return;
  const url=String(item.videoURL||item.url||"").trim();
  media.innerHTML="";
  if(!isDirectVideo(url)){
   showPlayerMessage(media,"This video source is not supported. Please use a direct HTTPS MP4, WebM or OGG file.");
+  activePlayback=null;
   return;
  }
  const video=document.createElement("video");
- video.controls=true;video.playsInline=true;video.preload="metadata";video.poster=item.thumbnail||"";video.src=url;
- media.appendChild(video);activePlayer=video;
+ video.controls=true;
+ video.playsInline=true;
+ video.preload="metadata";
+ video.poster=item.thumbnail||"";
+ video.src=url;
+ media.appendChild(video);
+ activePlayback=video;
+
  video.addEventListener("ended",()=>{
-  const replay=document.createElement("button");replay.className="player-action";replay.textContent="↻ Replay";
-  replay.style.position="absolute";replay.style.zIndex="15";replay.style.left="50%";replay.style.top="50%";replay.style.transform="translate(-50%,-50%)";
-  media.appendChild(replay);
-  replay.addEventListener("click",()=>{replay.remove();video.currentTime=0;video.play().catch(()=>{});});
+  if(token!==playbackSequence)return;
+  activePlayback=null;
+  addCenteredButton(media,"↻ Replay",()=>{
+   if(token!==playbackSequence)return;
+   playVideo(item,card);
+  });
  });
  video.addEventListener("error",()=>{
-  showPlayerMessage(media,"This video could not be loaded. Check the video URL or file permissions.","Try again",()=>{video.load();video.play().catch(()=>{});});
+  if(token!==playbackSequence)return;
+  activePlayback=null;
+  showPlayerMessage(media,"This video could not be loaded. Check the video URL or file permissions.","Try again",()=>{
+   playVideo(item,card);
+  });
  });
  video.play().catch(()=>{
-  const tap=document.createElement("button");tap.className="player-action";tap.textContent="Tap to play video";
-  tap.style.position="absolute";tap.style.zIndex="15";tap.style.left="50%";tap.style.top="50%";tap.style.transform="translate(-50%,-50%)";
-  media.appendChild(tap);tap.addEventListener("click",()=>{tap.remove();video.play().catch(()=>{});});
- });
-}
-function startContentVideo(card,item){stopActivePlayer();makeContentVideo(card,item);}
-function playAdvertisementThenVideo(card,item,advert){
- stopActivePlayer();
- const media=card?.querySelector(".media-wrap");if(!media)return;
- media.innerHTML="";
- if(!advert||!isDirectVideo(advert.videoURL)){makeContentVideo(card,item);return;}
- const screen=document.createElement("div");screen.className="ad-screen";
- const adVideo=document.createElement("video");
- adVideo.src=advert.videoURL;adVideo.playsInline=true;adVideo.preload="auto";adVideo.muted=true;adVideo.controls=true;
- const caption=document.createElement("div");caption.className="ad-caption";caption.textContent="Advertisement · "+(advert.advertiser||"Sponsored");
- screen.appendChild(adVideo);screen.appendChild(caption);
- const clickURL=safeWebLink(advert.clickURL||"");
- if(clickURL){
-  const visit=document.createElement("a");visit.className="ad-visit";visit.textContent="Visit advertiser";visit.href=clickURL;visit.target="_blank";visit.rel="noopener noreferrer";
-  screen.appendChild(visit);
- }
- media.appendChild(screen);activePlayer=adVideo;
- let finished=false;
- const finish=()=>{
-  if(finished)return;finished=true;
-  try{adVideo.pause();}catch(e){}
-  activePlayer=null;
-  makeContentVideo(card,item);
- };
- adVideo.addEventListener("ended",finish,{once:true});
- adVideo.addEventListener("error",()=>{
-  if(finished)return;
-  showPlayerMessage(media,"Advert unavailable. You can continue watching the video.","Continue to video",finish);
- });
- adVideo.play().catch(()=>{
-  if(finished)return;
-  showPlayerMessage(media,"Tap below to play this advertisement. The video will start after the advert ends.","Tap to play advert",()=>{
-   media.innerHTML="";media.appendChild(screen);
-   adVideo.play().catch(()=>{
-    showPlayerMessage(media,"The advert could not start.","Continue to video",finish);
+  if(token!==playbackSequence)return;
+  addCenteredButton(media,"Tap to play video",()=>{
+   if(token!==playbackSequence)return;
+   const button=media.querySelector(".player-action");
+   button?.remove();
+   video.play().catch(()=>{
+    if(token===playbackSequence)addCenteredButton(media,"Tap to play video",()=>video.play().catch(()=>{}));
    });
   });
  });
 }
 
-/* ONE AD PER VIDEO PLAY SELECTION */
-document.addEventListener("click",async event=>{
- const button=event.target.closest("[data-play]");if(!button)return;
- const item=allVideos.find(v=>v.id===button.dataset.play);if(!item)return;
- const card=button.closest(".video-card");if(!card)return;
- const url=String(item.videoURL||item.url||"").trim();
- if(!isDirectVideo(url)){
-  showPlayerMessage(card.querySelector(".media-wrap"),"This video source is not supported. Please replace it with a direct HTTPS MP4, WebM or OGG video file.");
+/* PLAY AD THEN CONTENT VIDEO */
+function playAdvertisementThenVideo(card,item,advert,token){
+ const media=card?.querySelector(".media-wrap");
+ if(!media||token!==playbackSequence)return;
+ if(!advert||!isDirectVideo(advert.videoURL)){
+  startContentVideo(card,item,token);
   return;
  }
- stopActivePlayer();
- button.disabled=true;
+ media.innerHTML="";
+ const screen=document.createElement("div");
+ screen.className="ad-screen";
+ const adVideo=document.createElement("video");
+ adVideo.src=advert.videoURL;
+ adVideo.playsInline=true;
+ adVideo.preload="auto";
+ adVideo.muted=true;
+ adVideo.controls=true;
+ const caption=document.createElement("div");
+ caption.className="ad-caption";
+ caption.textContent="Advertisement · "+(advert.advertiser||"Sponsored");
+ screen.appendChild(adVideo);
+ screen.appendChild(caption);
+ const clickURL=safeWebLink(advert.clickURL||"");
+ if(clickURL){
+  const visit=document.createElement("a");
+  visit.className="ad-visit";
+  visit.textContent="Visit advertiser";
+  visit.href=clickURL;
+  visit.target="_blank";
+  visit.rel="noopener noreferrer";
+  screen.appendChild(visit);
+ }
+ media.appendChild(screen);
+ activePlayback=adVideo;
+ let finished=false;
+ const finish=()=>{
+  if(finished||token!==playbackSequence)return;
+  finished=true;
+  try{adVideo.pause();adVideo.removeAttribute("src");adVideo.load();}catch(e){}
+  activePlayback=null;
+  startContentVideo(card,item,token);
+ };
+ adVideo.addEventListener("ended",finish,{once:true});
+ adVideo.addEventListener("error",()=>{
+  if(finished||token!==playbackSequence)return;
+  finished=true;
+  activePlayback=null;
+  showPlayerMessage(media,"Advert unavailable. You can continue watching the video.","Continue to video",()=>{
+   startContentVideo(card,item,token);
+  });
+ },{once:true});
+ adVideo.play().catch(()=>{
+  if(finished||token!==playbackSequence)return;
+  addCenteredButton(media,"Tap to play advert",()=>{
+   if(token!==playbackSequence)return;
+   const button=media.querySelector(".player-action");
+   button?.remove();
+   adVideo.play().catch(()=>{
+    if(token!==playbackSequence)return;
+    showPlayerMessage(media,"The advert could not start.","Continue to video",()=>{
+     if(token===playbackSequence)startContentVideo(card,item,token);
+    });
+   });
+  });
+ });
+}
+
+/* ONE AD PER PLAY. A REPLAY IS A NEW PLAY. */
+async function playVideo(item,card){
+ if(!card)return;
+ stopActivePlayback();
+ const token=playbackSequence;
  const media=card.querySelector(".media-wrap");
- media.innerHTML='<div class="ad-message">Preparing video…</div>';
+ if(!media)return;
+ const url=String(item.videoURL||item.url||"").trim();
+ if(!isDirectVideo(url)){
+  showPlayerMessage(media,"This video source is not supported. Please replace it with a direct HTTPS MP4, WebM or OGG video file.");
+  return;
+ }
+ showPlayerMessage(media,"Preparing video…");
  try{
-  if(!allAdvertisements.length)await loadAdvertisements();
-  playAdvertisementThenVideo(card,item,chooseAdvertisement());
- }catch(error){console.error(error);startContentVideo(card,item);}
+  if(!adsLoaded)await loadAdvertisements();
+  if(token!==playbackSequence)return;
+  playAdvertisementThenVideo(card,item,chooseAdvertisement(),token);
+ }catch(error){
+  console.error(error);
+  if(token===playbackSequence)startContentVideo(card,item,token);
+ }
+}
+document.addEventListener("click",event=>{
+ const button=event.target.closest("[data-play]");
+ if(!button)return;
+ const item=allVideos.find(v=>v.id===button.dataset.play);
+ const card=button.closest(".video-card");
+ if(item&&card)playVideo(item,card);
 });
 
 /* REGISTRATION AND REFERRALS */
@@ -505,15 +628,22 @@ $("registerForm").addEventListener("submit",async e=>{
     await set(ref(db,"referrals/"+found[0]+"/"+uid),{name,email,joinedAt:Date.now(),status:"registered"});
    }
   }
-  $("registerForm").reset();say("accountMessage","Account created. Your partner application is awaiting approval.");
+  $("registerForm").reset();
+  say("accountMessage","Account created. Your partner application is awaiting approval.");
  }catch(error){console.error(error);say("accountMessage",error.message,true);}
 });
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
- try{await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);$("loginForm").reset();say("accountMessage","Signed in successfully.");}
- catch(error){say("accountMessage",error.message,true);}
+ try{
+  await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);
+  $("loginForm").reset();
+  say("accountMessage","Signed in successfully.");
+ }catch(error){say("accountMessage",error.message,true);}
 });
-$("logoutBtn").addEventListener("click",async()=>{try{await signOut(auth);say("accountMessage","Signed out.");}catch(e){say("accountMessage",e.message,true);}});
+$("logoutBtn").addEventListener("click",async()=>{
+ try{await signOut(auth);say("accountMessage","Signed out.");}
+ catch(e){say("accountMessage",e.message,true);}
+});
 $("copyReferralLink").addEventListener("click",async()=>{
  const field=$("partnerReferralLink");
  try{await navigator.clipboard.writeText(field.value);alert("Referral link copied.");}
@@ -525,8 +655,10 @@ async function loadPartnerDashboard(){
   const snap=await get(ref(db,"partners/"+currentUser.uid)),p=snap.val();
   if(!p){$("partnerDashboard").classList.add("hidden");return;}
   $("partnerDashboard").classList.remove("hidden");
-  $("partnerStatus").textContent=p.status||"pending";$("partnerCode").textContent=p.referralCode||"";
-  $("partnerCommission").textContent=money(p.commission||0);$("partnerDetails").textContent=(p.name||"")+" · "+(p.email||"");
+  $("partnerStatus").textContent=p.status||"pending";
+  $("partnerCode").textContent=p.referralCode||"";
+  $("partnerCommission").textContent=money(p.commission||0);
+  $("partnerDetails").textContent=(p.name||"")+" · "+(p.email||"");
   const rs=await get(ref(db,"referrals/"+currentUser.uid)),referrals=rs.val()||{},entries=Object.entries(referrals);
   $("partnerReferrals").textContent=entries.length;
   $("partnerReferralLink").value=location.origin+location.pathname+"?ref="+encodeURIComponent(p.referralCode||"");
@@ -535,31 +667,44 @@ async function loadPartnerDashboard(){
 }
 function updateAccountDisplay(){
  const signed=!!currentUser;
- $("loginForm").classList.toggle("hidden",signed);$("registerForm").classList.toggle("hidden",signed);$("logoutBtn").classList.toggle("hidden",!signed);
+ $("loginForm").classList.toggle("hidden",signed);
+ $("registerForm").classList.toggle("hidden",signed);
+ $("logoutBtn").classList.toggle("hidden",!signed);
  if(!signed)$("partnerDashboard").classList.add("hidden");
 }
 onAuthStateChanged(auth,async user=>{
- currentUser=user||null;updateAccountDisplay();window.updateAdminVisibility?.();
+ currentUser=user||null;
+ updateAccountDisplay();
+ window.updateAdminVisibility?.();
  if(user)await loadPartnerDashboard();
 });
 
 /* ADMIN */
 function isAdmin(){return!!currentUser&&currentUser.uid===ADMIN_UID;}
 window.updateAdminVisibility=()=>{
- const allowed=isAdmin();$("adminLoginBox").classList.toggle("hidden",allowed);$("adminDashboard").classList.toggle("hidden",!allowed);
+ const allowed=isAdmin();
+ $("adminLoginBox").classList.toggle("hidden",allowed);
+ $("adminDashboard").classList.toggle("hidden",!allowed);
  if(allowed){refreshAdminStats();renderAdminVideos();loadAdminPartners();loadFinance();loadAdminAdvertisements();}
 };
 $("adminLoginBtn").addEventListener("click",()=>{
- if(!currentUser){say("adminLoginMessage","Sign in with your administrator account under My Account first.",true);showPage("account");return;}
- if(!isAdmin()){say("adminLoginMessage","This account is not authorised as administrator.",true);return;}
- say("adminLoginMessage","Administrator access granted.");updateAdminVisibility();
+ if(!currentUser){
+  say("adminLoginMessage","Sign in with your administrator account under My Account first.",true);
+  showPage("account");return;
+ }
+ if(!isAdmin()){
+  say("adminLoginMessage","This account is not authorised as administrator.",true);return;
+ }
+ say("adminLoginMessage","Administrator access granted.");
+ updateAdminVisibility();
 });
 async function refreshAdminStats(){
  if(!isAdmin())return;
  try{
   const[vs,ps,rs]=await Promise.all([get(ref(db,"videos")),get(ref(db,"partners")),get(ref(db,"referrals"))]);
   const videos=vs.val()||{},partners=ps.val()||{},refs=rs.val()||{};
-  $("adminVideoCount").textContent=Object.keys(videos).length;$("adminPartnerCount").textContent=Object.keys(partners).length;
+  $("adminVideoCount").textContent=Object.keys(videos).length;
+  $("adminPartnerCount").textContent=Object.keys(partners).length;
   $("adminPendingCount").textContent=Object.values(partners).filter(p=>p.status==="pending").length;
   $("adminReferralCount").textContent=Object.values(refs).reduce((n,x)=>n+Object.keys(x||{}).length,0);
  }catch(e){console.error(e);}
@@ -567,7 +712,8 @@ async function refreshAdminStats(){
 
 /* VIDEO UPLOAD */
 $("publishVideoForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!isAdmin()){say("publishMessage","Administrator access required.",true);return;}
+ e.preventDefault();
+ if(!isAdmin()){say("publishMessage","Administrator access required.",true);return;}
  const title=$("videoTitle").value.trim(),description=$("videoDescription").value.trim(),category=$("videoCategoryInput").value;
  let videoURL=$("videoURL").value.trim(),storagePath="";
  const thumbnail=$("videoThumbnail").value.trim(),file=$("videoFile").files[0];
@@ -583,7 +729,8 @@ $("publishVideoForm").addEventListener("submit",async e=>{
    videoURL=await getDownloadURL(storageRef(storage,storagePath));
   }
   await set(videoRef,{title,description,category,videoURL,thumbnail,storagePath,status:"published",createdAt:Date.now(),createdBy:currentUser.uid});
-  $("publishVideoForm").reset();say("publishMessage","Video published successfully.");
+  $("publishVideoForm").reset();
+  say("publishMessage","Video published successfully.");
   await loadVideos();await renderAdminVideos();await refreshAdminStats();
  }catch(error){console.error(error);say("publishMessage",error.message,true);}
 });
@@ -597,17 +744,21 @@ async function renderAdminVideos(){
  }catch(e){console.error(e);}
 }
 $("adminVideoList").addEventListener("click",async e=>{
- const b=e.target.closest("[data-delete-video]");if(!b||!isAdmin())return;if(!confirm("Delete this video?"))return;
+ const b=e.target.closest("[data-delete-video]");
+ if(!b||!isAdmin())return;
+ if(!confirm("Delete this video?"))return;
  try{
   const id=b.dataset.deleteVideo,s=await get(ref(db,"videos/"+id)),v=s.val();
   if(v?.storagePath){try{await deleteObject(storageRef(storage,v.storagePath));}catch(err){console.warn(err);}}
-  await remove(ref(db,"videos/"+id));await loadVideos();await renderAdminVideos();await refreshAdminStats();
+  await remove(ref(db,"videos/"+id));
+  await loadVideos();await renderAdminVideos();await refreshAdminStats();
  }catch(err){alert(err.message);}
 });
 
 /* ADD ADVERTISEMENT */
 $("advertForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!isAdmin()){say("advertMessage","Administrator access required.",true);return;}
+ e.preventDefault();
+ if(!isAdmin()){say("advertMessage","Administrator access required.",true);return;}
  const name=$("advertName").value.trim(),advertiser=$("advertiserName").value.trim(),clickURL=$("advertClickURL").value.trim();
  let videoURL=$("advertURL").value.trim(),storagePath="";
  const file=$("advertFile").files[0];
@@ -625,7 +776,8 @@ $("advertForm").addEventListener("submit",async e=>{
    videoURL=await getDownloadURL(storageRef(storage,storagePath));
   }
   await set(advertRef,{name,advertiser,videoURL,clickURL,storagePath,active:true,createdAt:Date.now(),createdBy:currentUser.uid});
-  $("advertForm").reset();say("advertMessage","Advertisement saved and activated successfully.");
+  $("advertForm").reset();
+  say("advertMessage","Advertisement saved and activated successfully.");
   await loadAdvertisements();await loadAdminAdvertisements();
  }catch(error){console.error(error);say("advertMessage",error.message,true);}
 });
@@ -648,10 +800,12 @@ $("adminAdvertList").addEventListener("click",async e=>{
    await loadAdvertisements();await loadAdminAdvertisements();return;
   }
   if(del){
-   const id=del.dataset.deleteAd;if(!confirm("Delete this advertisement?"))return;
+   const id=del.dataset.deleteAd;
+   if(!confirm("Delete this advertisement?"))return;
    const snap=await get(ref(db,"advertisements/"+id)),ad=snap.val();
    if(ad?.storagePath){try{await deleteObject(storageRef(storage,ad.storagePath));}catch(error){console.warn(error);}}
-   await remove(ref(db,"advertisements/"+id));await loadAdvertisements();await loadAdminAdvertisements();
+   await remove(ref(db,"advertisements/"+id));
+   await loadAdvertisements();await loadAdminAdvertisements();
   }
  }catch(error){alert(error.message);}
 });
@@ -665,15 +819,20 @@ async function loadAdminPartners(){
  }catch(e){console.error(e);}
 }
 $("adminPartnerList").addEventListener("click",async e=>{
- const b=e.target.closest("[data-partner-status]");if(!b||!isAdmin())return;
- const status=b.dataset.partnerStatus,uid=b.dataset.uid;if(!confirm("Set this partner to "+status+"?"))return;
- try{await update(ref(db,"partners/"+uid),{status,reviewedAt:Date.now(),reviewedBy:currentUser.uid});await loadAdminPartners();await refreshAdminStats();}
- catch(err){alert(err.message);}
+ const b=e.target.closest("[data-partner-status]");
+ if(!b||!isAdmin())return;
+ const status=b.dataset.partnerStatus,uid=b.dataset.uid;
+ if(!confirm("Set this partner to "+status+"?"))return;
+ try{
+  await update(ref(db,"partners/"+uid),{status,reviewedAt:Date.now(),reviewedBy:currentUser.uid});
+  await loadAdminPartners();await refreshAdminStats();
+ }catch(err){alert(err.message);}
 });
 
 /* FINANCE */
 $("financeRecordForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!isAdmin())return;
+ e.preventDefault();
+ if(!isAdmin())return;
  const type=$("financeType").value,amount=Number($("financeAmount").value),currency=$("financeCurrency").value,status=$("financeStatus").value,description=$("financeDescription").value.trim();
  if(!Number.isFinite(amount)||amount<=0||!description){alert("Enter a valid amount and description.");return;}
  try{
@@ -682,7 +841,8 @@ $("financeRecordForm").addEventListener("submit",async e=>{
  }catch(err){alert(err.message);}
 });
 $("payoutMethodForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!isAdmin())return;
+ e.preventDefault();
+ if(!isAdmin())return;
  try{
   await set(push(ref(db,"finance/methods")),{name:$("payoutName").value.trim(),details:$("payoutDetails").value.trim(),createdAt:Date.now()});
   $("payoutMethodForm").reset();alert("Payout method saved.");
@@ -699,8 +859,10 @@ async function loadFinance(){
    if(r.currency==="UGX"&&r.type==="expense"&&r.status==="Paid")expenses+=Number(r.amount||0);
   });
   withdrawals.forEach(w=>{if(w.status==="paid"||w.status==="Paid")withdrawn+=Number(w.amount||0);});
-  $("financeIncome").textContent=money(income);$("financeExpenses").textContent=money(expenses);
-  $("financeBalance").textContent=money(income-expenses);$("financeWithdrawals").textContent=money(withdrawn);
+  $("financeIncome").textContent=money(income);
+  $("financeExpenses").textContent=money(expenses);
+  $("financeBalance").textContent=money(income-expenses);
+  $("financeWithdrawals").textContent=money(withdrawn);
   $("financeRecordsList").innerHTML=records.length?records.map(r=>`<tr><td>${esc(r.type||"")}</td><td>${esc(r.description||"")}</td><td>${money(r.amount,r.currency||"UGX")}</td><td>${esc(r.status||"")}</td></tr>`).join(""):'<tr><td colspan="4">No records.</td></tr>';
   $("withdrawalList").innerHTML=withdrawals.length?withdrawals.map(w=>`<tr><td>${esc(w.partnerName||w.name||"Partner")}</td><td>${money(w.amount,w.currency||"UGX")}</td><td>${esc(w.method||"")}</td><td>${esc(w.status||"Pending")}</td></tr>`).join(""):'<tr><td colspan="4">No withdrawals.</td></tr>';
  }catch(e){console.error(e);}
