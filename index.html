@@ -57,10 +57,9 @@ main{min-height:70vh}
  box-shadow:var(--shadow);scroll-snap-align:start;isolation:isolate
 }
 .media-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#17131a}
-.media-wrap video,.media-wrap iframe{
+.media-wrap video{
  width:100%;height:100%;border:0;object-fit:contain;background:#17131a
 }
-.media-wrap iframe{position:absolute;inset:0}
 .video-poster{
  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85
 }
@@ -161,7 +160,8 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
 }
 .ad-message{
  position:absolute;inset:0;display:flex;align-items:center;
- justify-content:center;color:#fff;font-size:18px;font-weight:800
+ justify-content:center;color:#fff;font-size:18px;font-weight:800;
+ text-align:center;padding:25px
 }
 @media(max-width:600px){
  header{padding:0 14px;min-height:60px}
@@ -313,10 +313,11 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
     <option value="">Choose category</option>
     <option>Featured</option><option>Entertainment</option><option>Other</option>
    </select>
-   <input id="videoURL" type="url" placeholder="Video URL (MP4 or supported embed URL)">
+   <input id="videoURL" type="url" placeholder="Direct MP4, WebM or OGG video URL">
    <input id="videoThumbnail" type="url" placeholder="Thumbnail image URL (optional)">
    <label>Or upload a video file</label>
    <input id="videoFile" type="file" accept="video/*">
+   <p class="notice">External embed links are not supported. Use a direct video file URL or upload a video.</p>
    <button class="btn" type="submit">Publish video</button>
    <div id="publishMessage" class="notice"></div>
   </form>
@@ -329,7 +330,6 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
    </table>
   </div>
 
-  <!-- NEW ADVERTISEMENT MANAGEMENT -->
   <h3 style="margin-top:30px">Advertisements</h3>
   <p class="notice">
    Add adverts that you control. Only adverts you activate here can play on your website.
@@ -495,12 +495,19 @@ const say=(id,text,bad=false)=>{
  }
 };
 
-const makeCode=name=>
- String(name||"USER").replace(/[^a-z0-9]/gi,"").slice(0,5).toUpperCase()+
- Math.random().toString(36).slice(2,7).toUpperCase();
-
+/* ACCEPT ONLY DIRECT HTTPS VIDEO FILES */
 function isDirectVideo(url){
- return /\.(mp4|webm|ogg)(\?.*)?$/i.test(String(url||""));
+ try{
+  const parsed=new URL(String(url||"").trim());
+
+  if(parsed.protocol!=="https:")return false;
+
+  return /\.(mp4|webm|ogg)$/i.test(parsed.pathname);
+}
+
+catch(error){
+  return false;
+ }
 }
 
 /* AGE GATE */
@@ -686,7 +693,7 @@ async function loadAdvertisements(){
 
   allAdvertisements=Object.entries(data)
    .map(([id,ad])=>({...ad,id}))
-   .filter(ad=>ad.active===true&&ad.videoURL);
+   .filter(ad=>ad.active===true&&isDirectVideo(ad.videoURL));
 
  }catch(error){
   console.error("Advertisement loading error:",error);
@@ -702,54 +709,46 @@ function chooseAdvertisement(){
  return allAdvertisements[index];
 }
 
-/* START THE SELECTED CONTENT VIDEO */
+/* START CONTENT VIDEO - NO EXTERNAL EMBEDS OR IFRAMES */
 function startContentVideo(card,item){
  const media=card?.querySelector(".media-wrap");
  if(!media)return;
 
  const url=String(item.videoURL||item.url||"").trim();
- if(!url)return;
 
  media.innerHTML="";
 
- if(isDirectVideo(url)){
-  const video=document.createElement("video");
-  video.controls=true;
-  video.playsInline=true;
-  video.preload="metadata";
-  video.poster=item.thumbnail||"";
-  video.src=url;
-
-  media.appendChild(video);
-
-  const playPromise=video.play();
-  if(playPromise)playPromise.catch(()=>{});
- }else{
-  let embed=url;
-
-  if(/doodstream\.com\/d\//i.test(embed)){
-   embed=embed.replace("/d/","/e/");
-  }
-
-  const frame=document.createElement("iframe");
-  frame.src=embed;
-  frame.title=item.title||"Video";
-  frame.allow="autoplay; fullscreen; picture-in-picture";
-  frame.allowFullscreen=true;
-  frame.referrerPolicy="strict-origin-when-cross-origin";
-
-  media.appendChild(frame);
+ if(!isDirectVideo(url)){
+  const message=document.createElement("div");
+  message.className="ad-message";
+  message.textContent="This video source is not supported. Please upload a direct MP4, WebM or OGG video file.";
+  media.appendChild(message);
+  return;
  }
+
+ const video=document.createElement("video");
+ video.controls=true;
+ video.playsInline=true;
+ video.preload="metadata";
+ video.poster=item.thumbnail||"";
+ video.src=url;
+
+ media.appendChild(video);
+
+ const playPromise=video.play();
+ if(playPromise)playPromise.catch(()=>{
+  video.controls=true;
+ });
 }
 
-/* PLAY ONE ADVERTISEMENT, THEN THE SELECTED VIDEO */
+/* PLAY ONE APPROVED ADVERTISEMENT INSIDE X GIRL */
 function playAdvertisementThenVideo(card,item,advert){
  const media=card?.querySelector(".media-wrap");
  if(!media)return;
 
  media.innerHTML="";
 
- if(!advert){
+ if(!advert||!isDirectVideo(advert.videoURL)){
   startContentVideo(card,item);
   return;
  }
@@ -777,13 +776,21 @@ function playAdvertisementThenVideo(card,item,advert){
  screen.appendChild(caption);
 
  if(advert.clickURL){
-  const visit=document.createElement("a");
-  visit.className="ad-visit";
-  visit.textContent="Visit advertiser";
-  visit.href=advert.clickURL;
-  visit.target="_blank";
-  visit.rel="noopener noreferrer";
-  screen.appendChild(visit);
+  try{
+   const parsed=new URL(advert.clickURL);
+
+   if(["http:","https:"].includes(parsed.protocol)){
+    const visit=document.createElement("a");
+    visit.className="ad-visit";
+    visit.textContent="Visit advertiser";
+    visit.href=parsed.href;
+    visit.target="_blank";
+    visit.rel="noopener noreferrer";
+    screen.appendChild(visit);
+   }
+  }catch(error){
+   console.warn("Invalid advertiser link.");
+  }
  }
 
  media.appendChild(screen);
@@ -811,6 +818,7 @@ function playAdvertisementThenVideo(card,item,advert){
  },1000);
 
  const playPromise=adVideo.play();
+
  if(playPromise){
   playPromise.catch(error=>{
    console.warn("Ad autoplay could not start:",error);
@@ -830,7 +838,18 @@ document.addEventListener("click",async event=>{
  if(!card)return;
 
  const url=String(item.videoURL||item.url||"").trim();
- if(!url)return;
+
+ if(!isDirectVideo(url)){
+  const media=card.querySelector(".media-wrap");
+  if(media){
+   media.innerHTML="";
+   const message=document.createElement("div");
+   message.className="ad-message";
+   message.textContent="This video uses an external embed link. Please replace it with a direct MP4, WebM or OGG video file.";
+   media.appendChild(message);
+  }
+  return;
+ }
 
  button.disabled=true;
 
@@ -1062,7 +1081,7 @@ async function refreshAdminStats(){
  }
 }
 
-/* PUBLISH VIDEO BY URL OR STORAGE UPLOAD */
+/* PUBLISH VIDEO BY DIRECT URL OR STORAGE UPLOAD */
 $("publishVideoForm").addEventListener("submit",async e=>{
  e.preventDefault();
 
@@ -1083,6 +1102,16 @@ $("publishVideoForm").addEventListener("submit",async e=>{
 
  if(!title||!category||(!videoURL&&!file)){
   say("publishMessage","Enter title, category and a video URL or file.",true);
+  return;
+ }
+
+ if(videoURL&&!isDirectVideo(videoURL)){
+  say("publishMessage","External embeds are not allowed. Enter a direct HTTPS MP4, WebM or OGG video URL, or upload a video file.",true);
+  return;
+ }
+
+ if(file&&!file.type.startsWith("video/")){
+  say("publishMessage","Please select a valid video file.",true);
   return;
  }
 
@@ -1185,7 +1214,7 @@ $("adminVideoList").addEventListener("click",async e=>{
  }
 });
 
-/* NEW: ADD ADVERTISEMENT */
+/* ADD ADVERTISEMENT */
 $("advertForm").addEventListener("submit",async e=>{
  e.preventDefault();
 
@@ -1212,7 +1241,7 @@ $("advertForm").addEventListener("submit",async e=>{
 
  if(videoURL&&!isDirectVideo(videoURL)){
   say("advertMessage",
-   "Please use a direct MP4, WebM or OGG video URL for the advert.",true
+   "Please use a direct HTTPS MP4, WebM or OGG video URL for the advert.",true
   );
   return;
  }
@@ -1286,7 +1315,7 @@ $("advertForm").addEventListener("submit",async e=>{
  }
 });
 
-/* NEW: SHOW AND MANAGE ADVERTISEMENTS */
+/* SHOW AND MANAGE ADVERTISEMENTS */
 async function loadAdminAdvertisements(){
  if(!isAdmin())return;
 
