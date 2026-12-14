@@ -36,7 +36,7 @@ main{min-height:70vh}
 .media-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#17131a}
 .media-wrap video{width:100%;height:100%;border:0;object-fit:contain;background:#17131a}
 .video-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#17131a}
-.preview-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#17131a}
+.preview-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover!important;background:#17131a}
 .play-overlay{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;border:1px solid #ffffff99;background:#ffffffdf;color:var(--pink);font-size:27px}
 .video-shade{position:absolute;z-index:2;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
 .video-info{position:absolute;z-index:4;left:18px;right:18px;bottom:18px;color:#fff;text-shadow:0 1px 8px #0008;pointer-events:none}
@@ -77,7 +77,7 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
 #message{padding:10px 0;color:#b62f70;font-size:13px}
 .ad-screen{position:absolute;inset:0;z-index:8;background:#17131a;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .ad-screen video{width:100%;height:100%;object-fit:contain;background:#17131a}
-.ad-caption{position:absolute;left:15px;bottom:18px;z-index:10;color:#fff;background:#0009;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700;max-width:65%}
+.ad-caption{position:absolute;left:15px;bottom:18px;z-index:10;color:#fff;background:#0009;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700;max-width:65%;pointer-events:none}
 .ad-visit{position:absolute;right:15px;bottom:18px;z-index:12;background:linear-gradient(110deg,var(--pink),var(--purple));color:#fff;text-decoration:none;border-radius:22px;padding:11px 15px;font-size:12px;font-weight:800}
 .ad-message{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-size:17px;font-weight:800;text-align:center;padding:25px}
 .player-action{border:0;border-radius:24px;background:linear-gradient(110deg,var(--pink),var(--purple));color:#fff;padding:13px 22px;font-weight:800}
@@ -262,14 +262,14 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
 </div>
 
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getDatabase,ref,set,get,push,update,remove}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-import{getStorage,ref as storageRef,uploadBytesResumable,getDownloadURL,deleteObject}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+import{initializeApp}from"https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import{getDatabase,ref,set,get,push,update,remove}from"https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
+import{getStorage,ref as storageRef,uploadBytesResumable,getDownloadURL,deleteObject}from"https://www.gstatic.com/firebasejs/13.5.0/firebase-storage.js";
 
-/* YOUR COPIED FIREBASE WEB APP CONFIGURATION */
+/* YOUR LATEST FIREBASE WEB APP CONFIGURATION */
 const firebaseConfig={
- apiKey:"AIzaSyCiwlxRvV89D7SCpatoSosHkO46VNHLHf8",
+ apiKey:"AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8",
  authDomain:"x-girl-4beab.firebaseapp.com",
  databaseURL:"https://x-girl-4beab-default-rtdb.firebaseio.com",
  projectId:"x-girl-4beab",
@@ -280,7 +280,11 @@ const firebaseConfig={
 };
 
 const ADMIN_UID="TWmkvIO5OXSAYizNmKoFo6kNUyF3";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),storage=getStorage(app);
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getDatabase(app);
+const storage=getStorage(app);
+
 let currentUser=null,allVideos=[],allAdvertisements=[],homePage=1,videoPage=1;
 let activePlayback=null,playbackSequence=0,adsLoaded=false;
 const PER_PAGE=6,$=id=>document.getElementById(id);
@@ -289,12 +293,29 @@ const date=value=>value?new Date(value).toLocaleDateString():"Recently";
 const money=(value,currency="UGX")=>new Intl.NumberFormat("en-UG",{style:"currency",currency,maximumFractionDigits:0}).format(Number(value||0));
 const say=(id,text,bad=false)=>{if($(id)){$(id).textContent=text;$(id).style.color=bad?"#c52e58":"#26966b";}};
 
+/* VIDEO URL RECOGNITION */
+function getVideoURL(v){
+ return String(
+  v?.videoURL||
+  v?.videoUrl||
+  v?.url||
+  v?.downloadURL||
+  v?.downloadUrl||
+  v?.fileURL||
+  v?.fileUrl||
+  v?.source||
+  ""
+ ).trim();
+}
 function isDirectVideo(url){
  try{
   const u=new URL(String(url||"").trim());
   if(u.protocol!=="https:")return false;
-  if(u.hostname==="firebasestorage.googleapis.com"&&/^\/v0\/b\/[^/]+\/o\/.+/i.test(u.pathname))return true;
-  return /\.(mp4|webm|ogg)$/i.test(u.pathname);
+  const host=u.hostname.toLowerCase();
+  if(host==="firebasestorage.googleapis.com"&&/^\/v0\/b\/[^/]+\/o\/.+/i.test(u.pathname))return true;
+  if(host==="storage.googleapis.com"&&u.pathname.length>1)return true;
+  if(/\.(mp4|webm|ogg)$/i.test(u.pathname))return true;
+  return false;
  }catch(e){return false;}
 }
 function isSupportedFile(file){
@@ -338,20 +359,21 @@ function filteredVideos(search,category){
  });
 }
 
-/*
-  AUTOMATIC VIDEO PREVIEW:
-  If the administrator supplied a thumbnail URL, use it.
-  Otherwise load the actual video muted and paused to show its first frame.
-  This preview does not play an advertisement or start the video for visitors.
-*/
+/* AUTOMATIC VIDEO IMAGE PREVIEW */
 function videoCard(v){
- const poster=v.thumbnail||"";
- const videoURL=v.videoURL||v.url||"";
- const preview=poster
-  ?`<img class="video-poster" src="${esc(poster)}" alt="${esc(v.title||"Video preview")}" loading="lazy">`
-  :`<video class="preview-video" muted playsinline preload="metadata" aria-label="${esc(v.title||"Video preview")}"></video>`;
+ const poster=String(v.thumbnail||"").trim();
+ const videoURL=getVideoURL(v);
+ const valid=isDirectVideo(videoURL);
+ let preview;
+ if(poster){
+  preview=`<img class="video-poster" src="${esc(poster)}" alt="${esc(v.title||"Video preview")}" loading="lazy">`;
+ }else if(valid){
+  preview=`<video class="preview-video" muted playsinline preload="metadata" data-preview-source="${esc(videoURL)}" aria-label="${esc(v.title||"Video preview")}"></video>`;
+ }else{
+  preview=`<div class="ad-message">Video preview unavailable</div>`;
+ }
  return `<article class="video-card" data-video-card="${esc(v.id)}">
-  <div class="media-wrap" data-preview-url="${poster?"":esc(videoURL)}">
+  <div class="media-wrap">
    ${preview}
    <button class="play-overlay" type="button" data-play="${esc(v.id)}" aria-label="Play video">▶</button>
   </div>
@@ -364,38 +386,48 @@ function videoCard(v){
   </div>
  </article>`;
 }
+
 function loadPreviewFrames(root){
  (root||document).querySelectorAll(".preview-video").forEach(video=>{
-  const media=video.closest(".media-wrap");
-  const url=media?.dataset.previewUrl;
+  if(video.dataset.loaded==="yes")return;
+  const url=video.dataset.previewSource;
   if(!url||!isDirectVideo(url))return;
+  video.dataset.loaded="yes";
   video.src=url;
   video.muted=true;
   video.playsInline=true;
   video.preload="metadata";
   video.addEventListener("loadedmetadata",()=>{
    try{
-    const target=Math.min(1,Math.max(0,(video.duration||1)*0.05));
-    video.currentTime=target;
+    if(Number.isFinite(video.duration)&&video.duration>0){
+     video.currentTime=Math.min(0.15,video.duration/2);
+    }
    }catch(e){}
   },{once:true});
-  video.addEventListener("seeked",()=>{
-   try{video.pause();}catch(e){}
+  video.addEventListener("loadeddata",()=>{
+   video.pause();
   },{once:true});
   video.addEventListener("error",()=>{
    video.style.display="none";
    const fallback=document.createElement("div");
    fallback.className="ad-message";
    fallback.textContent="Video preview unavailable";
-   media?.prepend(fallback);
+   video.closest(".media-wrap")?.prepend(fallback);
   },{once:true});
  });
 }
+
 function drawFeed(which){
- const isHome=which==="home",search=$(isHome?"homeSearch":"videoSearch").value,category=$(isHome?"homeCategory":"videoCategory").value;
- const page=isHome?homePage:videoPage,results=filteredVideos(search,category),total=Math.max(1,Math.ceil(results.length/PER_PAGE)),safePage=Math.min(page,total);
+ const isHome=which==="home";
+ const search=$(isHome?"homeSearch":"videoSearch").value;
+ const category=$(isHome?"homeCategory":"videoCategory").value;
+ const page=isHome?homePage:videoPage;
+ const results=filteredVideos(search,category);
+ const total=Math.max(1,Math.ceil(results.length/PER_PAGE));
+ const safePage=Math.min(page,total);
  if(isHome)homePage=safePage;else videoPage=safePage;
- const items=results.slice((safePage-1)*PER_PAGE,(safePage-1)*PER_PAGE+PER_PAGE),feed=$(isHome?"homeFeed":"videoFeed");
+ const items=results.slice((safePage-1)*PER_PAGE,(safePage-1)*PER_PAGE+PER_PAGE);
+ const feed=$(isHome?"homeFeed":"videoFeed");
  feed.innerHTML=items.length?items.map(videoCard).join(""):'<div class="feed-empty">No videos available yet.</div>';
  loadPreviewFrames(feed);
  const pager=$(isHome?"homePager":"videoPager");
@@ -409,12 +441,13 @@ function renderFeeds(){drawFeed("home");drawFeed("video");}
 
 async function loadVideos(){
  try{
-  const snap=await get(ref(db,"videos")),data=snap.val()||{};
+  const snap=await get(ref(db,"videos"));
+  const data=snap.val()||{};
   allVideos=Object.entries(data).map(([id,v])=>({...v,id})).filter(v=>v.status!=="deleted"&&v.status!=="hidden");
   allVideos.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
   renderFeeds();
  }catch(error){
-  console.error(error);
+  console.error("Video loading error:",error);
   $("homeFeed").innerHTML='<div class="feed-empty">Videos could not load. Check Firebase database read permissions.</div>';
   $("videoFeed").innerHTML='<div class="feed-empty">Videos could not load. Check Firebase database read permissions.</div>';
  }
@@ -423,8 +456,9 @@ async function loadVideos(){
 /* ADVERTISEMENTS */
 async function loadAdvertisements(){
  try{
-  const snap=await get(ref(db,"advertisements")),data=snap.val()||{};
-  allAdvertisements=Object.entries(data).map(([id,ad])=>({...ad,id})).filter(ad=>ad.active===true&&isDirectVideo(ad.videoURL));
+  const snap=await get(ref(db,"advertisements"));
+  const data=snap.val()||{};
+  allAdvertisements=Object.entries(data).map(([id,ad])=>({...ad,id})).filter(ad=>ad.active===true&&isDirectVideo(ad.videoURL||ad.videoUrl||ad.url));
   adsLoaded=true;
  }catch(error){
   console.error("Advertisement loading error:",error);
@@ -447,11 +481,18 @@ function stopActivePlayback(){
 }
 function showPlayerMessage(media,message,buttonText,action){
  media.innerHTML="";
- const box=document.createElement("div");box.className="ad-message";
- const text=document.createElement("div");text.textContent=message;box.appendChild(text);
+ const box=document.createElement("div");
+ box.className="ad-message";
+ const text=document.createElement("div");
+ text.textContent=message;
+ box.appendChild(text);
  if(buttonText){
-  const btn=document.createElement("button");btn.className="player-action";btn.type="button";btn.textContent=buttonText;
-  btn.addEventListener("click",action);box.appendChild(btn);
+  const btn=document.createElement("button");
+  btn.className="player-action";
+  btn.type="button";
+  btn.textContent=buttonText;
+  btn.addEventListener("click",action);
+  box.appendChild(btn);
  }
  media.appendChild(box);
 }
@@ -468,13 +509,14 @@ function addCenteredButton(media,label,action){
  btn.addEventListener("click",action);
  return btn;
 }
+
 function startContentVideo(card,item,token){
  const media=card?.querySelector(".media-wrap");
  if(!media||token!==playbackSequence)return;
- const url=String(item.videoURL||item.url||"").trim();
+ const url=getVideoURL(item);
  media.innerHTML="";
  if(!isDirectVideo(url)){
-  showPlayerMessage(media,"This video source is not supported. Please use a direct HTTPS MP4, WebM or OGG file.");
+  showPlayerMessage(media,"This video source is not supported. Please check the saved video URL.");
   activePlayback=null;
   return;
  }
@@ -498,7 +540,7 @@ function startContentVideo(card,item,token){
  video.addEventListener("error",()=>{
   if(token!==playbackSequence)return;
   activePlayback=null;
-  showPlayerMessage(media,"This video could not be loaded. Check the video URL or file permissions.","Try again",()=>{
+  showPlayerMessage(media,"This video could not be loaded. Check that the file is playable and its Firebase Storage permissions allow downloads.","Try again",()=>{
    playVideo(item,card);
   });
  });
@@ -519,7 +561,8 @@ function startContentVideo(card,item,token){
 function playAdvertisementThenVideo(card,item,advert,token){
  const media=card?.querySelector(".media-wrap");
  if(!media||token!==playbackSequence)return;
- if(!advert||!isDirectVideo(advert.videoURL)){
+ const advertURL=advert&&(advert.videoURL||advert.videoUrl||advert.url);
+ if(!advert||!isDirectVideo(advertURL)){
   startContentVideo(card,item,token);
   return;
  }
@@ -527,7 +570,7 @@ function playAdvertisementThenVideo(card,item,advert,token){
  const screen=document.createElement("div");
  screen.className="ad-screen";
  const adVideo=document.createElement("video");
- adVideo.src=advert.videoURL;
+ adVideo.src=advertURL;
  adVideo.playsInline=true;
  adVideo.preload="auto";
  adVideo.muted=true;
@@ -589,9 +632,9 @@ async function playVideo(item,card){
  const token=playbackSequence;
  const media=card.querySelector(".media-wrap");
  if(!media)return;
- const url=String(item.videoURL||item.url||"").trim();
+ const url=getVideoURL(item);
  if(!isDirectVideo(url)){
-  showPlayerMessage(media,"This video source is not supported. Please replace it with a direct HTTPS MP4, WebM or OGG video file.");
+  showPlayerMessage(media,"This video source is not supported. Please check the video URL saved by the administrator.");
   return;
  }
  showPlayerMessage(media,"Preparing video…");
@@ -615,13 +658,18 @@ document.addEventListener("click",event=>{
 /* REGISTRATION AND REFERRALS */
 $("registerForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const name=$("registerName").value.trim(),email=$("registerEmail").value.trim(),password=$("registerPassword").value,code=$("referralCode").value.trim().toUpperCase();
+ const name=$("registerName").value.trim();
+ const email=$("registerEmail").value.trim();
+ const password=$("registerPassword").value;
+ const code=$("referralCode").value.trim().toUpperCase();
  try{
   say("accountMessage","Creating account…");
-  const result=await createUserWithEmailAndPassword(auth,email,password),uid=result.user.uid,ownCode=makeCode(name);
+  const result=await createUserWithEmailAndPassword(auth,email,password);
+  const uid=result.user.uid,ownCode=makeCode(name);
   await set(ref(db,"partners/"+uid),{name,email,referralCode:ownCode,referredBy:"",status:"pending",commission:0,createdAt:Date.now()});
   if(code){
-   const snap=await get(ref(db,"partners")),partners=snap.val()||{};
+   const snap=await get(ref(db,"partners"));
+   const partners=snap.val()||{};
    const found=Object.entries(partners).find(([id,p])=>id!==uid&&String(p.referralCode||"").toUpperCase()===code&&p.status==="approved");
    if(found){
     await update(ref(db,"partners/"+uid),{referredBy:found[0]});
@@ -630,7 +678,10 @@ $("registerForm").addEventListener("submit",async e=>{
   }
   $("registerForm").reset();
   say("accountMessage","Account created. Your partner application is awaiting approval.");
- }catch(error){console.error(error);say("accountMessage",error.message,true);}
+ }catch(error){
+  console.error(error);
+  say("accountMessage","Firebase: "+error.message,true);
+ }
 });
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -638,7 +689,10 @@ $("loginForm").addEventListener("submit",async e=>{
   await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);
   $("loginForm").reset();
   say("accountMessage","Signed in successfully.");
- }catch(error){say("accountMessage",error.message,true);}
+ }catch(error){
+  console.error(error);
+  say("accountMessage","Firebase: "+error.message,true);
+ }
 });
 $("logoutBtn").addEventListener("click",async()=>{
  try{await signOut(auth);say("accountMessage","Signed out.");}
@@ -652,14 +706,16 @@ $("copyReferralLink").addEventListener("click",async()=>{
 async function loadPartnerDashboard(){
  if(!currentUser)return;
  try{
-  const snap=await get(ref(db,"partners/"+currentUser.uid)),p=snap.val();
+  const snap=await get(ref(db,"partners/"+currentUser.uid));
+  const p=snap.val();
   if(!p){$("partnerDashboard").classList.add("hidden");return;}
   $("partnerDashboard").classList.remove("hidden");
   $("partnerStatus").textContent=p.status||"pending";
   $("partnerCode").textContent=p.referralCode||"";
   $("partnerCommission").textContent=money(p.commission||0);
   $("partnerDetails").textContent=(p.name||"")+" · "+(p.email||"");
-  const rs=await get(ref(db,"referrals/"+currentUser.uid)),referrals=rs.val()||{},entries=Object.entries(referrals);
+  const rs=await get(ref(db,"referrals/"+currentUser.uid));
+  const referrals=rs.val()||{},entries=Object.entries(referrals);
   $("partnerReferrals").textContent=entries.length;
   $("partnerReferralLink").value=location.origin+location.pathname+"?ref="+encodeURIComponent(p.referralCode||"");
   $("myReferrals").innerHTML=entries.length?entries.map(([id,x])=>`<p>${esc(x.name||"Member")} · ${date(x.joinedAt)}</p>`).join(""):"No referrals yet.";
@@ -714,9 +770,12 @@ async function refreshAdminStats(){
 $("publishVideoForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!isAdmin()){say("publishMessage","Administrator access required.",true);return;}
- const title=$("videoTitle").value.trim(),description=$("videoDescription").value.trim(),category=$("videoCategoryInput").value;
+ const title=$("videoTitle").value.trim();
+ const description=$("videoDescription").value.trim();
+ const category=$("videoCategoryInput").value;
  let videoURL=$("videoURL").value.trim(),storagePath="";
- const thumbnail=$("videoThumbnail").value.trim(),file=$("videoFile").files[0];
+ const thumbnail=$("videoThumbnail").value.trim();
+ const file=$("videoFile").files[0];
  if(!title||!category||(!videoURL&&!file)){say("publishMessage","Enter title, category and a video URL or file.",true);return;}
  if(videoURL&&!isDirectVideo(videoURL)){say("publishMessage","Use a direct HTTPS MP4, WebM or OGG URL, or upload a video file.",true);return;}
  if(file&&!isSupportedFile(file)){say("publishMessage","Only MP4, WebM and OGG video files are supported.",true);return;}
@@ -739,7 +798,9 @@ $("publishVideoForm").addEventListener("submit",async e=>{
 async function renderAdminVideos(){
  if(!isAdmin())return;
  try{
-  const snap=await get(ref(db,"videos")),data=snap.val()||{},rows=Object.entries(data);
+  const snap=await get(ref(db,"videos"));
+  const data=snap.val()||{};
+  const rows=Object.entries(data);
   $("adminVideoList").innerHTML=rows.length?rows.map(([id,v])=>`<tr><td>${esc(v.title||"Untitled")}</td><td>${esc(v.category||"")}</td><td>${date(v.createdAt)}</td><td><button class="btn danger" data-delete-video="${esc(id)}">Delete</button></td></tr>`).join(""):'<tr><td colspan="4">No videos.</td></tr>';
  }catch(e){console.error(e);}
 }
@@ -748,7 +809,8 @@ $("adminVideoList").addEventListener("click",async e=>{
  if(!b||!isAdmin())return;
  if(!confirm("Delete this video?"))return;
  try{
-  const id=b.dataset.deleteVideo,s=await get(ref(db,"videos/"+id)),v=s.val();
+  const id=b.dataset.deleteVideo;
+  const s=await get(ref(db,"videos/"+id)),v=s.val();
   if(v?.storagePath){try{await deleteObject(storageRef(storage,v.storagePath));}catch(err){console.warn(err);}}
   await remove(ref(db,"videos/"+id));
   await loadVideos();await renderAdminVideos();await refreshAdminStats();
@@ -759,7 +821,9 @@ $("adminVideoList").addEventListener("click",async e=>{
 $("advertForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!isAdmin()){say("advertMessage","Administrator access required.",true);return;}
- const name=$("advertName").value.trim(),advertiser=$("advertiserName").value.trim(),clickURL=$("advertClickURL").value.trim();
+ const name=$("advertName").value.trim();
+ const advertiser=$("advertiserName").value.trim();
+ const clickURL=$("advertClickURL").value.trim();
  let videoURL=$("advertURL").value.trim(),storagePath="";
  const file=$("advertFile").files[0];
  if(!name||!advertiser||(!videoURL&&!file)){say("advertMessage","Enter the advert name, advertiser and a video URL or file.",true);return;}
@@ -786,13 +850,15 @@ $("advertForm").addEventListener("submit",async e=>{
 async function loadAdminAdvertisements(){
  if(!isAdmin())return;
  try{
-  const snap=await get(ref(db,"advertisements")),data=snap.val()||{},entries=Object.entries(data);
+  const snap=await get(ref(db,"advertisements"));
+  const data=snap.val()||{},entries=Object.entries(data);
   $("adminAdvertList").innerHTML=entries.length?entries.map(([id,ad])=>`<tr><td>${esc(ad.name||"Advert")}</td><td>${esc(ad.advertiser||"")}</td><td>${ad.active===true?"Active":"Inactive"}</td><td><button class="btn secondary" data-toggle-ad="${esc(id)}" data-active="${ad.active===true?"true":"false"}">${ad.active===true?"Deactivate":"Activate"}</button> <button class="btn danger" data-delete-ad="${esc(id)}">Delete</button></td></tr>`).join(""):'<tr><td colspan="4">No advertisements yet.</td></tr>';
  }catch(error){console.error(error);$("adminAdvertList").innerHTML='<tr><td colspan="4">Could not load advertisements.</td></tr>';}
 }
 $("adminAdvertList").addEventListener("click",async e=>{
  if(!isAdmin())return;
- const toggle=e.target.closest("[data-toggle-ad]"),del=e.target.closest("[data-delete-ad]");
+ const toggle=e.target.closest("[data-toggle-ad]");
+ const del=e.target.closest("[data-delete-ad]");
  try{
   if(toggle){
    const id=toggle.dataset.toggleAd,currentlyActive=toggle.dataset.active==="true";
@@ -814,7 +880,8 @@ $("adminAdvertList").addEventListener("click",async e=>{
 async function loadAdminPartners(){
  if(!isAdmin())return;
  try{
-  const snap=await get(ref(db,"partners")),data=snap.val()||{},entries=Object.entries(data);
+  const snap=await get(ref(db,"partners"));
+  const data=snap.val()||{},entries=Object.entries(data);
   $("adminPartnerList").innerHTML=entries.length?entries.map(([uid,p])=>`<tr><td>${esc(p.name||"")}</td><td>${esc(p.email||"")}</td><td>${esc(p.status||"pending")}</td><td><button class="btn" data-partner-status="approved" data-uid="${esc(uid)}">Approve</button> <button class="btn danger" data-partner-status="rejected" data-uid="${esc(uid)}">Reject</button></td></tr>`).join(""):'<tr><td colspan="4">No applications.</td></tr>';
  }catch(e){console.error(e);}
 }
@@ -833,7 +900,11 @@ $("adminPartnerList").addEventListener("click",async e=>{
 $("financeRecordForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!isAdmin())return;
- const type=$("financeType").value,amount=Number($("financeAmount").value),currency=$("financeCurrency").value,status=$("financeStatus").value,description=$("financeDescription").value.trim();
+ const type=$("financeType").value;
+ const amount=Number($("financeAmount").value);
+ const currency=$("financeCurrency").value;
+ const status=$("financeStatus").value;
+ const description=$("financeDescription").value.trim();
  if(!Number.isFinite(amount)||amount<=0||!description){alert("Enter a valid amount and description.");return;}
  try{
   await set(push(ref(db,"finance/records")),{type,amount,currency,status,description,createdAt:Date.now(),createdBy:currentUser.uid});
