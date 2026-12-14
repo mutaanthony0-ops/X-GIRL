@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +33,8 @@ main{min-height:70vh}
 .feed{width:100%;max-width:760px;margin:0 auto;padding:0 12px 24px}
 .video-card{position:relative;width:100%;height:min(82svh,850px);min-height:520px;margin:0 auto 18px;border-radius:24px;overflow:hidden;background:#17131a;box-shadow:var(--shadow);scroll-snap-align:start;isolation:isolate}
 .media-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#17131a}
-.media-wrap video{width:100%;height:100%;border:0;object-fit:contain;background:#17131a}
+.media-wrap video,.media-wrap iframe{width:100%;height:100%;border:0;object-fit:contain;background:#17131a}
+.media-wrap iframe{position:absolute;inset:0}
 .video-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#17131a}
 .preview-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover!important;background:#17131a}
 .play-overlay{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;border:1px solid #ffffff99;background:#ffffffdf;color:var(--pink);font-size:27px}
@@ -194,31 +194,29 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
    <input id="videoTitle" placeholder="Video title" required>
    <textarea id="videoDescription" placeholder="Video description"></textarea>
    <select id="videoCategoryInput" required><option value="">Choose category</option><option>Featured</option><option>Entertainment</option><option>Other</option></select>
-   <input id="videoURL" type="url" placeholder="Direct MP4, WebM or OGG video URL">
+   <input id="videoURL" type="url" placeholder="Paste Doodstream embed link or direct video URL" required>
    <input id="videoThumbnail" type="url" placeholder="Thumbnail image URL (optional)">
-   <label>Or upload a video file</label>
-   <input id="videoFile" type="file" accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg">
-   <p class="notice">The video preview is taken from the video itself when a thumbnail image is not supplied. External embed links are not supported.</p>
+   <p class="notice">For Doodstream, paste its embed link (usually a link containing /e/). Direct HTTPS MP4, WebM and OGG links are also supported.</p>
    <button class="btn" type="submit">Publish video</button>
    <div id="publishMessage" class="notice"></div>
   </form>
   <h3 style="margin-top:26px">Manage videos</h3>
   <div class="table-wrap"><table><thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Action</th></tr></thead><tbody id="adminVideoList"><tr><td colspan="4">No videos loaded.</td></tr></tbody></table></div>
+
   <h3 style="margin-top:30px">Advertisements</h3>
-  <p class="notice">Only advertisements added and activated by you can play. One approved advert plays inside the player before each selected video. It plays until it ends. Visitors stay on X GIRL unless they deliberately tap the advertiser link.</p>
+  <p class="notice">Only advertisements that you add and explicitly activate can play. Newly saved advertisements are inactive until you activate them. One active advert is selected for each video play. Advertisements play inside the X GIRL player. Visitors leave X GIRL only if they deliberately tap Visit advertiser.</p>
   <form id="advertForm" class="form-grid" style="margin-top:16px">
    <input id="advertName" placeholder="Advert name" required>
    <input id="advertiserName" placeholder="Advertiser / company name" required>
-   <input id="advertURL" type="url" placeholder="Advert video URL (direct MP4/WebM/OGG)">
-   <label>Or upload advert video file</label>
-   <input id="advertFile" type="file" accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg">
+   <input id="advertURL" type="url" placeholder="Direct HTTPS MP4, WebM or OGG advert link" required>
    <input id="advertClickURL" type="url" placeholder="Optional advertiser website link">
-   <p class="notice">The advertiser link is optional. Visitors leave X GIRL only if they deliberately tap Visit advertiser.</p>
-   <button class="btn" type="submit">Save advertisement</button>
+   <p class="notice">Use a direct video file link for adverts. Saving an advert will leave it INACTIVE. You must activate it yourself before it can play.</p>
+   <button class="btn" type="submit">Save advertisement as inactive</button>
    <div id="advertMessage" class="notice"></div>
   </form>
   <h3 style="margin-top:22px">Your advertisements</h3>
   <div class="table-wrap"><table><thead><tr><th>Advert</th><th>Advertiser</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminAdvertList"><tr><td colspan="4">No advertisements yet.</td></tr></tbody></table></div>
+
   <h3 style="margin-top:26px">Partner applications</h3>
   <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminPartnerList"><tr><td colspan="4">No applications loaded.</td></tr></tbody></table></div>
   <h3 style="margin-top:26px">Finance centre</h3>
@@ -265,9 +263,9 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
 import{initializeApp}from"https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 import{getDatabase,ref,set,get,push,update,remove}from"https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
-import{getStorage,ref as storageRef,uploadBytesResumable,getDownloadURL,deleteObject}from"https://www.gstatic.com/firebasejs/13.5.0/firebase-storage.js";
+import{getStorage,ref as storageRef,deleteObject}from"https://www.gstatic.com/firebasejs/13.5.0/firebase-storage.js";
 
-/* YOUR LATEST FIREBASE WEB APP CONFIGURATION */
+/* FIREBASE CONFIGURATION */
 const firebaseConfig={
  apiKey:"AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8",
  authDomain:"x-girl-4beab.firebaseapp.com",
@@ -286,7 +284,7 @@ const db=getDatabase(app);
 const storage=getStorage(app);
 
 let currentUser=null,allVideos=[],allAdvertisements=[],homePage=1,videoPage=1;
-let activePlayback=null,playbackSequence=0,adsLoaded=false;
+let activePlayback=null,activeIframe=null,playbackSequence=0,adsLoaded=false;
 const PER_PAGE=6,$=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=value=>value?new Date(value).toLocaleDateString():"Recently";
@@ -295,17 +293,7 @@ const say=(id,text,bad=false)=>{if($(id)){$(id).textContent=text;$(id).style.col
 
 /* VIDEO URL RECOGNITION */
 function getVideoURL(v){
- return String(
-  v?.videoURL||
-  v?.videoUrl||
-  v?.url||
-  v?.downloadURL||
-  v?.downloadUrl||
-  v?.fileURL||
-  v?.fileUrl||
-  v?.source||
-  ""
- ).trim();
+ return String(v?.videoURL||v?.videoUrl||v?.url||v?.downloadURL||v?.downloadUrl||v?.fileURL||v?.fileUrl||v?.source||"").trim();
 }
 function isDirectVideo(url){
  try{
@@ -314,17 +302,21 @@ function isDirectVideo(url){
   const host=u.hostname.toLowerCase();
   if(host==="firebasestorage.googleapis.com"&&/^\/v0\/b\/[^/]+\/o\/.+/i.test(u.pathname))return true;
   if(host==="storage.googleapis.com"&&u.pathname.length>1)return true;
-  if(/\.(mp4|webm|ogg)$/i.test(u.pathname))return true;
-  return false;
+  return /\.(mp4|webm|ogg)$/i.test(u.pathname);
  }catch(e){return false;}
 }
-function isSupportedFile(file){
- if(!file)return false;
- const ext=(file.name.split(".").pop()||"").toLowerCase();
- const validExt=["mp4","webm","ogg"].includes(ext);
- const validMime=["video/mp4","video/webm","video/ogg","application/ogg"].includes((file.type||"").toLowerCase());
- return validExt&&(validMime||!file.type);
+function getDoodEmbedURL(value){
+ try{
+  const u=new URL(String(value||"").trim());
+  if(u.protocol!=="https:")return"";
+  const host=u.hostname.toLowerCase().replace(/^www\./,"");
+  const allowed=["doodstream.com","dood.to","dood.watch","dood.re","dood.pm","dood.la","dood.ws","dood.yt","dood.so","dood.cx","dood.sh","doodstream.co","dood.li","dood.wf"];
+  if(!allowed.includes(host))return"";
+  if(!/^\/e\/[A-Za-z0-9_-]+\/?$/i.test(u.pathname))return"";
+  return u.href;
+ }catch(e){return"";}
 }
+function isVideoSource(url){return isDirectVideo(url)||!!getDoodEmbedURL(url);}
 function safeWebLink(value){
  try{const u=new URL(value);return["http:","https:"].includes(u.protocol)?u.href:"";}catch(e){return"";}
 }
@@ -358,8 +350,6 @@ function filteredVideos(search,category){
   return(!q||text.includes(q))&&(category==="all"||String(v.category||"").toLowerCase()===category.toLowerCase());
  });
 }
-
-/* AUTOMATIC VIDEO IMAGE PREVIEW */
 function videoCard(v){
  const poster=String(v.thumbnail||"").trim();
  const videoURL=getVideoURL(v);
@@ -370,7 +360,7 @@ function videoCard(v){
  }else if(valid){
   preview=`<video class="preview-video" muted playsinline preload="metadata" data-preview-source="${esc(videoURL)}" aria-label="${esc(v.title||"Video preview")}"></video>`;
  }else{
-  preview=`<div class="ad-message">Video preview unavailable</div>`;
+  preview=`<div class="ad-message">Video preview available when played</div>`;
  }
  return `<article class="video-card" data-video-card="${esc(v.id)}">
   <div class="media-wrap">
@@ -386,7 +376,6 @@ function videoCard(v){
   </div>
  </article>`;
 }
-
 function loadPreviewFrames(root){
  (root||document).querySelectorAll(".preview-video").forEach(video=>{
   if(video.dataset.loaded==="yes")return;
@@ -398,15 +387,9 @@ function loadPreviewFrames(root){
   video.playsInline=true;
   video.preload="metadata";
   video.addEventListener("loadedmetadata",()=>{
-   try{
-    if(Number.isFinite(video.duration)&&video.duration>0){
-     video.currentTime=Math.min(0.15,video.duration/2);
-    }
-   }catch(e){}
+   try{if(Number.isFinite(video.duration)&&video.duration>0)video.currentTime=Math.min(0.15,video.duration/2);}catch(e){}
   },{once:true});
-  video.addEventListener("loadeddata",()=>{
-   video.pause();
-  },{once:true});
+  video.addEventListener("loadeddata",()=>video.pause(),{once:true});
   video.addEventListener("error",()=>{
    video.style.display="none";
    const fallback=document.createElement("div");
@@ -416,7 +399,6 @@ function loadPreviewFrames(root){
   },{once:true});
  });
 }
-
 function drawFeed(which){
  const isHome=which==="home";
  const search=$(isHome?"homeSearch":"videoSearch").value;
@@ -438,7 +420,6 @@ function drawFeed(which){
 function renderFeeds(){drawFeed("home");drawFeed("video");}
 ["homeSearch","homeCategory"].forEach(id=>$(id).addEventListener(id.endsWith("Search")?"input":"change",()=>{homePage=1;drawFeed("home");}));
 ["videoSearch","videoCategory"].forEach(id=>$(id).addEventListener(id.endsWith("Search")?"input":"change",()=>{videoPage=1;drawFeed("video");}));
-
 async function loadVideos(){
  try{
   const snap=await get(ref(db,"videos"));
@@ -453,12 +434,14 @@ async function loadVideos(){
  }
 }
 
-/* ADVERTISEMENTS */
+/* ONLY ADMIN-ACTIVATED ADVERTISEMENTS ARE LOADED */
 async function loadAdvertisements(){
  try{
   const snap=await get(ref(db,"advertisements"));
   const data=snap.val()||{};
-  allAdvertisements=Object.entries(data).map(([id,ad])=>({...ad,id})).filter(ad=>ad.active===true&&isDirectVideo(ad.videoURL||ad.videoUrl||ad.url));
+  allAdvertisements=Object.entries(data)
+   .map(([id,ad])=>({...ad,id}))
+   .filter(ad=>ad.active===true&&isDirectVideo(ad.videoURL||ad.videoUrl||ad.url));
   adsLoaded=true;
  }catch(error){
   console.error("Advertisement loading error:",error);
@@ -478,6 +461,10 @@ function stopActivePlayback(){
   try{activePlayback.pause();activePlayback.removeAttribute("src");activePlayback.load();}catch(e){}
  }
  activePlayback=null;
+ if(activeIframe){
+  try{activeIframe.src="about:blank";activeIframe.remove();}catch(e){}
+ }
+ activeIframe=null;
 }
 function showPlayerMessage(media,message,buttonText,action){
  media.innerHTML="";
@@ -509,55 +496,62 @@ function addCenteredButton(media,label,action){
  btn.addEventListener("click",action);
  return btn;
 }
-
 function startContentVideo(card,item,token){
  const media=card?.querySelector(".media-wrap");
  if(!media||token!==playbackSequence)return;
  const url=getVideoURL(item);
  media.innerHTML="";
- if(!isDirectVideo(url)){
-  showPlayerMessage(media,"This video source is not supported. Please check the saved video URL.");
+ if(isDirectVideo(url)){
+  const video=document.createElement("video");
+  video.controls=true;
+  video.playsInline=true;
+  video.preload="metadata";
+  video.poster=item.thumbnail||"";
+  video.src=url;
+  media.appendChild(video);
+  activePlayback=video;
+  video.addEventListener("ended",()=>{
+   if(token!==playbackSequence)return;
+   activePlayback=null;
+   addCenteredButton(media,"↻ Replay",()=>{if(token===playbackSequence)playVideo(item,card);});
+  });
+  video.addEventListener("error",()=>{
+   if(token!==playbackSequence)return;
+   activePlayback=null;
+   showPlayerMessage(media,"This video could not be loaded. Check the video link and hosting permissions.","Try again",()=>playVideo(item,card));
+  });
+  video.play().catch(()=>{
+   if(token!==playbackSequence)return;
+   addCenteredButton(media,"Tap to play video",()=>{
+    if(token!==playbackSequence)return;
+    media.querySelector(".player-action")?.remove();
+    video.play().catch(()=>{if(token===playbackSequence)addCenteredButton(media,"Tap to play video",()=>video.play().catch(()=>{}));});
+   });
+  });
+  return;
+ }
+ const embedURL=getDoodEmbedURL(url);
+ if(embedURL){
+  const frame=document.createElement("iframe");
+  frame.src=embedURL;
+  frame.title=item.title||"X GIRL video";
+  frame.allow="autoplay; fullscreen; picture-in-picture; encrypted-media";
+  frame.allowFullscreen=true;
+  frame.referrerPolicy="strict-origin-when-cross-origin";
+  frame.loading="eager";
+  frame.style.width="100%";
+  frame.style.height="100%";
+  frame.style.border="0";
+  media.appendChild(frame);
+  activeIframe=frame;
   activePlayback=null;
   return;
  }
- const video=document.createElement("video");
- video.controls=true;
- video.playsInline=true;
- video.preload="metadata";
- video.poster=item.thumbnail||"";
- video.src=url;
- media.appendChild(video);
- activePlayback=video;
-
- video.addEventListener("ended",()=>{
-  if(token!==playbackSequence)return;
-  activePlayback=null;
-  addCenteredButton(media,"↻ Replay",()=>{
-   if(token!==playbackSequence)return;
-   playVideo(item,card);
-  });
- });
- video.addEventListener("error",()=>{
-  if(token!==playbackSequence)return;
-  activePlayback=null;
-  showPlayerMessage(media,"This video could not be loaded. Check that the file is playable and its Firebase Storage permissions allow downloads.","Try again",()=>{
-   playVideo(item,card);
-  });
- });
- video.play().catch(()=>{
-  if(token!==playbackSequence)return;
-  addCenteredButton(media,"Tap to play video",()=>{
-   if(token!==playbackSequence)return;
-   const button=media.querySelector(".player-action");
-   button?.remove();
-   video.play().catch(()=>{
-    if(token===playbackSequence)addCenteredButton(media,"Tap to play video",()=>video.play().catch(()=>{}));
-   });
-  });
- });
+ showPlayerMessage(media,"This video source is not supported. Please check the saved video URL.");
+ activePlayback=null;
 }
 
-/* PLAY AD THEN CONTENT VIDEO */
+/* PLAY APPROVED AD THEN CONTENT VIDEO */
 function playAdvertisementThenVideo(card,item,advert,token){
  const media=card?.querySelector(".media-wrap");
  if(!media||token!==playbackSequence)return;
@@ -605,27 +599,22 @@ function playAdvertisementThenVideo(card,item,advert,token){
   if(finished||token!==playbackSequence)return;
   finished=true;
   activePlayback=null;
-  showPlayerMessage(media,"Advert unavailable. You can continue watching the video.","Continue to video",()=>{
-   startContentVideo(card,item,token);
-  });
+  showPlayerMessage(media,"The approved advert could not be loaded. You can continue watching the video.","Continue to video",()=>startContentVideo(card,item,token));
  },{once:true});
  adVideo.play().catch(()=>{
   if(finished||token!==playbackSequence)return;
   addCenteredButton(media,"Tap to play advert",()=>{
    if(token!==playbackSequence)return;
-   const button=media.querySelector(".player-action");
-   button?.remove();
+   media.querySelector(".player-action")?.remove();
    adVideo.play().catch(()=>{
     if(token!==playbackSequence)return;
-    showPlayerMessage(media,"The advert could not start.","Continue to video",()=>{
-     if(token===playbackSequence)startContentVideo(card,item,token);
-    });
+    showPlayerMessage(media,"The advert could not start.","Continue to video",()=>{if(token===playbackSequence)startContentVideo(card,item,token);});
    });
   });
  });
 }
 
-/* ONE AD PER PLAY. A REPLAY IS A NEW PLAY. */
+/* ONE APPROVED AD PER PLAY. A REPLAY IS A NEW PLAY. */
 async function playVideo(item,card){
  if(!card)return;
  stopActivePlayback();
@@ -633,7 +622,7 @@ async function playVideo(item,card){
  const media=card.querySelector(".media-wrap");
  if(!media)return;
  const url=getVideoURL(item);
- if(!isDirectVideo(url)){
+ if(!isVideoSource(url)){
   showPlayerMessage(media,"This video source is not supported. Please check the video URL saved by the administrator.");
   return;
  }
@@ -766,28 +755,22 @@ async function refreshAdminStats(){
  }catch(e){console.error(e);}
 }
 
-/* VIDEO UPLOAD */
+/* PUBLISH VIDEO USING A LINK — NO VIDEO FILE UPLOAD */
 $("publishVideoForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!isAdmin()){say("publishMessage","Administrator access required.",true);return;}
  const title=$("videoTitle").value.trim();
  const description=$("videoDescription").value.trim();
  const category=$("videoCategoryInput").value;
- let videoURL=$("videoURL").value.trim(),storagePath="";
+ const videoURL=$("videoURL").value.trim();
  const thumbnail=$("videoThumbnail").value.trim();
- const file=$("videoFile").files[0];
- if(!title||!category||(!videoURL&&!file)){say("publishMessage","Enter title, category and a video URL or file.",true);return;}
- if(videoURL&&!isDirectVideo(videoURL)){say("publishMessage","Use a direct HTTPS MP4, WebM or OGG URL, or upload a video file.",true);return;}
- if(file&&!isSupportedFile(file)){say("publishMessage","Only MP4, WebM and OGG video files are supported.",true);return;}
+ if(!title||!category||!videoURL){say("publishMessage","Enter the title, category and video link.",true);return;}
+ if(!isVideoSource(videoURL)){say("publishMessage","Use a valid HTTPS Doodstream embed link or direct MP4, WebM or OGG video link.",true);return;}
+ if(thumbnail&&!safeWebLink(thumbnail)){say("publishMessage","Enter a valid HTTPS thumbnail link.",true);return;}
  try{
-  const videoRef=push(ref(db,"videos")),id=videoRef.key;
-  if(file){
-   storagePath="videos/"+id+"/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-   const task=uploadBytesResumable(storageRef(storage,storagePath),file,{contentType:file.type||"video/"+file.name.split(".").pop().toLowerCase()});
-   await new Promise((resolve,reject)=>task.on("state_changed",s=>say("publishMessage","Uploading "+Math.round(s.bytesTransferred/s.totalBytes*100)+"%"),reject,resolve));
-   videoURL=await getDownloadURL(storageRef(storage,storagePath));
-  }
-  await set(videoRef,{title,description,category,videoURL,thumbnail,storagePath,status:"published",createdAt:Date.now(),createdBy:currentUser.uid});
+  say("publishMessage","Publishing video…");
+  const videoRef=push(ref(db,"videos"));
+  await set(videoRef,{title,description,category,videoURL,thumbnail,status:"published",createdAt:Date.now(),createdBy:currentUser.uid});
   $("publishVideoForm").reset();
   say("publishMessage","Video published successfully.");
   await loadVideos();await renderAdminVideos();await refreshAdminStats();
@@ -817,36 +800,32 @@ $("adminVideoList").addEventListener("click",async e=>{
  }catch(err){alert(err.message);}
 });
 
-/* ADD ADVERTISEMENT */
+/* SAVE ADVERTISEMENT AS INACTIVE — ADMIN MUST ACTIVATE IT */
 $("advertForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!isAdmin()){say("advertMessage","Administrator access required.",true);return;}
  const name=$("advertName").value.trim();
  const advertiser=$("advertiserName").value.trim();
+ const videoURL=$("advertURL").value.trim();
  const clickURL=$("advertClickURL").value.trim();
- let videoURL=$("advertURL").value.trim(),storagePath="";
- const file=$("advertFile").files[0];
- if(!name||!advertiser||(!videoURL&&!file)){say("advertMessage","Enter the advert name, advertiser and a video URL or file.",true);return;}
- if(videoURL&&!isDirectVideo(videoURL)){say("advertMessage","Use a direct HTTPS MP4, WebM or OGG advert video URL.",true);return;}
+ if(!name||!advertiser||!videoURL){say("advertMessage","Enter the advert name, advertiser and video link.",true);return;}
+ if(!isDirectVideo(videoURL)){
+  say("advertMessage","For controlled adverts, use a direct HTTPS MP4, WebM or OGG video link. Doodstream embeds may contain adverts from Doodstream itself.",true);
+  return;
+ }
  if(clickURL&&!safeWebLink(clickURL)){say("advertMessage","Enter a valid HTTP or HTTPS advertiser website link.",true);return;}
- if(file&&!isSupportedFile(file)){say("advertMessage","Only MP4, WebM and OGG advert files are supported.",true);return;}
  try{
-  say("advertMessage","Saving advertisement…");
-  const advertRef=push(ref(db,"advertisements")),id=advertRef.key;
-  if(file){
-   storagePath="advertisements/"+id+"/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-   const task=uploadBytesResumable(storageRef(storage,storagePath),file,{contentType:file.type||"video/"+file.name.split(".").pop().toLowerCase()});
-   await new Promise((resolve,reject)=>task.on("state_changed",s=>say("advertMessage","Uploading advert "+Math.round(s.bytesTransferred/s.totalBytes*100)+"%"),reject,resolve));
-   videoURL=await getDownloadURL(storageRef(storage,storagePath));
-  }
-  await set(advertRef,{name,advertiser,videoURL,clickURL,storagePath,active:true,createdAt:Date.now(),createdBy:currentUser.uid});
+  say("advertMessage","Saving advertisement as inactive…");
+  const advertRef=push(ref(db,"advertisements"));
+  await set(advertRef,{name,advertiser,videoURL,clickURL,active:false,createdAt:Date.now(),createdBy:currentUser.uid});
   $("advertForm").reset();
-  say("advertMessage","Advertisement saved and activated successfully.");
-  await loadAdvertisements();await loadAdminAdvertisements();
+  say("advertMessage","Advertisement saved as INACTIVE. It cannot play until you activate it.");
+  await loadAdvertisements();
+  await loadAdminAdvertisements();
  }catch(error){console.error(error);say("advertMessage",error.message,true);}
 });
 
-/* MANAGE ADVERTISEMENTS */
+/* ADMIN CONTROLS AD ACTIVATION */
 async function loadAdminAdvertisements(){
  if(!isAdmin())return;
  try{
@@ -862,7 +841,9 @@ $("adminAdvertList").addEventListener("click",async e=>{
  try{
   if(toggle){
    const id=toggle.dataset.toggleAd,currentlyActive=toggle.dataset.active==="true";
-   await update(ref(db,"advertisements/"+id),{active:!currentlyActive,updatedAt:Date.now()});
+   if(!currentlyActive&&!confirm("Activate this advertisement? It will be eligible to play before videos."))return;
+   if(currentlyActive&&!confirm("Deactivate this advertisement? It will stop being selected for new video plays."))return;
+   await update(ref(db,"advertisements/"+id),{active:!currentlyActive,updatedAt:Date.now(),updatedBy:currentUser.uid});
    await loadAdvertisements();await loadAdminAdvertisements();return;
   }
   if(del){
