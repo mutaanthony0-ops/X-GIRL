@@ -611,41 +611,121 @@ onAuthStateChanged(auth,async user=>{
  window.updateAdminVisibility?.();
  if(user)await loadPartnerDashboard();
 });
+. 
 
 /* ADMINISTRATOR */
-function isAdmin(){return !!currentUser&&currentUser.uid===ADMIN_UID;}
+function isAdmin(){
+ return !!currentUser && currentUser.uid === ADMIN_UID;
+}
 
-window.updateAdminVisibility=()=>{
- const allowed=isAdmin();
- $("adminLoginBox").classList.toggle("hidden",allowed);
- $("adminDashboard").classList.toggle("hidden",!allowed);
- if(allowed){refreshAdminStats();renderAdminVideos();loadAdminPartners();loadFinance();}
+window.updateAdminVisibility = () => {
+ const allowed = isAdmin();
+
+ $("adminLoginBox").classList.toggle("hidden", allowed);
+ $("adminDashboard").classList.toggle("hidden", !allowed);
+
+ if(allowed){
+  refreshAdminStats();
+  renderAdminVideos();
+
+  if(typeof loadAdminPartners === "function"){
+   loadAdminPartners();
+  }
+
+  if(typeof loadFinance === "function"){
+   loadFinance();
+  }
+
+  if(typeof loadAdminAds === "function"){
+   loadAdminAds();
+  }
+ };
+
 };
 
-$("adminLoginBtn").addEventListener("click",()=>{
+$("adminLoginBtn").addEventListener("click", () => {
  if(!currentUser){
-  say("adminLoginMessage","Sign in with your administrator account under My Account first.",true);
+  say(
+   "adminLoginMessage",
+   "Sign in with your administrator account under My Account first.",
+   true
+  );
   showPage("account");
   return;
  }
+
  if(!isAdmin()){
-  say("adminLoginMessage","This account is not authorised as administrator.",true);
+  say(
+   "adminLoginMessage",
+   "This account is not authorised as administrator.",
+   true
+  );
   return;
  }
+
  say("adminLoginMessage","Administrator access granted.");
  updateAdminVisibility();
 });
 
 async function refreshAdminStats(){
- if(!isAdmin())return;
+ if(!isAdmin()) return;
+
  try{
-  const [vs,ps,rs]=await Promise.all([get(ref(db,"videos")),get(ref(db,"partners")),get(ref(db,"referrals"))]);
-  const videos=vs.val()||{},partners=ps.val()||{},refs=rs.val()||{};
-  $("adminVideoCount").textContent=Object.keys(videos).length;
-  $("adminPartnerCount").textContent=Object.keys(partners).length;
-  $("adminPendingCount").textContent=Object.values(partners).filter(p=>p.status==="pending").length;
-  $("adminReferralCount").textContent=Object.values(refs).reduce((n,x)=>n+Object.keys(x||{}).length,0);
- }catch(e){console.error(e);}
+  const [vs, ps, ads, payments] = await Promise.all([
+   get(ref(db,"videos")),
+   get(ref(db,"platformPartners")),
+   get(ref(db,"advertisements")),
+   get(ref(db,"payments"))
+  ]);
+
+  const videos = vs.val() || {};
+  const partners = ps.val() || {};
+  const adverts = ads.val() || {};
+  const paymentRecords = payments.val() || {};
+
+  const partnerList = Object.values(partners);
+  const advertList = Object.values(adverts);
+  const paymentList = Object.values(paymentRecords);
+
+  $("adminVideoCount").textContent =
+   Object.keys(videos).length;
+
+  $("adminPartnerCount").textContent =
+   partnerList.length;
+
+  $("adminPendingCount").textContent =
+   advertList.filter(ad => ad.status === "pending").length;
+
+  $("adminReferralCount").textContent =
+   partnerList.filter(p => p.affiliateLink).length;
+
+  const activeAds = advertList.filter(
+   ad => ad.status === "active"
+  ).length;
+
+  const pendingPayments = paymentList.filter(
+   p => p.status === "pending"
+  ).length;
+
+  const paidPayments = paymentList.filter(
+   p => p.status === "paid"
+  ).length;
+
+  if($("adminActiveAds")){
+   $("adminActiveAds").textContent = activeAds;
+  }
+
+  if($("adminPendingPayments")){
+   $("adminPendingPayments").textContent = pendingPayments;
+  }
+
+  if($("adminPaidPayments")){
+   $("adminPaidPayments").textContent = paidPayments;
+  }
+
+ }catch(error){
+  console.error("Admin statistics error:",error);
+ }
 }
 
 /* PUBLISH VIDEO BY URL OR STORAGE UPLOAD */
