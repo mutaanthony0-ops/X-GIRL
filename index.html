@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,7 +21,6 @@ button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
 
-/* AGE VERIFICATION */
 #ageGate{
  position:fixed;inset:0;z-index:99999;
  display:flex;align-items:center;justify-content:center;
@@ -79,7 +79,6 @@ main{min-height:70vh}
 }
 .search-row select{border:1px solid var(--line);border-radius:14px;padding:10px;background:#fff}
 
-/* VIDEO GRID */
 .feed{
  width:100%;max-width:1100px;margin:0 auto;padding:0 16px 28px;
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
@@ -200,23 +199,16 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
 
 <body>
 
-<!-- AGE VERIFICATION -->
 <div id="ageGate">
  <div class="age-box">
   <div class="age-logo">X<span>GIRL</span></div>
   <h1>Adults Only</h1>
-  <p>
-   This website contains adult-oriented content and is intended
-   only for people who are 18 years of age or older.
-  </p>
+  <p>This website contains adult-oriented content and is intended only for people who are 18 years of age or older.</p>
   <div class="age-buttons">
    <button id="ageEnter" type="button">I AM 18 OR OLDER</button>
    <button id="ageExit" type="button">EXIT</button>
   </div>
-  <p class="age-warning">
-   By entering, you confirm that you are at least 18 years old
-   and that viewing this content is lawful where you live.
-  </p>
+  <p class="age-warning">By entering, you confirm that you are at least 18 years old and that viewing this content is lawful where you live.</p>
  </div>
 </div>
 
@@ -242,9 +234,7 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
     <option>Featured</option><option>Entertainment</option><option>Other</option>
    </select>
   </div>
-  <div class="feed" id="homeFeed">
-   <div class="feed-empty">Loading videos…</div>
-  </div>
+  <div class="feed" id="homeFeed"><div class="feed-empty">Loading videos…</div></div>
   <div class="pager" id="homePager"></div>
  </section>
 
@@ -257,9 +247,7 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
     <option>Featured</option><option>Entertainment</option><option>Other</option>
    </select>
   </div>
-  <div class="feed" id="videoFeed">
-   <div class="feed-empty">Loading videos…</div>
-  </div>
+  <div class="feed" id="videoFeed"><div class="feed-empty">Loading videos…</div></div>
   <div class="pager" id="videoPager"></div>
  </section>
 
@@ -283,9 +271,7 @@ footer{text-align:center;padding:25px 15px;color:var(--muted);font-size:12px;bor
     <input id="referralCode" placeholder="Referral code (optional)">
     <button class="btn" type="submit">Register</button>
    </form>
-
    <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
-
    <form id="loginForm" class="form-grid">
     <h3>Sign in</h3>
     <input id="loginEmail" type="email" placeholder="Email address" required>
@@ -441,15 +427,18 @@ import {
  getStorage,ref as storageRef,uploadBytesResumable,getDownloadURL,deleteObject
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
+/* LIVE FIREBASE CONFIGURATION */
 const firebaseConfig={
- apiKey:"AIzaSyCiwlxRvV89D7SCpatoSosHkO46VNHLHf8",
+ apiKey:"AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8",
  authDomain:"x-girl-4beab.firebaseapp.com",
  databaseURL:"https://x-girl-4beab-default-rtdb.firebaseio.com",
  projectId:"x-girl-4beab",
  storageBucket:"x-girl-4beab.firebasestorage.app",
  messagingSenderId:"989353676754",
- appId:"1:989353676754:web:1cc7d5d3583169f470020b"
+ appId:"1:989353676754:web:1cc7d5d3583169f470020b",
+ measurementId:"G-BPZVN3DMTK"
 };
+
 const ADMIN_UID="TWmkvIO5OXSAYizNmKoFo6kNUyF3";
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app),db=getDatabase(app),storage=getStorage(app);
