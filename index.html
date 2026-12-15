@@ -397,54 +397,146 @@ onAuthStateChanged(auth,user=>{
  currentUser=user||null;updateAccountDisplay();window.updateAdminVisibility();
 });
 
-/* VIDEO FEEDS */
-function filteredVideos(search,category){
- const q=(search||"").trim().toLowerCase();
- return allVideos.filter(v=>{
-  const text=(String(v.title||"")+" "+String(v.description||"")+" "+String(v.category||"")).toLowerCase();
-  return(!q||text.includes(q))&&(category==="all"||String(v.category||"").toLowerCase()===category.toLowerCase());
- });
+
 }
-function videoCard(v){
- const poster=String(v.thumbnailURL||v.thumbnail||v.coverURL||v.imageURL||"").trim();
- const cover=poster?`<img class="video-poster" src="${esc(poster)}" alt="${esc(v.title||"Video cover")}" loading="lazy" onerror="this.remove()">`:"";
- const partner=allPartners[v.partnerId];
- return`<article class="video-card" data-video-card="${esc(v.id)}">
-  <div class="media-wrap">${cover}<button class="play-overlay" type="button" data-play="${esc(v.id)}" aria-label="Play video">▶</button></div>
+
+
+   <button class="play-overlay"
+           type="button"
+           data-play="${esc(v.id)}"
+           aria-label="Play video">
+    ▶
+   </button>
+
+  </div>
+
   <div class="video-shade"></div>
-  <div class="video-info"><span class="video-label">${esc(v.category||"Video")}</span><h2>${esc(v.title||"Video")}</h2><p>${esc(v.description||"")}</p><div class="video-meta">${date(v.createdAt)}${partner?" · "+esc(partner.name):""}</div></div>
+
+  <div class="video-info">
+   <span class="video-label">
+    ${esc(v.category||"Video")}
+   </span>
+
+   <h2>${esc(v.title||"Video")}</h2>
+
+   <p>${esc(v.description||"")}</p>
+
+   <div class="video-meta">
+    ${date(v.createdAt)}
+    ${partner?" · "+esc(partner.name):""}
+   </div>
+  </div>
+
  </article>`;
 }
+
 function drawFeed(which){
- const home=which==="home",search=$(home?"homeSearch":"videoSearch").value,category=$(home?"homeCategory":"videoCategory").value;
+ const home=which==="home";
+
+ const search=$(home?"homeSearch":"videoSearch").value;
+ const category=$(home?"homeCategory":"videoCategory").value;
+
  let page=home?homePage:videoPage;
- const results=filteredVideos(search,category),total=Math.max(1,Math.ceil(results.length/PER_PAGE));
- page=Math.min(page,total);if(home)homePage=page;else videoPage=page;
- const items=results.slice((page-1)*PER_PAGE,page*PER_PAGE);
- $(home?"homeFeed":"videoFeed").innerHTML=items.length?items.map(videoCard).join(""):'<div class="feed-empty">No videos available yet.</div>';
+
+ const results=filteredVideos(search,category);
+
+ const total=Math.max(1,Math.ceil(results.length/PER_PAGE));
+
+ page=Math.min(page,total);
+
+ if(home)homePage=page;
+ else videoPage=page;
+
+ const items=results.slice(
+  (page-1)*PER_PAGE,
+  page*PER_PAGE
+ );
+
+ $(home?"homeFeed":"videoFeed").innerHTML=
+  items.length
+   ?items.map(videoCard).join("")
+   :'<div class="feed-empty">No videos available yet.</div>';
+
  const pager=$(home?"homePager":"videoPager");
- pager.innerHTML=results.length?`<button class="btn secondary" id="${which}Prev" ${page===1?"disabled":""}>Previous</button><span>${page} / ${total}</span><button class="btn secondary" id="${which}Next" ${page===total?"disabled":""}>Next</button>`:"";
- $(which+"Prev")?.addEventListener("click",()=>{if(home)homePage--;else videoPage--;drawFeed(which);window.scrollTo({top:0,behavior:"smooth"})});
- $(which+"Next")?.addEventListener("click",()=>{if(home)homePage++;else videoPage++;drawFeed(which);window.scrollTo({top:0,behavior:"smooth"})});
-}
-function renderFeeds(){drawFeed("home");drawFeed("video")}
-$("homeSearch").addEventListener("input",()=>{homePage=1;drawFeed("home")});
-$("homeCategory").addEventListener("change",()=>{homePage=1;drawFeed("home")});
-$("videoSearch").addEventListener("input",()=>{videoPage=1;drawFeed("video")});
-$("videoCategory").addEventListener("change",()=>{videoPage=1;drawFeed("video")});
 
-async function loadVideos(){
- try{
-  const snap=await get(ref(db,"videos")),data=snap.val()||{};
-  allVideos=Object.entries(data).map(([id,v])=>({...v,id})).filter(v=>v.status!=="deleted"&&v.status!=="paused");
-  allVideos.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));renderFeeds();
- }catch(e){
-  console.error(e);
-  $("homeFeed").innerHTML='<div class="feed-empty">Videos could not load. Check Firebase database read permissions.</div>';
-  $("videoFeed").innerHTML='<div class="feed-empty">Videos could not load. Check Firebase database read permissions.</div>';
+ pager.innerHTML=results.length
+  ?`
+   <button class="btn secondary"
+    id="${which}Prev"
+    ${page===1?"disabled":""}>
+    Previous
+   </button>
+
+   <span>${page} / ${total}</span>
+
+   <button class="btn secondary"
+    id="${which}Next"
+    ${page===total?"disabled":""}>
+    Next
+   </button>
+  `
+  :"";
+
+ $(which+"Prev")?.addEventListener("click",()=>{
+  if(home)homePage--;
+  else videoPage--;
+
+  drawFeed(which);
+  window.scrollTo({top:0,behavior:"smooth"});
+ });
+
+ $(which+"Next")?.addEventListener("click",()=>{
+  if(home)homePage++;
+  else videoPage++;
+
+  drawFeed(which);
+  window.scrollTo({top:0,behavior:"smooth"});
+ });
+}
+
+function renderFeeds(){
+ drawFeed("home");
+ drawFeed("video");
+}
+
+$("homeSearch").addEventListener("input",()=>{
+ homePage=1;
+ drawFeed("home");
+});
+
+$("homeCategory").addEventListener("change",()=>{
+ homePage=1;
+ drawFeed("home");
+
+.video-poster{
+ position:absolute;
+ z-index:1;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ object-position:center;
+ display:block;
+ background:#17131a;
+}
+.video-cover-fallback{
+ position:absolute;
+ z-index:1;
+ inset:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ background:
+ linear-gradient(145deg,rgba(233,75,154,.20),transparent 48%),
+ linear-gradient(35deg,#17131a,#35243b);
+ color:#ffffffa8;
+ font-size:14px;
+ font-weight:700;
+ text-align:center;
+}
+.media-wrap .play-overlay{
+ z-index:3;
  }
-}
-
 /* PLAYER AND PRE-ROLL ADVERTS */
 let activePlayer=null,adRotation=0;
 function stopPlayer(card){
