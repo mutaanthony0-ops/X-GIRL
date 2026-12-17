@@ -1,179 +1,253 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <meta name="theme-color" content="#090909">
+// X GIRL — OWNER ADMINISTRATION
 
-  <title>X GIRL — Owner Administration</title>
+import { database } from "./firebase.js";
+import {
+  loginUser,
+  logoutUser,
+  monitorUser
+} from "./auth.js";
+import { isOwner } from "./owner.js";
 
-  <style>
-    * {
-      box-sizing: border-box;
+import {
+  ref,
+  get,
+  set,
+  remove
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+// ELEMENTS
+
+const loginPanel = document.getElementById("loginPanel");
+const dashboard = document.getElementById("dashboard");
+
+const loginForm = document.getElementById("ownerLoginForm");
+const emailInput = document.getElementById("ownerEmail");
+const passwordInput = document.getElementById("ownerPassword");
+const loginButton = document.getElementById("loginButton");
+const message = document.getElementById("message");
+
+const content = document.getElementById("adminContent");
+
+const videosButton = document.getElementById("videosButton");
+const partnersButton = document.getElementById("partnersButton");
+const financeButton = document.getElementById("financeButton");
+const siteButton = document.getElementById("siteButton");
+const logoutButton = document.getElementById("logoutButton");
+
+let loginInProgress = false;
+
+// SCREEN CONTROL
+
+function showLogin() {
+  loginPanel.style.display = "block";
+  dashboard.style.display = "none";
+}
+
+function showDashboard() {
+  loginPanel.style.display = "none";
+  dashboard.style.display = "block";
+}
+
+function showMessage(text, success = false) {
+  message.textContent = text;
+  message.style.color = success ? "#55dd88" : "#ff7777";
+}
+
+// DASHBOARD CONTENT
+
+function showSection(title, text) {
+  content.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+
+  const paragraph = document.createElement("p");
+  paragraph.textContent = text;
+
+  content.append(heading, paragraph);
+}
+
+// LOGIN
+
+loginForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  if (loginInProgress) return;
+
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  if (!email || !password) {
+    showMessage("Enter your email and password.");
+    return;
+  }
+
+  loginInProgress = true;
+  loginButton.disabled = true;
+  loginButton.textContent = "SIGNING IN...";
+
+  showMessage("Checking your login details...");
+
+  try {
+    const result = await loginUser(email, password);
+
+    if (!result || !result.user) {
+      throw new Error("Firebase did not return a signed-in account.");
     }
 
-    body {
-      margin: 0;
-      padding: 20px;
-      background: #090909;
-      color: #fff;
-      font-family: Arial, sans-serif;
+    if (!isOwner(result.user)) {
+      await logoutUser();
+      throw new Error("This account does not have owner permission.");
     }
 
-    .container {
-      width: 100%;
-      max-width: 1100px;
-      margin: 40px auto;
+    showMessage("Owner login successful.", true);
+
+    // Open dashboard only after owner verification.
+    showDashboard();
+
+    // Do not clear the password on a failed login.
+    // Clear it after successful authentication.
+    passwordInput.value = "";
+
+    showSection(
+      "Welcome to X GIRL",
+      "Owner access confirmed. Select an administration section."
+    );
+
+  } catch (error) {
+    console.error("X GIRL login error:", error);
+
+    // Keep login panel and entered values visible.
+    showLogin();
+
+    showMessage(
+      error.code
+        ? "Login failed: " + error.code
+        : "Login failed: " + error.message
+    );
+
+  } finally {
+    loginInProgress = false;
+    loginButton.disabled = false;
+    loginButton.textContent = "LOGIN";
+  }
+});
+
+// VIDEO MANAGEMENT
+
+videosButton.addEventListener("click", async function() {
+  try {
+    const videos = await import("./videos.js");
+
+    content.replaceChildren();
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Video Management";
+
+    content.appendChild(heading);
+
+    if (typeof videos.getAllVideos === "function") {
+      const result = await videos.getAllVideos();
+
+      const output = document.createElement("pre");
+      output.textContent = JSON.stringify(result, null, 2);
+
+      content.appendChild(output);
+    } else {
+      showSection(
+        "Video Management",
+        "Video module loaded. Its management functions need to be connected."
+      );
     }
 
-    h1 {
-      color: #e50914;
-      text-align: center;
-      margin-bottom: 10px;
-    }
+  } catch (error) {
+    showSection("Video Management", error.message);
+  }
+});
 
-    .subtitle {
-      color: #aaa;
-      text-align: center;
-      margin-bottom: 30px;
-    }
+// PARTNERSHIPS
 
-    .panel {
-      background: #171717;
-      border: 1px solid #333;
-      border-radius: 12px;
-      padding: 25px;
-      margin-bottom: 20px;
-    }
+partnersButton.addEventListener("click", async function() {
+  try {
+    const snapshot = await get(ref(database, "partners"));
 
-    label {
-      display: block;
-      margin: 15px 0 8px;
-      color: #ddd;
-    }
+    const data = snapshot.exists()
+      ? snapshot.val()
+      : {};
 
-    input {
-      width: 100%;
-      padding: 14px;
-      border: 1px solid #444;
-      border-radius: 7px;
-      background: #090909;
-      color: #fff;
-      font-size: 16px;
-    }
+    content.replaceChildren();
 
-    button {
-      padding: 13px 18px;
-      border: 0;
-      border-radius: 7px;
-      background: #e50914;
-      color: #fff;
-      font-weight: bold;
-      cursor: pointer;
-      margin: 8px 5px 8px 0;
-    }
+    const heading = document.createElement("h3");
+    heading.textContent = "Partnerships";
 
-    button:disabled {
-      opacity: .6;
-      cursor: not-allowed;
-    }
+    const output = document.createElement("pre");
+    output.textContent = JSON.stringify(data, null, 2);
 
-    .nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
-    }
+    content.append(heading, output);
 
-    .nav button {
-      background: #292929;
-    }
+  } catch (error) {
+    showSection("Partnerships", error.message);
+  }
+});
 
-    #message {
-      color: #ff7777;
-      margin-top: 15px;
-      overflow-wrap: anywhere;
-    }
+// FINANCE
 
-    #dashboard {
-      display: none;
-    }
+financeButton.addEventListener("click", async function() {
+  try {
+    const snapshot = await get(ref(database, "finance"));
 
-    #adminContent {
-      min-height: 100px;
-      overflow-wrap: anywhere;
-    }
+    const data = snapshot.exists()
+      ? snapshot.val()
+      : {};
 
-    @media (max-width: 600px) {
-      body {
-        padding: 12px;
-      }
+    content.replaceChildren();
 
-      .container {
-        margin-top: 20px;
-      }
+    const heading = document.createElement("h3");
+    heading.textContent = "Finance";
 
-      .panel {
-        padding: 18px;
-      }
+    const output = document.createElement("pre");
+    output.textContent = JSON.stringify(data, null, 2);
 
-      button {
-        width: 100%;
-        margin: 5px 0;
-      }
-    }
-  </style>
-</head>
+    content.append(heading, output);
 
-<body>
-  <main class="container">
-    <h1>X GIRL</h1>
-    <p class="subtitle">Owner Administration Panel</p>
+  } catch (error) {
+    showSection("Finance", error.message);
+  }
+});
 
-    <section id="loginPanel" class="panel">
-      <h2>Owner Login</h2>
+// SITE ADMINISTRATION
 
-      <form id="ownerLoginForm">
-        <label for="ownerEmail">Email address</label>
-        <input
-          id="ownerEmail"
-          type="email"
-          autocomplete="username"
-          required
-        >
+siteButton.addEventListener("click", function() {
+  showSection(
+    "Site Administration",
+    "Owner site administration is ready for its settings and controls."
+  );
+});
 
-        <label for="ownerPassword">Password</label>
-        <input
-          id="ownerPassword"
-          type="password"
-          autocomplete="current-password"
-          required
-        >
+// LOGOUT
 
-        <button id="loginButton" type="submit">LOGIN</button>
-      </form>
+logoutButton.addEventListener("click", async function() {
+  try {
+    await logoutUser();
+    showLogin();
+    showMessage("You have signed out.");
+    passwordInput.value = "";
+  } catch (error) {
+    showSection("Logout error", error.message);
+  }
+});
 
-      <p id="message">Loading login system...</p>
-    </section>
+// AUTHENTICATION MONITOR
 
-    <section id="dashboard" class="panel">
-      <h2>Administration Dashboard</h2>
+monitorUser(function(user) {
+  if (user && isOwner(user)) {
+    showDashboard();
+  } else {
+    showLogin();
+  }
+});
 
-      <nav class="nav">
-        <button id="videosButton" type="button">Video Management</button>
-        <button id="partnersButton" type="button">Partnerships</button>
-        <button id="financeButton" type="button">Finance</button>
-        <button id="siteButton" type="button">Site Administration</button>
-        <button id="logoutButton" type="button">LOGOUT</button>
-      </nav>
+// INITIAL STATE
 
-      <div id="adminContent">
-        <p>Welcome. Select an administration section.</p>
-      </div>
-    </section>
-  </main>
-
-  <script type="module" src="./js/admin.js"></script>
-</body>
-</html>
+showLogin();
+showMessage("Login system ready. Enter your owner details.");
