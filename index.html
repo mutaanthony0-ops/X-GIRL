@@ -1,1 +1,240 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#100d13">
+  <meta name="description" content="X GIRL — adult video discovery platform.">
+  <title>X GIRL</title>
+
+  <style>
+    :root {
+      --bg: #100d13;
+      --panel: #1b1720;
+      --pink: #ed459c;
+      --text: #ffffff;
+      --muted: #aaa3b0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+    }
+
+    header {
+      height: 70px;
+      padding: 0 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #17131b;
+      border-bottom: 1px solid #302735;
+    }
+
+    .logo {
+      color: var(--pink);
+      font-size: 27px;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+
+    nav {
+      display: flex;
+      gap: 22px;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    nav a:hover {
+      color: var(--pink);
+    }
+
+    .hero {
+      padding: 65px 5% 45px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: clamp(35px, 7vw, 65px);
+      margin-bottom: 15px;
+    }
+
+    .hero h1 span {
+      color: var(--pink);
+    }
+
+    .hero p {
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 600px;
+      margin: auto;
+    }
+
+    .section {
+      padding: 25px 5%;
+    }
+
+    .section h2 {
+      font-size: 22px;
+      margin-bottom: 18px;
+    }
+
+    .empty-feed {
+      min-height: 180px;
+      background: var(--panel);
+      border: 1px solid #302735;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 25px;
+      color: var(--muted);
+    }
+
+    .status {
+      color: #8ee5a4;
+      font-size: 12px;
+      margin-top: 12px;
+    }
+
+    footer {
+      margin-top: 60px;
+      padding: 25px 5%;
+      border-top: 1px solid #302735;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media(max-width: 600px) {
+      header {
+        height: auto;
+        min-height: 65px;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 15px 5%;
+      }
+
+      nav {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      nav a {
+        font-size: 12px;
+      }
+
+      .hero {
+        padding-top: 50px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">X GIRL</div>
+
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#videos">Videos</a>
+      <a href="#partners">Partners</a>
+      <a href="#account">Account</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <h1>WELCOME TO <span>X GIRL</span></h1>
+      <p>
+        Discover videos, explore content partners and access
+        your account through one platform.
+      </p>
+      <p class="status" id="connectionStatus">
+        Connecting to X GIRL services...
+      </p>
+    </section>
+
+    <section class="section" id="videos">
+      <h2>Latest Videos</h2>
+      <div class="empty-feed">
+        Video feed will appear here when the video module is connected.
+      </div>
+    </section>
+
+    <section class="section" id="partners">
+      <h2>Our Partners</h2>
+      <div class="empty-feed">
+        Partner content will appear here when the partnership module is connected.
+      </div>
+    </section>
+
+    <section class="section" id="account">
+      <h2>Your Account</h2>
+      <div class="empty-feed">
+        Account services will appear here when authentication is connected.
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>X GIRL &copy; 2026. All rights reserved.</p>
+    <p style="margin-top:8px">
+      Adults only — 18+. Only lawful, consensual content is permitted.
+    </p>
+  </footer>
+
+  <script type="module">
+    import { initializeApp }
+      from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+    import { getAnalytics, isSupported }
+      from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8",
+      authDomain: "x-girl-4beab.firebaseapp.com",
+      databaseURL: "https://x-girl-4beab-default-rtdb.firebaseio.com",
+      projectId: "x-girl-4beab",
+      storageBucket: "x-girl-4beab.firebasestorage.app",
+      messagingSenderId: "989353676754",
+      appId: "1:989353676754:web:1cc7d5d3583169f470020b",
+      measurementId: "G-BPZVN3DMTK"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+
+      if (await isSupported()) {
+        getAnalytics(app);
+      }
+
+      document.getElementById("connectionStatus").textContent =
+        "X GIRL website initialized successfully.";
+
+    } catch (error) {
+      console.error("Firebase initialization error:", error);
+
+      document.getElementById("connectionStatus").textContent =
+        "Connection error. Check Firebase configuration.";
+    }
+  </script>
+
+</body>
+</html>
