@@ -20,7 +20,7 @@ export function trackEvent(eventName, details = {}) {
 }
 
 // Track a page visit
-export function trackPageVisit(pageName) {
+export function trackPageVisit(pageName = "X GIRL Homepage") {
   trackEvent("page_view", {
     page_title: pageName
   });
