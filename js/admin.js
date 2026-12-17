@@ -1,106 +1,210 @@
-// X GIRL — LOGIN INFORMATION RECEIVER
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#090909">
 
-import { loginUser, logoutUser } from "./auth.js";
-import { isOwner } from "./owner.js";
+  <title>X GIRL — Owner Administration</title>
 
-const form = document.getElementById("ownerLoginForm");
-const emailField = document.getElementById("ownerEmail");
-const passwordField = document.getElementById("ownerPassword");
-const loginButton = document.getElementById("loginButton");
-const message = document.getElementById("message");
-
-const loginPanel = document.getElementById("loginPanel");
-const dashboard = document.getElementById("dashboard");
-
-// Hold information in browser memory only.
-let heldEmail = "";
-let heldPassword = "";
-let processing = false;
-
-// Receive values whenever the user types.
-emailField.addEventListener("input", function() {
-  heldEmail = emailField.value;
-});
-
-passwordField.addEventListener("input", function() {
-  heldPassword = passwordField.value;
-});
-
-// Also capture browser autofill values when fields change.
-emailField.addEventListener("change", function() {
-  heldEmail = emailField.value;
-});
-
-passwordField.addEventListener("change", function() {
-  heldPassword = passwordField.value;
-});
-
-// Receive and hold the information before sending.
-form.addEventListener("submit", async function(event) {
-  event.preventDefault();
-  event.stopImmediatePropagation();
-
-  if (processing) return;
-
-  heldEmail = emailField.value.trim();
-  heldPassword = passwordField.value;
-
-  if (!heldEmail || !heldPassword) {
-    message.textContent = "Enter your email and password.";
-    return;
-  }
-
-  processing = true;
-  loginButton.disabled = true;
-  loginButton.textContent = "VERIFYING...";
-
-  message.textContent = "Login information received. Connecting to Firebase...";
-
-  try {
-    // Send the held information to Firebase.
-    const result = await loginUser(
-      heldEmail,
-      heldPassword
-    );
-
-    if (!result || !result.user) {
-      throw new Error("Firebase did not confirm login.");
+  <style>
+    * {
+      box-sizing: border-box;
     }
 
-    if (!isOwner(result.user)) {
-      await logoutUser();
-      throw new Error("This account is not authorized as owner.");
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #090909;
+      color: #fff;
+      font-family: Arial, sans-serif;
     }
 
-    message.textContent = "Owner login successful.";
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      margin: 40px auto;
+    }
 
-    loginPanel.style.display = "none";
-    dashboard.style.display = "block";
+    h1 {
+      color: #e50914;
+      text-align: center;
+      margin-bottom: 10px;
+    }
 
-    // Clear password only after successful owner verification.
-    heldPassword = "";
-    passwordField.value = "";
+    .subtitle {
+      color: #aaa;
+      text-align: center;
+      margin-bottom: 30px;
+    }
 
-  } catch (error) {
-    // Keep the information in the browser after failure.
-    emailField.value = heldEmail;
-    passwordField.value = heldPassword;
+    .panel {
+      background: #171717;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 25px;
+      margin-bottom: 20px;
+    }
 
-    loginPanel.style.display = "block";
-    dashboard.style.display = "none";
+    label {
+      display: block;
+      margin: 15px 0 8px;
+      color: #ddd;
+    }
 
-    message.textContent =
-      "Login failed: " +
-      (error.code || error.message || "Unknown error");
+    input {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #444;
+      border-radius: 7px;
+      background: #090909;
+      color: #fff;
+      font-size: 16px;
+    }
 
-  } finally {
-    processing = false;
-    loginButton.disabled = false;
-    loginButton.textContent = "LOGIN";
-  }
+    button {
+      padding: 13px 18px;
+      border: 0;
+      border-radius: 7px;
+      background: #e50914;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 8px 5px 8px 0;
+    }
 
-}, true);
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
 
-message.textContent = "Login receiver ready. Enter your details.";
-loginPanel.style.display = "block";
-dashboard.style.display = "none";
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .nav button {
+      background: #292929;
+    }
+
+    #message {
+      color: #ff7777;
+      margin-top: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    #dashboard {
+      display: none;
+    }
+
+    #adminContent {
+      min-height: 100px;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 12px;
+      }
+
+      .container {
+        margin-top: 20px;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      button {
+        width: 100%;
+        margin: 5px 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+
+    <h1>X GIRL</h1>
+    <p class="subtitle">Owner Administration Panel</p>
+
+    <section id="loginPanel" class="panel">
+      <h2>Owner Login</h2>
+
+      <form id="ownerLoginForm" autocomplete="on">
+
+        <label for="ownerEmail">Email address</label>
+
+        <input
+          id="ownerEmail"
+          name="username"
+          type="email"
+          autocomplete="username"
+          required
+        >
+
+        <label for="ownerPassword">Password</label>
+
+        <input
+          id="ownerPassword"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+        >
+
+        <button id="loginButton" type="submit">
+          LOGIN
+        </button>
+
+      </form>
+
+      <p id="message">Loading login receiver...</p>
+    </section>
+
+    <section id="dashboard" class="panel">
+
+      <h2>Administration Dashboard</h2>
+
+      <nav class="nav">
+        <button id="videosButton" type="button">
+          Video Management
+        </button>
+
+        <button id="partnersButton" type="button">
+          Partnerships
+        </button>
+
+        <button id="financeButton" type="button">
+          Finance
+        </button>
+
+        <button id="siteButton" type="button">
+          Site Administration
+        </button>
+
+        <button id="logoutButton" type="button">
+          LOGOUT
+        </button>
+      </nav>
+
+      <div id="adminContent">
+        <p>Welcome. Select an administration section.</p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- LOGIN RECEIVER -->
+  <script type="module" src="./js/admin-login.js"></script>
+
+  <!-- ADMIN DASHBOARD -->
+  <script type="module" src="./js/admin.js"></script>
+
+</body>
+</html>
