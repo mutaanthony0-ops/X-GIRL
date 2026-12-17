@@ -2,207 +2,207 @@
 import { getAdvertisements, recordAdView } from "./advertising.js";
 import { hasPremiumAccess } from "./subscriptions.js";
 
-const gate = document.createElement("div");
+let gateOpen = false;
 
-gate.id = "xgirlAdGate";
+function showMessage(message) {
+  const overlay = document.createElement("div");
 
-gate.style.cssText = `
-  display:none;
-  position:fixed;
-  inset:0;
-  z-index:10000;
-  background:#100d13;
-  color:white;
-  padding:25px;
-  overflow-y:auto;
-  text-align:center;
-`;
+  overlay.style.cssText = `
+    position:fixed;
+    inset:0;
+    z-index:100000;
+    background:#080808;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    text-align:center;
+    font-family:Arial,sans-serif;
+  `;
 
-gate.innerHTML = `
-  <div style="max-width:700px;margin:40px auto;">
-    <h2 style="color:#ed459c;margin-bottom:15px;">X GIRL</h2>
-    <h3>Advertisement</h3>
-    <div id="adContent" style="margin:25px 0;"></div>
-    <p id="adCountdown" style="color:#aaa3b0;">
-      Preparing advertisement...
-    </p>
-    <button id="continueVideo" disabled style="
-      margin-top:20px;
-      padding:14px 25px;
-      border:0;
-      border-radius:7px;
-      background:#ed459c;
-      color:white;
-      font-weight:bold;
-      opacity:.5;
-    ">CONTINUE TO VIDEO</button>
-    <p id="adMessage" style="margin-top:15px;color:#aaa3b0;"></p>
-  </div>
-`;
+  const content = document.createElement("div");
+  content.textContent = message;
+  content.style.cssText = "max-width:400px;font-size:18px;";
 
-document.body.appendChild(gate);
+  overlay.appendChild(content);
+  document.body.appendChild(overlay);
 
-const adContent = gate.querySelector("#adContent");
-const countdownText = gate.querySelector("#adCountdown");
-const continueButton = gate.querySelector("#continueVideo");
-const message = gate.querySelector("#adMessage");
-
-let pendingVideo = null;
-let countdownTimer = null;
-let secondsRemaining = 5;
-
-function playApprovedVideo(video) {
-  gate.style.display = "none";
-
-  window.dispatchEvent(
-    new CustomEvent("xgirl:play-approved-video", {
-      detail: { video }
-    })
-  );
+  setTimeout(() => overlay.remove(), 3000);
 }
 
-function closeGate() {
-  if (countdownTimer) {
-    clearInterval(countdownTimer);
-    countdownTimer = null;
+function createGate(ad, video) {
+  const overlay = document.createElement("div");
+
+  overlay.style.cssText = `
+    position:fixed;
+    inset:0;
+    z-index:100000;
+    background:#080808;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+    font-family:Arial,sans-serif;
+  `;
+
+  const panel = document.createElement("div");
+  panel.style.cssText = `
+    width:100%;
+    max-width:600px;
+    text-align:center;
+  `;
+
+  const heading = document.createElement("h2");
+  heading.textContent = "ADVERTISEMENT";
+
+  const media = document.createElement("div");
+  media.style.cssText = `
+    width:100%;
+    min-height:180px;
+    background:#171717;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    border-radius:10px;
+  `;
+
+  if (ad.mediaURL || ad.mediaUrl) {
+    const adVideo = document.createElement("video");
+    adVideo.src = ad.mediaURL || ad.mediaUrl;
+    adVideo.autoplay = true;
+    adVideo.muted = true;
+    adVideo.playsInline = true;
+    adVideo.controls = true;
+    adVideo.style.cssText = "width:100%;max-height:350px;object-fit:contain;";
+    media.appendChild(adVideo);
+  } else if (ad.imageURL || ad.imageUrl) {
+    const image = document.createElement("img");
+    image.src = ad.imageURL || ad.imageUrl;
+    image.alt = ad.title || "Advertisement";
+    image.style.cssText = "width:100%;max-height:350px;object-fit:contain;";
+    media.appendChild(image);
+  } else {
+    const message = document.createElement("p");
+    message.textContent = "Advertisement creative unavailable.";
+    media.appendChild(message);
   }
 
-  gate.style.display = "none";
-  pendingVideo = null;
-  adContent.replaceChildren();
-}
+  const countdown = document.createElement("p");
+  countdown.textContent = "Your video will be ready in 3 seconds.";
+  countdown.style.cssText = "font-size:17px;margin:20px 0;";
 
-async function showAdvertisement(video) {
-  pendingVideo = video;
-  gate.style.display = "block";
-
-  adContent.replaceChildren();
+  const continueButton = document.createElement("button");
+  continueButton.textContent = "PLEASE WAIT...";
   continueButton.disabled = true;
-  continueButton.style.opacity = ".5";
-  continueButton.style.display = "inline-block";
-  message.textContent = "";
+  continueButton.style.cssText = `
+    padding:13px 25px;
+    background:#e94b9a;
+    color:white;
+    border:0;
+    border-radius:7px;
+    font-size:16px;
+    font-weight:bold;
+    opacity:.6;
+  `;
 
-  countdownText.textContent = "Loading advertisement...";
+  panel.append(heading, media, countdown, continueButton);
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+
+  let seconds = 3;
+
+  const timer = setInterval(() => {
+    seconds--;
+
+    if (seconds > 0) {
+      countdown.textContent =
+        `Your video will be ready in ${seconds} seconds.`;
+      return;
+    }
+
+    clearInterval(timer);
+
+    countdown.textContent = "Advertisement completed.";
+    continueButton.textContent = "CONTINUE TO VIDEO";
+    continueButton.disabled = false;
+    continueButton.style.opacity = "1";
+    continueButton.style.cursor = "pointer";
+  }, 1000);
+
+  continueButton.addEventListener("click", async () => {
+    if (continueButton.disabled) return;
+
+    continueButton.disabled = true;
+
+    try {
+      if (ad.id) {
+        await recordAdView(ad.id);
+      }
+    } catch (error) {
+      console.error("Advertisement view recording failed:", error);
+    }
+
+    overlay.remove();
+    gateOpen = false;
+
+    window.dispatchEvent(
+      new CustomEvent("xgirl:play-approved-video", {
+        detail: { video }
+      })
+    );
+  });
+}
+
+async function handleVideoRequest(video) {
+  if (!video || gateOpen) return;
+
+  gateOpen = true;
 
   try {
-    const ads = await getAdvertisements();
+    const premium = await hasPremiumAccess();
 
-    const ad = ads.find(item =>
-      item.mediaURL || item.imageURL || item.embedURL
-    );
+    if (premium) {
+      gateOpen = false;
 
-    if (!ad) {
-      countdownText.textContent =
-        "No advertisement is currently available.";
+      window.dispatchEvent(
+        new CustomEvent("xgirl:play-approved-video", {
+          detail: { video }
+        })
+      );
 
-      message.textContent =
-        "This free video cannot be opened until an approved advertisement is available.";
-
-      continueButton.style.display = "none";
       return;
     }
 
-    const title = document.createElement("h3");
-    title.textContent = ad.title || "Sponsored advertisement";
-    adContent.appendChild(title);
+    const advertisements = await getAdvertisements();
 
-    if (ad.imageURL) {
-      const image = document.createElement("img");
-      image.src = ad.imageURL;
-      image.alt = ad.title || "Advertisement";
-      image.style.cssText =
-        "width:100%;max-height:350px;object-fit:contain;margin-top:15px;";
-      adContent.appendChild(image);
-    } else if (ad.mediaURL) {
-      const media = document.createElement("video");
-      media.src = ad.mediaURL;
-      media.controls = true;
-      media.playsInline = true;
-      media.style.cssText =
-        "width:100%;max-height:350px;background:black;margin-top:15px;";
-      adContent.appendChild(media);
-    } else if (ad.embedURL) {
-      message.textContent =
-        "This advertisement requires its provider's approved embed integration.";
-      continueButton.style.display = "none";
+    const usableAds = (advertisements || []).filter((ad) =>
+      ad.mediaURL ||
+      ad.mediaUrl ||
+      ad.imageURL ||
+      ad.imageUrl
+    );
+
+    if (usableAds.length === 0) {
+      gateOpen = false;
+      showMessage("No advertisement is currently available. Please try again later.");
       return;
     }
 
-    if (ad.clickURL) {
-      const link = document.createElement("a");
-      link.href = ad.clickURL;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = "Learn more";
-      link.style.cssText =
-        "display:block;color:#ed459c;margin-top:15px;";
-      adContent.appendChild(link);
-    }
+    const selectedAd =
+      usableAds[Math.floor(Math.random() * usableAds.length)];
 
-    await recordAdView(ad.id);
-
-    secondsRemaining = Math.max(
-      5,
-      Number(ad.durationSeconds) || 5
-    );
-
-    countdownText.textContent =
-      `Please view this advertisement. ${secondsRemaining} seconds remaining.`;
-
-    countdownTimer = setInterval(() => {
-      secondsRemaining--;
-
-      countdownText.textContent =
-        secondsRemaining > 0
-          ? `${secondsRemaining} seconds remaining.`
-          : "Advertisement complete.";
-
-      if (secondsRemaining <= 0) {
-        clearInterval(countdownTimer);
-        countdownTimer = null;
-
-        continueButton.disabled = false;
-        continueButton.style.opacity = "1";
-      }
-    }, 1000);
+    createGate(selectedAd, video);
 
   } catch (error) {
-    console.error("Advertisement error:", error);
-
-    countdownText.textContent =
-      "Advertisement could not be loaded.";
-
-    message.textContent =
-      "Please try again later.";
-
-    continueButton.style.display = "none";
+    console.error("X GIRL advertisement gate error:", error);
+    gateOpen = false;
+    showMessage("We could not load the advertisement. Please try again.");
   }
 }
 
-continueButton.addEventListener("click", () => {
-  if (!pendingVideo || continueButton.disabled) return;
-
-  const video = pendingVideo;
-
-  closeGate();
-  playApprovedVideo(video);
-});
-
-window.addEventListener("xgirl:open-video", async (event) => {
-  const video = event.detail.video;
-
-  if (!video || !video.videoURL) return;
-
-  try {
-    if (await hasPremiumAccess()) {
-      playApprovedVideo(video);
-      return;
-    }
-
-    await showAdvertisement(video);
-
-  } catch (error) {
-    console.error(error);
-    alert("Unable to verify your subscription.");
-  }
+window.addEventListener("xgirl:open-video", (event) => {
+  handleVideoRequest(event.detail?.video);
 });
