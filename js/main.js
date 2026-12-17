@@ -4,6 +4,7 @@ import "./display.js";
 import "./ad-gate.js";
 import "./player-init.js";
 import "./premium.js";
+import "./partnership-display.js";
 
 import { monitorUser } from "./auth.js";
 import { getVideos } from "./videos.js";
