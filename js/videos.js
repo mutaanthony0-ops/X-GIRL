@@ -13,83 +13,66 @@ import {
 
 function checkOwner() {
   if (!auth.currentUser || auth.currentUser.uid !== OWNER_UID) {
-    throw new Error("Only the authorized owner can manage videos.");
+    throw new Error("Owner access required.");
   }
 }
 
-// Get public videos
+// Public visitors see published videos only.
 export async function getVideos() {
-  const snapshot = await get(ref(database, "videos"));
+  const snapshot = await get(ref(database, "publicVideos"));
 
   if (!snapshot.exists()) return [];
 
-  const data = snapshot.val();
-
-  return Object.entries(data)
-    .map(([id, video]) => ({
-      id,
-      ...video
-    }))
-    .filter(video =>
-      video.status === "published" &&
-      video.deleted !== true
-    )
-    .sort((a, b) =>
-      (b.createdAt || 0) - (a.createdAt || 0)
-    )
-    .map(video => {
-      // Never expose creator email or private account details.
-      const {
-        creatorEmail,
-        creatorId,
-        ...publicVideo
-      } = video;
-
-      return publicVideo;
-    });
+  return Object.entries(snapshot.val())
+    .map(([id, video]) => ({ id, ...video }))
+    .filter(video => video.status === "published" && video.deleted !== true)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
-// Get one video
+// Get one published public video.
 export async function getVideoById(videoId) {
-  const snapshot = await get(ref(database, `videos/${videoId}`));
+  const snapshot = await get(ref(database, `publicVideos/${videoId}`));
 
   if (!snapshot.exists()) return null;
 
   const video = snapshot.val();
 
-  if (video.status !== "published" || video.deleted === true) {
-    return null;
-  }
+  if (video.status !== "published" || video.deleted === true) return null;
 
-  const {
-    creatorEmail,
-    creatorId,
-    ...publicVideo
-  } = video;
-
-  return {
-    id: videoId,
-    ...publicVideo
-  };
+  return { id: videoId, ...video };
 }
 
-// Add a video
+// Owner: read all private video records.
+export async function getAllVideos() {
+  checkOwner();
+
+  const snapshot = await get(ref(database, "videos"));
+  if (!snapshot.exists()) return [];
+
+  return Object.entries(snapshot.val())
+    .map(([id, video]) => ({ id, ...video }))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+// Owner: create a private video record.
 export async function addVideo(videoData) {
   checkOwner();
 
-  if (!videoData || !videoData.title || !videoData.videoURL) {
-    throw new Error("Video title and video link are required.");
+  if (!videoData?.title || !videoData?.videoURL) {
+    throw new Error("Video title and DoodStream link are required.");
   }
 
   const videoId = crypto.randomUUID();
 
-  const newVideo = {
+  const privateVideo = {
     title: videoData.title,
     description: videoData.description || "",
     category: videoData.category || "",
     videoURL: videoData.videoURL,
     thumbnailURL: videoData.thumbnailURL || "",
     creatorName: videoData.creatorName || "X GIRL",
+    creatorEmail: videoData.creatorEmail || "",
+    creatorId: videoData.creatorId || "",
     views: 0,
     likes: 0,
     status: "pending",
@@ -97,62 +80,101 @@ export async function addVideo(videoData) {
     createdAt: Date.now()
   };
 
-  await set(ref(database, `videos/${videoId}`), newVideo);
-
+  await set(ref(database, `videos/${videoId}`), privateVideo);
   return videoId;
 }
 
-// Update a video
+// Owner: publish a video without exposing private creator details.
+export async function publishVideo(videoId) {
+  checkOwner();
+
+  const snapshot = await get(ref(database, `videos/${videoId}`));
+  if (!snapshot.exists()) throw new Error("Video not found.");
+
+  const video = snapshot.val();
+
+  const publicVideo = {
+    title: video.title || "",
+    description: video.description || "",
+    category: video.category || "",
+    videoURL: video.videoURL || "",
+    thumbnailURL: video.thumbnailURL || "",
+    creatorName: video.creatorName || "X GIRL",
+    views: video.views || 0,
+    likes: video.likes || 0,
+    status: "published",
+    createdAt: video.createdAt || Date.now()
+  };
+
+  await update(ref(database, `videos/${videoId}`), {
+    status: "published"
+  });
+
+  await set(ref(database, `publicVideos/${videoId}`), publicVideo);
+}
+
+// Owner: update private video and synchronize public details.
 export async function updateVideo(videoId, changes) {
   checkOwner();
 
-  if (!videoId || !changes) {
-    throw new Error("Video information is missing.");
-  }
+  if (!videoId || !changes) throw new Error("Video information is missing.");
 
   const safeChanges = { ...changes };
-
-  delete safeChanges.creatorEmail;
-  delete safeChanges.creatorId;
   delete safeChanges.id;
 
   await update(ref(database, `videos/${videoId}`), safeChanges);
+
+  const snapshot = await get(ref(database, `videos/${videoId}`));
+  if (!snapshot.exists()) return;
+
+  const video = snapshot.val();
+
+  if (video.status === "published") {
+    const publicVideo = {
+      title: video.title || "",
+      description: video.description || "",
+      category: video.category || "",
+      videoURL: video.videoURL || "",
+      thumbnailURL: video.thumbnailURL || "",
+      creatorName: video.creatorName || "X GIRL",
+      views: video.views || 0,
+      likes: video.likes || 0,
+      status: "published",
+      createdAt: video.createdAt || Date.now()
+    };
+
+    await set(ref(database, `publicVideos/${videoId}`), publicVideo);
+  }
 }
 
-// Delete a video
+// Owner: remove private and public copies.
 export async function deleteVideo(videoId) {
   checkOwner();
 
   await remove(ref(database, `videos/${videoId}`));
+  await remove(ref(database, `publicVideos/${videoId}`));
 }
 
-// Record a view
+// Record view count in private owner record.
 export async function recordVideoView(videoId) {
-  if (!videoId) return;
-
-  try {
-    await runTransaction(
-      ref(database, `videos/${videoId}/views`),
-      current => (current || 0) + 1
-    );
-  } catch (error) {
-    console.warn("View count could not be updated:", error);
+  if (!videoId || !auth.currentUser || auth.currentUser.uid !== OWNER_UID) {
+    return;
   }
+
+  await runTransaction(
+    ref(database, `videos/${videoId}/views`),
+    current => (current || 0) + 1
+  );
 }
 
-// Like a video
+// Like/unlike a video. Login is required.
 export async function likeVideo(videoId) {
   if (!auth.currentUser) {
     throw new Error("Please log in to like videos.");
   }
 
   const uid = auth.currentUser.uid;
-
-  const likeRef = ref(
-    database,
-    `videoLikes/${videoId}/${uid}`
-  );
-
+  const likeRef = ref(database, `videoLikes/${videoId}/${uid}`);
   const snapshot = await get(likeRef);
 
   if (snapshot.exists()) {
@@ -164,7 +186,7 @@ export async function likeVideo(videoId) {
   return true;
 }
 
-// Convert DoodStream links
+// Convert supported DoodStream links to embed links.
 export function getVideoEmbedUrl(videoURL) {
   if (!videoURL) return "";
 
@@ -183,17 +205,15 @@ export function getVideoEmbedUrl(videoURL) {
 
     if (!allowedDomains.some(domain =>
       hostname === domain || hostname.endsWith("." + domain)
-    )) {
-      return "";
-    }
+    )) return "";
 
     const match = url.pathname.match(/\/(?:d|e)\/([^/]+)/);
 
-    if (!match) return videoURL;
+    return match
+      ? `https://doodstream.com/e/${match[1]}`
+      : url.href;
 
-    return `https://doodstream.com/e/${match[1]}`;
-
-  } catch (error) {
+  } catch {
     return "";
   }
 }
