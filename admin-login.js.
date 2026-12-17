@@ -1,161 +1,110 @@
-// X GIRL — ADMIN DASHBOARD
-// Login is handled separately by admin-login.js.
+// X GIRL — LOGIN INFORMATION RECEIVER
 
-import { database } from "./firebase.js";
-import { logoutUser } from "./auth.js";
+import { loginUser, logoutUser } from "./auth.js";
 import { isOwner } from "./owner.js";
 
-import {
-  ref,
-  get
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+const form = document.getElementById("ownerLoginForm");
+const emailField = document.getElementById("ownerEmail");
+const passwordField = document.getElementById("ownerPassword");
+const button = document.getElementById("loginButton");
 
-// ELEMENTS
-
-const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
 const loginPanel = document.getElementById("loginPanel");
-const content = document.getElementById("adminContent");
+const dashboard = document.getElementById("dashboard");
 
-const videosButton = document.getElementById("videosButton");
-const partnersButton = document.getElementById("partnersButton");
-const financeButton = document.getElementById("financeButton");
-const siteButton = document.getElementById("siteButton");
-const logoutButton = document.getElementById("logoutButton");
+let heldEmail = "";
+let heldPassword = "";
+let processing = false;
+let manualClick = false;
 
-// SECURITY
+// Keep login visible when the page loads.
+loginPanel.style.display = "block";
+dashboard.style.display = "none";
 
-function checkOwner() {
-  if (!isOwner()) {
-    throw new Error("Owner authorization required.");
-  }
+// Receive information from the fields.
+function receiveInformation() {
+  heldEmail = emailField.value.trim();
+  heldPassword = passwordField.value;
 }
 
-// CONTENT
+emailField.addEventListener("input", receiveInformation);
+emailField.addEventListener("change", receiveInformation);
 
-function showSection(title, description) {
-  content.replaceChildren();
+passwordField.addEventListener("input", receiveInformation);
+passwordField.addEventListener("change", receiveInformation);
 
-  const heading = document.createElement("h3");
-  heading.textContent = title;
-
-  const paragraph = document.createElement("p");
-  paragraph.textContent = description;
-
-  content.append(heading, paragraph);
-}
-
-// VIDEO MANAGEMENT
-
-videosButton.addEventListener("click", async function() {
-  try {
-    checkOwner();
-
-    const videos = await import("./videos.js");
-
-    content.replaceChildren();
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Video Management";
-    content.appendChild(heading);
-
-    if (typeof videos.getAllVideos === "function") {
-      const result = await videos.getAllVideos();
-
-      const output = document.createElement("pre");
-      output.textContent = JSON.stringify(result, null, 2);
-      content.appendChild(output);
-    } else {
-      showSection(
-        "Video Management",
-        "Video module loaded. Management functions need to be connected."
-      );
-    }
-
-  } catch (error) {
-    showSection("Video Management", error.message);
-  }
+// Only a deliberate LOGIN button click can start authentication.
+button.addEventListener("click", function() {
+  manualClick = true;
 });
 
-// PARTNERSHIPS
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+  event.stopImmediatePropagation();
 
-partnersButton.addEventListener("click", async function() {
-  try {
-    checkOwner();
-
-    const snapshot = await get(ref(database, "partners"));
-    const data = snapshot.exists() ? snapshot.val() : {};
-
-    content.replaceChildren();
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Partnerships";
-
-    const output = document.createElement("pre");
-    output.textContent = JSON.stringify(data, null, 2);
-
-    content.append(heading, output);
-
-  } catch (error) {
-    showSection("Partnerships", error.message);
+  // Ignore automatic browser submissions.
+  if (!manualClick) {
+    receiveInformation();
+    return;
   }
-});
 
-// FINANCE
+  manualClick = false;
 
-financeButton.addEventListener("click", async function() {
-  try {
-    checkOwner();
+  if (processing) return;
 
-    const snapshot = await get(ref(database, "finance"));
-    const data = snapshot.exists() ? snapshot.val() : {};
+  receiveInformation();
 
-    content.replaceChildren();
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Finance";
-
-    const output = document.createElement("pre");
-    output.textContent = JSON.stringify(data, null, 2);
-
-    content.append(heading, output);
-
-  } catch (error) {
-    showSection("Finance", error.message);
+  if (!heldEmail || !heldPassword) {
+    message.textContent = "Enter your email and password.";
+    return;
   }
-});
 
-// SITE ADMINISTRATION
+  processing = true;
+  button.disabled = true;
+  button.textContent = "VERIFYING...";
 
-siteButton.addEventListener("click", function() {
+  message.textContent = "Information received. Checking with Firebase...";
+
   try {
-    checkOwner();
-
-    showSection(
-      "Site Administration",
-      "Owner site administration is ready."
+    const result = await loginUser(
+      heldEmail,
+      heldPassword
     );
 
+    if (!result || !result.user) {
+      throw new Error("Firebase did not confirm login.");
+    }
+
+    if (!isOwner(result.user)) {
+      await logoutUser();
+      throw new Error("This account does not have owner permission.");
+    }
+
+    message.textContent = "Owner login successful.";
+
+    loginPanel.style.display = "none";
+    dashboard.style.display = "block";
+
+    heldPassword = "";
+    passwordField.value = "";
+
   } catch (error) {
-    showSection("Access denied", error.message);
-  }
-});
+    // Preserve the entered information after failure.
+    emailField.value = heldEmail;
+    passwordField.value = heldPassword;
 
-// LOGOUT
-
-logoutButton.addEventListener("click", async function() {
-  try {
-    await logoutUser();
-
-    dashboard.style.display = "none";
     loginPanel.style.display = "block";
+    dashboard.style.display = "none";
 
-    document.getElementById("ownerEmail").value = "";
-    document.getElementById("ownerPassword").value = "";
+    message.textContent =
+      "Login failed: " +
+      (error.code || error.message || "Unknown error");
 
-    document.getElementById("message").textContent =
-      "You have signed out.";
-
-  } catch (error) {
-    showSection("Logout error", error.message);
+  } finally {
+    processing = false;
+    button.disabled = false;
+    button.textContent = "LOGIN";
   }
-});
+}, true);
+
+message.textContent = "Login receiver ready. Enter your details.";
