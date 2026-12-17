@@ -21,6 +21,10 @@ const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 const adminContent = document.getElementById("adminContent");
+const loginForm = document.getElementById("ownerLoginForm");
+const loginButton = loginForm.querySelector('button[type="submit"]');
+
+let loginInProgress = false;
 
 function showLogin() {
   loginPanel.style.display = "block";
@@ -33,7 +37,21 @@ function showDashboard() {
 }
 
 function checkOwner() {
-  if (!isOwner()) throw new Error("Owner access required.");
+  if (!isOwner()) {
+    throw new Error("Owner access required.");
+  }
+}
+
+function showSection(title, description) {
+  adminContent.replaceChildren();
+
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+
+  const paragraph = document.createElement("p");
+  paragraph.textContent = description;
+
+  adminContent.append(heading, paragraph);
 }
 
 function makeField(label, name, type = "text", required = false) {
@@ -62,60 +80,57 @@ function makeButton(label, callback) {
   return button;
 }
 
-function showSection(title, description) {
-  adminContent.replaceChildren();
-
-  const heading = document.createElement("h2");
-  heading.textContent = title;
-
-  const paragraph = document.createElement("p");
-  paragraph.textContent = description;
-
-  adminContent.append(heading, paragraph);
+function showError(error) {
+  alert(error?.message || "Something went wrong.");
 }
 
+// VIDEO MANAGEMENT
 async function showVideos() {
-  checkOwner();
-  showSection("Video Management", "Add, review and publish videos.");
-
-  const form = document.createElement("form");
-
-  form.append(
-    makeField("Video title", "title", "text", true),
-    makeField("DoodStream video link", "videoURL", "url", true),
-    makeField("Cover image URL", "thumbnailURL", "url", true),
-    makeField("Category", "category"),
-    makeField("Description", "description"),
-    makeField("Creator name", "creatorName"),
-    makeField("Creator email (private)", "creatorEmail", "email")
-  );
-
-  const save = document.createElement("button");
-  save.type = "submit";
-  save.textContent = "SAVE VIDEO";
-  form.append(save);
-
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    try {
-      checkOwner();
-      await addVideo(Object.fromEntries(new FormData(form).entries()));
-      alert("Video saved privately.");
-      form.reset();
-      await showVideos();
-    } catch (error) {
-      alert(error.message);
-    }
-  });
-
-  adminContent.append(form);
-
-  const heading = document.createElement("h3");
-  heading.textContent = "Saved Videos";
-  adminContent.append(heading);
-
   try {
+    checkOwner();
+    showSection("Video Management", "Add, review and publish videos.");
+
+    const form = document.createElement("form");
+
+    form.append(
+      makeField("Video title", "title", "text", true),
+      makeField("DoodStream video link", "videoURL", "url", true),
+      makeField("Cover image URL", "thumbnailURL", "url", true),
+      makeField("Category", "category"),
+      makeField("Description", "description"),
+      makeField("Creator name", "creatorName"),
+      makeField("Creator email (private)", "creatorEmail", "email")
+    );
+
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.textContent = "SAVE VIDEO";
+    form.append(save);
+    adminContent.append(form);
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      try {
+        checkOwner();
+        save.disabled = true;
+        save.textContent = "SAVING...";
+
+        await addVideo(Object.fromEntries(new FormData(form).entries()));
+
+        alert("Video saved privately.");
+        await showVideos();
+      } catch (error) {
+        showError(error);
+        save.disabled = false;
+        save.textContent = "SAVE VIDEO";
+      }
+    });
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Saved Videos";
+    adminContent.append(heading);
+
     const videos = await getAllVideos();
 
     if (!videos.length) {
@@ -125,7 +140,8 @@ async function showVideos() {
 
     videos.forEach(video => {
       const item = document.createElement("div");
-      item.style.cssText = "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
+      item.style.cssText =
+        "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
 
       const title = document.createElement("h3");
       title.textContent = video.title || "Untitled";
@@ -157,7 +173,7 @@ async function showVideos() {
             alert("Video published.");
             await showVideos();
           } catch (error) {
-            alert(error.message);
+            showError(error);
           }
         }));
       }
@@ -170,7 +186,7 @@ async function showVideos() {
           await deleteVideo(video.id);
           await showVideos();
         } catch (error) {
-          alert(error.message);
+          showError(error);
         }
       }));
 
@@ -181,61 +197,66 @@ async function showVideos() {
   }
 }
 
+// PARTNERSHIPS
 async function showPartnerships() {
-  checkOwner();
-  showSection("Partnership Management", "Record partner platforms and their commercial agreements.");
-
-  const form = document.createElement("form");
-
-  form.append(
-    makeField("Partner platform name", "name", "text", true),
-    makeField("Partner website", "website", "url", true),
-    makeField("Partnership type", "type", "text", true),
-    makeField("Commission rate (%)", "commission", "number"),
-    makeField("Tracking or referral link", "trackingLink", "url"),
-    makeField("Agreement or terms URL", "termsURL", "url"),
-    makeField("Notes", "notes")
-  );
-
-  const save = document.createElement("button");
-  save.type = "submit";
-  save.textContent = "SAVE PARTNER";
-  form.append(save);
-
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    try {
-      checkOwner();
-      const data = Object.fromEntries(new FormData(form).entries());
-      const id = crypto.randomUUID();
-
-      await set(ref(database, "partners/" + id), {
-        name: data.name,
-        website: data.website,
-        type: data.type,
-        commission: Number(data.commission) || 0,
-        trackingLink: data.trackingLink || "",
-        termsURL: data.termsURL || "",
-        notes: data.notes || "",
-        createdAt: Date.now()
-      });
-
-      alert("Partner saved.");
-      form.reset();
-      await showPartnerships();
-    } catch (error) {
-      alert(error.message);
-    }
-  });
-
-  adminContent.append(form);
-
-  const heading = document.createElement("h3");
-  heading.textContent = "Saved Partners";
-  adminContent.append(heading);
-
   try {
+    checkOwner();
+    showSection(
+      "Partnership Management",
+      "Record partner platforms and their commercial agreements."
+    );
+
+    const form = document.createElement("form");
+
+    form.append(
+      makeField("Partner platform name", "name", "text", true),
+      makeField("Partner website", "website", "url", true),
+      makeField("Partnership type", "type", "text", true),
+      makeField("Commission rate (%)", "commission", "number"),
+      makeField("Tracking or referral link", "trackingLink", "url"),
+      makeField("Agreement or terms URL", "termsURL", "url"),
+      makeField("Notes", "notes")
+    );
+
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.textContent = "SAVE PARTNER";
+    form.append(save);
+    adminContent.append(form);
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      try {
+        checkOwner();
+        save.disabled = true;
+
+        const data = Object.fromEntries(new FormData(form).entries());
+        const id = crypto.randomUUID();
+
+        await set(ref(database, "partners/" + id), {
+          name: data.name,
+          website: data.website,
+          type: data.type,
+          commission: Number(data.commission) || 0,
+          trackingLink: data.trackingLink || "",
+          termsURL: data.termsURL || "",
+          notes: data.notes || "",
+          createdAt: Date.now()
+        });
+
+        alert("Partner saved.");
+        await showPartnerships();
+      } catch (error) {
+        showError(error);
+        save.disabled = false;
+      }
+    });
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Saved Partners";
+    adminContent.append(heading);
+
     const snapshot = await get(ref(database, "partners"));
 
     if (!snapshot.exists()) {
@@ -245,7 +266,8 @@ async function showPartnerships() {
 
     Object.entries(snapshot.val()).forEach(([id, partner]) => {
       const item = document.createElement("div");
-      item.style.cssText = "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
+      item.style.cssText =
+        "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
 
       const name = document.createElement("h3");
       name.textContent = partner.name || "Unnamed partner";
@@ -268,7 +290,7 @@ async function showPartnerships() {
           await remove(ref(database, "partners/" + id));
           await showPartnerships();
         } catch (error) {
-          alert(error.message);
+          showError(error);
         }
       }));
 
@@ -279,108 +301,102 @@ async function showPartnerships() {
   }
 }
 
+// FINANCES
 async function showFinance() {
-  checkOwner();
-  showSection("Finances & Commissions", "Record actual payments, earnings, commissions, expenses and withdrawals.");
+  try {
+    checkOwner();
+    showSection(
+      "Finances & Commissions",
+      "Record payments, earnings, commissions, expenses and withdrawals."
+    );
 
-  const form = document.createElement("form");
+    const form = document.createElement("form");
 
-  const typeWrapper = document.createElement("div");
-  const typeLabel = document.createElement("label");
-  const typeSelect = document.createElement("select");
+    function makeSelect(label, name, options) {
+      const wrapper = document.createElement("div");
+      const caption = document.createElement("label");
+      const select = document.createElement("select");
 
-  typeLabel.textContent = "Transaction type";
-  typeSelect.name = "type";
+      caption.textContent = label;
+      select.name = name;
 
-  [
-    ["income", "Income received"],
-    ["commission", "Partner commission"],
-    ["expense", "Business expense"],
-    ["withdrawal", "Withdrawal"]
-  ].forEach(([value, label]) => {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    typeSelect.append(option);
-  });
-
-  typeSelect.style.cssText =
-    "width:100%;padding:12px;margin:7px 0 14px;background:#090909;color:white;border:1px solid #555;border-radius:6px;";
-
-  typeWrapper.append(typeLabel, typeSelect);
-
-  const currencyWrapper = document.createElement("div");
-  const currencyLabel = document.createElement("label");
-  const currencySelect = document.createElement("select");
-
-  currencyLabel.textContent = "Currency";
-  currencySelect.name = "currency";
-
-  [["UGX", "UGX"], ["USD", "USD"]].forEach(([value, label]) => {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    currencySelect.append(option);
-  });
-
-  currencySelect.style.cssText = typeSelect.style.cssText;
-  currencyWrapper.append(currencyLabel, currencySelect);
-
-  form.append(
-    typeWrapper,
-    makeField("Amount", "amount", "number", true),
-    currencyWrapper,
-    makeField("Source or partner name", "source", "text", true),
-    makeField("Payment reference", "reference"),
-    makeField("Notes", "notes")
-  );
-
-  const save = document.createElement("button");
-  save.type = "submit";
-  save.textContent = "SAVE FINANCIAL RECORD";
-  form.append(save);
-
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    try {
-      checkOwner();
-
-      const data = Object.fromEntries(new FormData(form).entries());
-      const amount = Number(data.amount);
-
-      if (!Number.isFinite(amount) || amount <= 0) {
-        throw new Error("Enter a valid amount greater than zero.");
-      }
-
-      const id = crypto.randomUUID();
-
-      await set(ref(database, "finance/" + id), {
-        type: data.type,
-        amount,
-        currency: data.currency,
-        source: data.source,
-        reference: data.reference || "",
-        notes: data.notes || "",
-        status: "recorded",
-        createdAt: Date.now()
+      options.forEach(([value, text]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        select.append(option);
       });
 
-      alert("Financial record saved.");
-      form.reset();
-      await showFinance();
-    } catch (error) {
-      alert(error.message);
+      select.style.cssText =
+        "width:100%;padding:12px;margin:7px 0 14px;background:#090909;color:white;border:1px solid #555;border-radius:6px;";
+
+      wrapper.append(caption, select);
+      return wrapper;
     }
-  });
 
-  adminContent.append(form);
+    form.append(
+      makeSelect("Transaction type", "type", [
+        ["income", "Income received"],
+        ["commission", "Partner commission"],
+        ["expense", "Business expense"],
+        ["withdrawal", "Withdrawal"]
+      ]),
+      makeField("Amount", "amount", "number", true),
+      makeSelect("Currency", "currency", [
+        ["UGX", "UGX"],
+        ["USD", "USD"]
+      ]),
+      makeField("Source or partner name", "source", "text", true),
+      makeField("Payment reference", "reference"),
+      makeField("Notes", "notes")
+    );
 
-  const recordsHeading = document.createElement("h3");
-  recordsHeading.textContent = "Financial Records";
-  adminContent.append(recordsHeading);
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.textContent = "SAVE FINANCIAL RECORD";
+    form.append(save);
+    adminContent.append(form);
 
-  try {
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      try {
+        checkOwner();
+
+        const data = Object.fromEntries(new FormData(form).entries());
+        const amount = Number(data.amount);
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+          throw new Error("Enter an amount greater than zero.");
+        }
+
+        save.disabled = true;
+
+        const id = crypto.randomUUID();
+
+        await set(ref(database, "finance/" + id), {
+          type: data.type,
+          amount,
+          currency: data.currency,
+          source: data.source,
+          reference: data.reference || "",
+          notes: data.notes || "",
+          status: "recorded",
+          createdAt: Date.now()
+        });
+
+        alert("Financial record saved.");
+        await showFinance();
+      } catch (error) {
+        showError(error);
+        save.disabled = false;
+      }
+    });
+
+    const recordsHeading = document.createElement("h3");
+    recordsHeading.textContent = "Financial Records";
+    adminContent.append(recordsHeading);
+
     const snapshot = await get(ref(database, "finance"));
 
     if (!snapshot.exists()) {
@@ -396,8 +412,14 @@ async function showFinance() {
 
     records.forEach(record => {
       const currency = record.currency || "UGX";
+
       if (!totals[currency]) {
-        totals[currency] = { income: 0, commission: 0, expense: 0, withdrawal: 0 };
+        totals[currency] = {
+          income: 0,
+          commission: 0,
+          expense: 0,
+          withdrawal: 0
+        };
       }
 
       if (totals[currency][record.type] !== undefined) {
@@ -406,7 +428,8 @@ async function showFinance() {
     });
 
     const summary = document.createElement("div");
-    summary.style.cssText = "background:#222;padding:15px;margin:15px 0;border-radius:8px;";
+    summary.style.cssText =
+      "background:#222;padding:15px;margin:15px 0;border-radius:8px;";
 
     const summaryHeading = document.createElement("h3");
     summaryHeading.textContent = "Recorded Totals";
@@ -414,7 +437,9 @@ async function showFinance() {
 
     Object.entries(totals).forEach(([currency, values]) => {
       const line = document.createElement("p");
-      const net = values.income + values.commission - values.expense - values.withdrawal;
+      const net =
+        values.income + values.commission -
+        values.expense - values.withdrawal;
 
       line.textContent =
         currency +
@@ -431,7 +456,8 @@ async function showFinance() {
 
     records.forEach(record => {
       const item = document.createElement("div");
-      item.style.cssText = "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
+      item.style.cssText =
+        "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
 
       const title = document.createElement("h3");
       title.textContent = (record.type || "Transaction").toUpperCase();
@@ -449,7 +475,9 @@ async function showFinance() {
 
       const date = document.createElement("p");
       date.textContent = "Recorded: " +
-        new Date(record.createdAt).toLocaleString();
+        (record.createdAt
+          ? new Date(record.createdAt).toLocaleString()
+          : "Unknown");
 
       item.append(title, amount, source, reference, date);
 
@@ -467,7 +495,7 @@ async function showFinance() {
           await remove(ref(database, "finance/" + record.id));
           await showFinance();
         } catch (error) {
-          alert(error.message);
+          showError(error);
         }
       }));
 
@@ -478,8 +506,16 @@ async function showFinance() {
   }
 }
 
-document.getElementById("ownerLoginForm").addEventListener("submit", async event => {
+// OWNER LOGIN
+loginForm.addEventListener("submit", async event => {
   event.preventDefault();
+
+  if (loginInProgress) return;
+
+  loginInProgress = true;
+  loginButton.disabled = true;
+  loginButton.textContent = "CHECKING LOGIN...";
+  message.textContent = "Signing in...";
 
   try {
     const email = document.getElementById("ownerEmail").value.trim();
@@ -489,30 +525,50 @@ document.getElementById("ownerLoginForm").addEventListener("submit", async event
 
     if (!isOwner(result.user)) {
       await logoutUser();
-      message.textContent = "Access denied.";
-      return;
+      throw new Error("Access denied. This account is not the website owner.");
     }
 
-    message.textContent = "";
     document.getElementById("ownerPassword").value = "";
+    message.textContent = "";
     showDashboard();
-  } catch {
-    message.textContent = "Login failed. Check your credentials.";
+    showSection("Administration Dashboard", "Select an administration section.");
+  } catch (error) {
+    message.textContent = error.message || "Login failed. Check your credentials.";
+    showLogin();
+  } finally {
+    loginInProgress = false;
+    loginButton.disabled = false;
+    loginButton.textContent = "LOGIN";
   }
 });
 
+// FIREBASE LOGIN STATE
 monitorUser(user => {
   if (user && isOwner(user)) {
     showDashboard();
-  } else {
+    if (!adminContent.textContent.trim()) {
+      showSection("Administration Dashboard", "Select an administration section.");
+    }
+  } else if (!loginInProgress) {
     showLogin();
-    if (user) logoutUser();
+
+    if (user) {
+      logoutUser().catch(error => {
+        message.textContent = error.message;
+      });
+    }
   }
 });
 
+// DASHBOARD BUTTONS
 document.getElementById("logoutButton").addEventListener("click", async () => {
-  await logoutUser();
-  showLogin();
+  try {
+    await logoutUser();
+    message.textContent = "You have logged out.";
+    showLogin();
+  } catch (error) {
+    showError(error);
+  }
 });
 
 document.getElementById("videosButton").addEventListener("click", showVideos);
@@ -520,5 +576,16 @@ document.getElementById("partnersButton").addEventListener("click", showPartners
 document.getElementById("financeButton").addEventListener("click", showFinance);
 
 document.getElementById("siteButton").addEventListener("click", () => {
-  showSection("Site Administration", "Website settings will be connected next.");
+  try {
+    checkOwner();
+    showSection(
+      "Site Administration",
+      "Website settings will be connected next."
+    );
+  } catch (error) {
+    showError(error);
+  }
 });
+
+// Start with the login screen visible.
+showLogin();
