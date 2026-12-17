@@ -1,0 +1,161 @@
+// X GIRL — ADMIN DASHBOARD
+// Login is handled separately by admin-login.js.
+
+import { database } from "./firebase.js";
+import { logoutUser } from "./auth.js";
+import { isOwner } from "./owner.js";
+
+import {
+  ref,
+  get
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+// ELEMENTS
+
+const dashboard = document.getElementById("dashboard");
+const loginPanel = document.getElementById("loginPanel");
+const content = document.getElementById("adminContent");
+
+const videosButton = document.getElementById("videosButton");
+const partnersButton = document.getElementById("partnersButton");
+const financeButton = document.getElementById("financeButton");
+const siteButton = document.getElementById("siteButton");
+const logoutButton = document.getElementById("logoutButton");
+
+// SECURITY
+
+function checkOwner() {
+  if (!isOwner()) {
+    throw new Error("Owner authorization required.");
+  }
+}
+
+// CONTENT
+
+function showSection(title, description) {
+  content.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+
+  const paragraph = document.createElement("p");
+  paragraph.textContent = description;
+
+  content.append(heading, paragraph);
+}
+
+// VIDEO MANAGEMENT
+
+videosButton.addEventListener("click", async function() {
+  try {
+    checkOwner();
+
+    const videos = await import("./videos.js");
+
+    content.replaceChildren();
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Video Management";
+    content.appendChild(heading);
+
+    if (typeof videos.getAllVideos === "function") {
+      const result = await videos.getAllVideos();
+
+      const output = document.createElement("pre");
+      output.textContent = JSON.stringify(result, null, 2);
+      content.appendChild(output);
+    } else {
+      showSection(
+        "Video Management",
+        "Video module loaded. Management functions need to be connected."
+      );
+    }
+
+  } catch (error) {
+    showSection("Video Management", error.message);
+  }
+});
+
+// PARTNERSHIPS
+
+partnersButton.addEventListener("click", async function() {
+  try {
+    checkOwner();
+
+    const snapshot = await get(ref(database, "partners"));
+    const data = snapshot.exists() ? snapshot.val() : {};
+
+    content.replaceChildren();
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Partnerships";
+
+    const output = document.createElement("pre");
+    output.textContent = JSON.stringify(data, null, 2);
+
+    content.append(heading, output);
+
+  } catch (error) {
+    showSection("Partnerships", error.message);
+  }
+});
+
+// FINANCE
+
+financeButton.addEventListener("click", async function() {
+  try {
+    checkOwner();
+
+    const snapshot = await get(ref(database, "finance"));
+    const data = snapshot.exists() ? snapshot.val() : {};
+
+    content.replaceChildren();
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Finance";
+
+    const output = document.createElement("pre");
+    output.textContent = JSON.stringify(data, null, 2);
+
+    content.append(heading, output);
+
+  } catch (error) {
+    showSection("Finance", error.message);
+  }
+});
+
+// SITE ADMINISTRATION
+
+siteButton.addEventListener("click", function() {
+  try {
+    checkOwner();
+
+    showSection(
+      "Site Administration",
+      "Owner site administration is ready."
+    );
+
+  } catch (error) {
+    showSection("Access denied", error.message);
+  }
+});
+
+// LOGOUT
+
+logoutButton.addEventListener("click", async function() {
+  try {
+    await logoutUser();
+
+    dashboard.style.display = "none";
+    loginPanel.style.display = "block";
+
+    document.getElementById("ownerEmail").value = "";
+    document.getElementById("ownerPassword").value = "";
+
+    document.getElementById("message").textContent =
+      "You have signed out.";
+
+  } catch (error) {
+    showSection("Logout error", error.message);
+  }
+});
