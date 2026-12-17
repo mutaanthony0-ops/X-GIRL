@@ -1,76 +1,115 @@
 
+import { auth, database } from "./firebase.js";
+
 import {
-  addRecord,
-  readData
-} from "./database.js";
+  ref,
+  push,
+  set,
+  get
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-import { auth } from "./firebase.js";
-
-// Available subscription plans
-export const subscriptionPlans = {
+export const SUBSCRIPTION_PLANS = {
   weekly: {
-    name: "Weekly",
-    durationDays: 7
+    id: "weekly",
+    name: "Weekly Premium",
+    durationDays: 7,
+    amountUGX: 5000
   },
+
   monthly: {
-    name: "Monthly",
-    durationDays: 30
+    id: "monthly",
+    name: "Monthly Premium",
+    durationDays: 30,
+    amountUGX: 15000
   },
+
   yearly: {
-    name: "Yearly",
-    durationDays: 365
+    id: "yearly",
+    name: "Yearly Premium",
+    durationDays: 365,
+    amountUGX: 120000
   }
 };
 
-// Create a subscription request
+// SUBMIT A PREMIUM SUBSCRIPTION REQUEST
 export async function requestSubscription(planId) {
   const user = auth.currentUser;
 
   if (!user) {
-    throw new Error("Please log in first.");
+    throw new Error("Please log in to request Premium.");
   }
 
-  const plan = subscriptionPlans[planId];
+  const plan = SUBSCRIPTION_PLANS[planId];
 
   if (!plan) {
     throw new Error("Invalid subscription plan.");
   }
 
-  const requestId = await addRecord("subscriptionRequests", {
-    userId: user.uid,
-    planId,
-    planName: plan.name,
-    status: "pending",
-    createdAt: Date.now()
-  });
+  const requestRef = push(
+    ref(database, "subscriptionRequests")
+  );
 
-  return requestId;
+  const request = {
+    requestId: requestRef.key,
+    userId: user.uid,
+    email: user.email || "",
+    planId: plan.id,
+    planName: plan.name,
+    durationDays: plan.durationDays,
+    amountUGX: plan.amountUGX,
+    status: "pending",
+    paymentStatus: "unpaid",
+    createdAt: Date.now()
+  };
+
+  await set(requestRef, request);
+
+  return request;
 }
 
-// Check a user's subscription
+// GET THE CUSTOMER'S ACTIVE SUBSCRIPTION
 export async function getMySubscription() {
   const user = auth.currentUser;
 
-  if (!user) return null;
-
-  const subscription = await readData(
-    `subscriptions/${user.uid}`
-  );
-
-  if (!subscription || subscription.status !== "active") {
+  if (!user) {
     return null;
   }
 
-  if (subscription.expiresAt <= Date.now()) {
+  const subscriptionRef = ref(
+    database,
+    `subscriptions/${user.uid}`
+  );
+
+  const snapshot = await get(subscriptionRef);
+
+  if (!snapshot.exists()) {
+    return null;
+  }
+
+  const subscription = snapshot.val();
+
+  if (subscription.status !== "active") {
+    return null;
+  }
+
+  if (
+    subscription.expiresAt &&
+    subscription.expiresAt <= Date.now()
+  ) {
     return null;
   }
 
   return subscription;
 }
 
-// Check whether a user has premium access
+// CHECK PREMIUM ACCESS
 export async function hasPremiumAccess() {
   const subscription = await getMySubscription();
 
   return Boolean(subscription);
+}
+
+// GET ALL AVAILABLE PLANS
+export function getSubscriptionPlans() {
+  return Object.values(SUBSCRIPTION_PLANS);
 }
