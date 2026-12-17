@@ -1,159 +1,144 @@
-// X GIRL — MAIN WEBSITE CONTROLLER
 
 import "./age-gate.js";
-import { displayVideos } from "./display.js";
+import "./display.js";
 import "./ad-gate.js";
 import "./player-init.js";
 import "./premium.js";
-import "./partnership-display.js";
 
 import { monitorUser } from "./auth.js";
 import { getVideos } from "./videos.js";
-import { getPartnerships } from "./partnerships.js";
 import { trackPageVisit } from "./analytics.js";
+import { displayVideos } from "./display.js";
 
+const VIDEO_GRID_ID = "videoGrid";
+const PAGINATION_ID = "xgirlPagination";
 const VIDEOS_PER_PAGE = 6;
 
 let allVideos = [];
 let currentPage = 1;
 
-function createPagination(totalPages) {
-  let pagination = document.getElementById("xgirlPagination");
+const videoGrid = document.getElementById(VIDEO_GRID_ID);
+const pagination = document.getElementById(PAGINATION_ID);
 
-  if (!pagination) {
-    pagination = document.createElement("div");
-    pagination.id = "xgirlPagination";
-
-    const videoGrid = document.getElementById("videoGrid");
-
-    if (videoGrid) {
-      videoGrid.insertAdjacentElement("afterend", pagination);
-    }
+function showMessage(message) {
+  if (videoGrid) {
+    videoGrid.textContent = message;
   }
+}
 
+function renderPagination() {
   if (!pagination) return;
 
-  pagination.innerHTML = "";
+  pagination.replaceChildren();
+
+  const totalPages = Math.ceil(allVideos.length / VIDEOS_PER_PAGE);
 
   if (totalPages <= 1) return;
 
-  Object.assign(pagination.style, {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: "18px",
-    margin: "25px 0",
-    flexWrap: "wrap"
-  });
+  for (let page = 1; page <= totalPages; page++) {
+    const button = document.createElement("button");
 
-  const buttonStyle = `
-    background:#e94b9a;
-    color:white;
-    border:0;
-    border-radius:6px;
-    padding:11px 18px;
-    font-weight:bold;
-    cursor:pointer;
-  `;
+    button.type = "button";
+    button.textContent = String(page);
 
-  const previous = document.createElement("button");
-  previous.textContent = "PREVIOUS";
-  previous.style.cssText = buttonStyle;
-  previous.disabled = currentPage === 1;
-
-  previous.addEventListener("click", () => {
-    if (currentPage > 1) {
-      currentPage--;
-      showVideoPage();
-      document.getElementById("videoGrid")
-        ?.scrollIntoView({ behavior: "smooth" });
+    if (page === currentPage) {
+      button.classList.add("active");
+      button.setAttribute("aria-current", "page");
     }
-  });
 
-  const pageLabel = document.createElement("span");
-  pageLabel.textContent = `PAGE ${currentPage} OF ${totalPages}`;
-  pageLabel.style.color = "#ffffff";
+    button.addEventListener("click", () => {
+      currentPage = page;
+      renderCurrentPage();
 
-  const next = document.createElement("button");
-  next.textContent = "NEXT";
-  next.style.cssText = buttonStyle;
-  next.disabled = currentPage === totalPages;
+      document.getElementById("videos")?.scrollIntoView({
+        behavior: "smooth"
+      });
+    });
 
-  next.addEventListener("click", () => {
-    if (currentPage < totalPages) {
-      currentPage++;
-      showVideoPage();
-      document.getElementById("videoGrid")
-        ?.scrollIntoView({ behavior: "smooth" });
-    }
-  });
-
-  pagination.append(previous, pageLabel, next);
+    pagination.appendChild(button);
+  }
 }
 
-function showVideoPage() {
+function renderCurrentPage() {
+  if (!videoGrid) return;
+
   const start = (currentPage - 1) * VIDEOS_PER_PAGE;
   const pageVideos = allVideos.slice(
     start,
     start + VIDEOS_PER_PAGE
   );
 
+  if (!pageVideos.length) {
+    showMessage("No videos available yet.");
+    if (pagination) pagination.replaceChildren();
+    return;
+  }
+
   displayVideos(pageVideos);
-
-  const totalPages = Math.ceil(
-    allVideos.length / VIDEOS_PER_PAGE
-  );
-
-  createPagination(totalPages);
+  renderPagination();
 }
 
-async function initializeXGirl() {
+async function loadVideos() {
+  if (!videoGrid) {
+    console.error("The videoGrid element is missing from index.html.");
+    return;
+  }
+
+  showMessage("Loading videos...");
+
   try {
-    trackPageVisit("home");
-
-    monitorUser((user) => {
-      window.dispatchEvent(
-        new CustomEvent("xgirl:auth", {
-          detail: { user }
-        })
-      );
-    });
-
-    const videoGrid = document.getElementById("videoGrid");
-
-    if (videoGrid) {
-      videoGrid.innerHTML = "<p>Loading videos...</p>";
-    }
-
-    const [videos, partnerships] = await Promise.all([
-      getVideos(),
-      getPartnerships()
-    ]);
+    const videos = await getVideos();
 
     allVideos = Array.isArray(videos) ? videos : [];
     currentPage = 1;
 
-    showVideoPage();
+    if (allVideos.length === 0) {
+      showMessage("No published videos available yet.");
+      if (pagination) pagination.replaceChildren();
+      return;
+    }
 
-    window.dispatchEvent(
-      new CustomEvent("xgirl:content", {
-        detail: {
-          videos: allVideos,
-          partnerships
-        }
-      })
-    );
+    renderCurrentPage();
 
   } catch (error) {
-    console.error("X GIRL initialization error:", error);
-
-    const videoGrid = document.getElementById("videoGrid");
-
-    if (videoGrid) {
-      videoGrid.innerHTML =
-        '<p style="color:#ff7777;">Unable to load videos. Please refresh and try again.</p>';
-    }
+    console.error("X GIRL video loading error:", error);
+    showMessage("Videos could not load. Please try again later.");
   }
+}
+
+function initializeAuthentication() {
+  try {
+    monitorUser((user) => {
+      document.dispatchEvent(
+        new CustomEvent("xgirl:authentication-changed", {
+          detail: {
+            signedIn: Boolean(user),
+            user: user || null
+          }
+        })
+      );
+    });
+  } catch (error) {
+    console.error("Authentication initialization error:", error);
+  }
+}
+
+async function initializeAnalytics() {
+  try {
+    await trackPageVisit();
+  } catch (error) {
+    console.warn("Page analytics unavailable:", error);
+  }
+}
+
+async function initializeXGirl() {
+  initializeAuthentication();
+
+  await initializeAnalytics();
+
+  await loadVideos();
+
+  console.log("X GIRL homepage initialized.");
 }
 
 initializeXGirl();
