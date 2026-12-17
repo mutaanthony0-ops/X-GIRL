@@ -1,132 +1,116 @@
+// X GIRL — VIDEO PLAYER
+import {
+  getVideoEmbedUrl,
+  recordVideoView
+} from "./videos.js";
+
 let playerOverlay = null;
-let currentVideo = null;
 
 function closePlayer() {
-  if (!playerOverlay) return;
-
-  const videoElement = playerOverlay.querySelector("video");
-
-  if (videoElement) {
-    videoElement.pause();
-    videoElement.removeAttribute("src");
-    videoElement.load();
+  if (playerOverlay) {
+    playerOverlay.remove();
+    playerOverlay = null;
   }
-
-  playerOverlay.remove();
-  playerOverlay = null;
-  currentVideo = null;
 }
 
-function getVideoURL(video) {
-  return (
-    video.videoURL ||
-    video.videoUrl ||
-    video.mediaURL ||
-    video.mediaUrl ||
-    video.downloadURL ||
-    video.url ||
-    ""
-  );
-}
+function openPlayer(videoData) {
+  const video = videoData?.video || videoData;
 
-function openPlayer(video) {
   if (!video) return;
 
-  const videoURL = getVideoURL(video);
+  const videoURL =
+    video.videoURL ||
+    video.videoUrl ||
+    video.url ||
+    video.embedURL ||
+    video.embedUrl ||
+    "";
 
-  if (!videoURL) {
-    alert("This video does not have a valid video URL.");
+  const embedURL = getVideoEmbedUrl(videoURL);
+
+  if (!embedURL) {
+    alert("This video link is invalid or unsupported.");
     return;
   }
 
   closePlayer();
-  currentVideo = video;
 
   playerOverlay = document.createElement("div");
+  playerOverlay.id = "xgirlPlayerOverlay";
 
-  playerOverlay.style.cssText = `
-    position:fixed;
-    inset:0;
-    z-index:99999;
-    background:#000;
-    display:flex;
-    flex-direction:column;
-    color:#fff;
-    font-family:Arial,sans-serif;
-  `;
+  Object.assign(playerOverlay.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "99999",
+    background: "rgba(0,0,0,0.96)",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "12px"
+  });
 
-  const header = document.createElement("div");
+  const topBar = document.createElement("div");
 
-  header.style.cssText = `
-    height:55px;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    padding:0 15px;
-    background:#111;
-  `;
-
-  const title = document.createElement("div");
-  title.textContent = video.title || "X GIRL";
-  title.style.cssText = `
-    font-size:16px;
-    font-weight:bold;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-  `;
+  Object.assign(topBar.style, {
+    width: "100%",
+    maxWidth: "1000px",
+    display: "flex",
+    justifyContent: "flex-end",
+    marginBottom: "10px"
+  });
 
   const closeButton = document.createElement("button");
-  closeButton.textContent = "✕";
-  closeButton.style.cssText = `
-    background:#e94b9a;
-    color:white;
-    border:0;
-    border-radius:6px;
-    padding:9px 15px;
-    font-size:18px;
-    cursor:pointer;
-  `;
+  closeButton.textContent = "✕ CLOSE";
+
+  Object.assign(closeButton.style, {
+    background: "#e94b9a",
+    color: "#fff",
+    border: "0",
+    borderRadius: "6px",
+    padding: "10px 18px",
+    fontWeight: "bold",
+    cursor: "pointer"
+  });
 
   closeButton.addEventListener("click", closePlayer);
+  topBar.appendChild(closeButton);
 
-  header.append(title, closeButton);
+  const frame = document.createElement("iframe");
 
-  const videoElement = document.createElement("video");
+  frame.src = embedURL;
+  frame.title = video.title || "X GIRL Video";
+  frame.allow =
+    "autoplay; fullscreen; picture-in-picture; encrypted-media";
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
 
-  videoElement.src = videoURL;
-  videoElement.controls = true;
-  videoElement.autoplay = true;
-  videoElement.playsInline = true;
-  videoElement.preload = "metadata";
-
-  videoElement.style.cssText = `
-    width:100%;
-    height:calc(100% - 55px);
-    object-fit:contain;
-    background:#000;
-  `;
-
-  videoElement.addEventListener("error", () => {
-    alert("Unable to play this video. Please check the video file or URL.");
+  Object.assign(frame.style, {
+    width: "100%",
+    maxWidth: "1000px",
+    aspectRatio: "16 / 9",
+    border: "0",
+    background: "#000",
+    borderRadius: "8px"
   });
 
-  playerOverlay.append(header, videoElement);
+  playerOverlay.appendChild(topBar);
+  playerOverlay.appendChild(frame);
   document.body.appendChild(playerOverlay);
 
-  videoElement.play().catch(() => {
-    // The viewer can press Play if automatic playback is blocked.
-  });
+  if (video.id) {
+    recordVideoView(video.id).catch(error => {
+      console.error("Could not record video view:", error);
+    });
+  }
 }
 
-// Playback is allowed only after the advertisement gate approves it.
-window.addEventListener("xgirl:play-approved-video", (event) => {
-  openPlayer(event.detail?.video);
+document.addEventListener("xgirl:play-approved-video", event => {
+  openPlayer(event.detail);
 });
 
-// Close the player with the Escape key.
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && playerOverlay) {
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
     closePlayer();
   }
 });
