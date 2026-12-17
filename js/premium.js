@@ -7,137 +7,108 @@ import {
 
 import {
   requestSubscription,
-  getMySubscription
+  getMySubscription,
+  SUBSCRIPTION_PLANS
 } from "./subscriptions.js";
 
 let currentUser = null;
 let selectedPlan = null;
 
 const plans = [
-  { id: "weekly", name: "Weekly Premium", period: "7 days" },
-  { id: "monthly", name: "Monthly Premium", period: "30 days" },
-  { id: "yearly", name: "Yearly Premium", period: "365 days" }
+  SUBSCRIPTION_PLANS.weekly,
+  SUBSCRIPTION_PLANS.monthly,
+  SUBSCRIPTION_PLANS.yearly
 ];
 
 monitorUser((user) => {
   currentUser = user || null;
 });
 
-function showMessage(element, message, isError = false) {
-  element.textContent = message;
-  element.style.color = isError ? "#ff6b6b" : "#65d98b";
-}
-
-function closeLoginModal() {
+function closeModal() {
   document.getElementById("xgirlLoginModal")?.remove();
 }
 
-async function submitSubscription() {
+async function submitRequest() {
   if (!selectedPlan) return;
 
   try {
-    const result = await requestSubscription(selectedPlan.id);
-
-    closeLoginModal();
+    await requestSubscription(selectedPlan.id);
+    closeModal();
 
     alert(
-      "Your Premium subscription request has been submitted. " +
-      "Please wait for approval."
+      "Your subscription request has been recorded. " +
+      "Card payment checkout will be available once the payment provider is connected."
     );
-
-    console.log("Subscription request:", result);
   } catch (error) {
-    console.error("Subscription error:", error);
-    alert(error.message || "Could not submit your subscription request.");
+    alert(error.message || "Unable to submit your request.");
   }
 }
 
-function openLoginModal() {
+function openAccountModal() {
   if (document.getElementById("xgirlLoginModal")) return;
 
   const modal = document.createElement("div");
   modal.id = "xgirlLoginModal";
 
   modal.style.cssText = `
-    position:fixed;
-    inset:0;
-    z-index:99999;
-    background:rgba(0,0,0,.88);
-    display:flex;
-    align-items:center;
-    justify-content:center;
+    position:fixed;inset:0;z-index:99999;
+    background:rgba(0,0,0,.9);
+    display:flex;align-items:center;justify-content:center;
     padding:18px;
   `;
 
   modal.innerHTML = `
     <div style="
-      background:#171717;
-      color:white;
-      width:100%;
-      max-width:400px;
-      padding:25px;
-      border-radius:14px;
-      box-sizing:border-box;
-      position:relative;
+      background:#191919;color:white;width:100%;
+      max-width:400px;padding:25px;border-radius:12px;
+      box-sizing:border-box;position:relative;
     ">
-      <button id="xgirlCloseLogin" style="
-        position:absolute;
-        right:14px;
-        top:12px;
-        background:none;
-        color:white;
-        border:0;
-        font-size:25px;
-        cursor:pointer;
+      <button id="closeAccount" style="
+        position:absolute;right:12px;top:10px;
+        background:none;color:white;border:0;font-size:25px;
       ">×</button>
 
-      <h2 style="color:#ed4c9b;margin-top:5px;">
-        Premium Account
-      </h2>
-
-      <p id="xgirlSelectedPlan" style="color:#ccc;"></p>
+      <h2 style="color:#ed4c9b;">Premium Account</h2>
+      <p id="selectedPlanText" style="color:#ccc;"></p>
 
       <div style="display:flex;gap:10px;margin:20px 0;">
-        <button id="xgirlLoginTab" style="
+        <button id="loginTab" style="
           flex:1;padding:12px;background:#ed4c9b;
           color:white;border:0;border-radius:6px;
         ">LOGIN</button>
 
-        <button id="xgirlRegisterTab" style="
+        <button id="registerTab" style="
           flex:1;padding:12px;background:#333;
           color:white;border:0;border-radius:6px;
         ">REGISTER</button>
       </div>
 
-      <form id="xgirlAccountForm">
-        <input id="xgirlEmail" type="email"
+      <form id="accountForm">
+        <input id="accountEmail" type="email"
           placeholder="Email address" required
           autocomplete="email"
           style="
             width:100%;padding:13px;margin-bottom:12px;
-            box-sizing:border-box;border-radius:6px;
-            border:1px solid #555;background:#252525;color:white;
+            box-sizing:border-box;background:#292929;
+            color:white;border:1px solid #555;border-radius:6px;
           ">
 
-        <input id="xgirlPassword" type="password"
-          placeholder="Password (at least 6 characters)" required
-          minlength="6"
+        <input id="accountPassword" type="password"
+          placeholder="Password" required minlength="6"
           autocomplete="current-password"
           style="
             width:100%;padding:13px;margin-bottom:15px;
-            box-sizing:border-box;border-radius:6px;
-            border:1px solid #555;background:#252525;color:white;
+            box-sizing:border-box;background:#292929;
+            color:white;border:1px solid #555;border-radius:6px;
           ">
 
-        <button id="xgirlSubmitAccount" type="submit" style="
+        <button id="accountSubmit" type="submit" style="
           width:100%;padding:14px;background:#ed4c9b;
-          color:white;border:0;border-radius:6px;
-          font-weight:bold;cursor:pointer;
+          color:white;border:0;border-radius:6px;font-weight:bold;
         ">LOGIN AND CONTINUE</button>
       </form>
 
-      <p id="xgirlAccountMessage"
-        style="font-size:14px;margin-top:15px;"></p>
+      <p id="accountMessage" style="font-size:14px;"></p>
     </div>
   `;
 
@@ -145,175 +116,169 @@ function openLoginModal() {
 
   let mode = "login";
 
-  const form = modal.querySelector("#xgirlAccountForm");
-  const emailInput = modal.querySelector("#xgirlEmail");
-  const passwordInput = modal.querySelector("#xgirlPassword");
-  const message = modal.querySelector("#xgirlAccountMessage");
-  const submitButton = modal.querySelector("#xgirlSubmitAccount");
-  const loginTab = modal.querySelector("#xgirlLoginTab");
-  const registerTab = modal.querySelector("#xgirlRegisterTab");
+  const form = modal.querySelector("#accountForm");
+  const email = modal.querySelector("#accountEmail");
+  const password = modal.querySelector("#accountPassword");
+  const message = modal.querySelector("#accountMessage");
+  const submit = modal.querySelector("#accountSubmit");
 
-  modal.querySelector("#xgirlSelectedPlan").textContent =
-    "Selected plan: " + selectedPlan.name;
+  modal.querySelector("#selectedPlanText").textContent =
+    `${selectedPlan.name} — $${selectedPlan.amountUSD.toFixed(2)} USD`;
 
   function setMode(nextMode) {
     mode = nextMode;
 
-    loginTab.style.background =
+    modal.querySelector("#loginTab").style.background =
       mode === "login" ? "#ed4c9b" : "#333";
 
-    registerTab.style.background =
+    modal.querySelector("#registerTab").style.background =
       mode === "register" ? "#ed4c9b" : "#333";
 
-    submitButton.textContent =
-      mode === "login" ? "LOGIN AND CONTINUE" : "CREATE ACCOUNT AND CONTINUE";
+    submit.textContent = mode === "login"
+      ? "LOGIN AND CONTINUE"
+      : "CREATE ACCOUNT AND CONTINUE";
 
-    passwordInput.autocomplete =
+    password.autocomplete =
       mode === "login" ? "current-password" : "new-password";
 
     message.textContent = "";
   }
 
-  loginTab.addEventListener("click", () => setMode("login"));
-  registerTab.addEventListener("click", () => setMode("register"));
+  modal.querySelector("#loginTab").onclick =
+    () => setMode("login");
 
-  modal.querySelector("#xgirlCloseLogin").addEventListener(
-    "click",
-    closeLoginModal
-  );
+  modal.querySelector("#registerTab").onclick =
+    () => setMode("register");
+
+  modal.querySelector("#closeAccount").onclick = closeModal;
 
   modal.addEventListener("click", (event) => {
-    if (event.target === modal) closeLoginModal();
+    if (event.target === modal) closeModal();
   });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    const email = emailInput.value.trim();
-    const password = passwordInput.value;
-
-    submitButton.disabled = true;
-    submitButton.textContent = "PLEASE WAIT...";
+    submit.disabled = true;
+    submit.textContent = "PLEASE WAIT...";
 
     try {
       if (mode === "register") {
-        await registerUser(email, password);
+        await registerUser(email.value.trim(), password.value);
       } else {
-        await loginUser(email, password);
+        await loginUser(email.value.trim(), password.value);
       }
 
-      showMessage(message, "Account confirmed. Submitting your request...");
+      const existing = await getMySubscription();
 
-      await submitSubscription();
+      if (existing) {
+        message.textContent = "You already have an active subscription.";
+        submit.disabled = false;
+        submit.textContent = "CONTINUE";
+        return;
+      }
+
+      await submitRequest();
 
     } catch (error) {
-      console.error("Premium account error:", error);
+      message.textContent =
+        error.message || "Unable to continue. Check your details.";
 
-      showMessage(
-        message,
-        error.message || "Unable to continue. Please check your details.",
-        true
-      );
-
-      submitButton.disabled = false;
-      submitButton.textContent =
-        mode === "login"
-          ? "LOGIN AND CONTINUE"
-          : "CREATE ACCOUNT AND CONTINUE";
+      submit.disabled = false;
+      submit.textContent = mode === "login"
+        ? "LOGIN AND CONTINUE"
+        : "CREATE ACCOUNT AND CONTINUE";
     }
   });
 }
 
-async function choosePremiumPlan(plan) {
-  selectedPlan = plan;
-
-  if (!currentUser) {
-    openLoginModal();
-    return;
-  }
-
-  try {
-    const subscription = await getMySubscription();
-
-    if (subscription) {
-      alert("You already have an active Premium subscription.");
-      return;
-    }
-
-    await submitSubscription();
-
-  } catch (error) {
-    console.error("Premium error:", error);
-    alert(error.message || "Could not continue. Please try again.");
-  }
-}
-
-function renderPremiumSection() {
+function renderPremium() {
   const section = document.getElementById("premium");
 
   if (!section) {
-    console.error("Premium section not found in index.html");
+    console.error("Premium section not found.");
     return;
   }
 
   section.innerHTML = `
     <div style="
-      max-width:1000px;
-      margin:auto;
-      padding:35px 15px;
+      max-width:1000px;margin:auto;padding:35px 15px;
       text-align:center;
     ">
       <h2 style="color:#ed4c9b;">X GIRL PREMIUM</h2>
 
       <p style="color:#ccc;">
-        Choose a Premium subscription plan.
-        Sign in or create an account only when you choose a plan.
+        Choose your subscription plan. Prices are displayed in USD.
       </p>
 
-      <div id="xgirlPremiumPlans" style="
+      <div style="
         display:grid;
         grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
-        gap:18px;
-        margin-top:25px;
+        gap:18px;margin-top:25px;
       ">
-        ${plans.map((plan) => `
+        ${plans.map(plan => `
           <div style="
-            background:#191919;
-            border:1px solid #393939;
-            border-radius:12px;
-            padding:24px 15px;
+            background:#191919;border:1px solid #393939;
+            border-radius:12px;padding:25px 15px;
           ">
             <h3 style="color:white;">${plan.name}</h3>
-            <p style="color:#bbb;">${plan.period}</p>
-            <button
-              type="button"
+
+            <div style="
+              color:#ed4c9b;font-size:30px;
+              font-weight:bold;margin:15px 0;
+            ">
+              $${plan.amountUSD.toFixed(2)}
+            </div>
+
+            <p style="color:#bbb;">${plan.durationDays} days</p>
+
+            <button type="button"
               data-plan="${plan.id}"
               style="
-                width:100%;
-                padding:13px;
-                border:0;
-                border-radius:7px;
-                background:#ed4c9b;
-                color:white;
-                font-weight:bold;
-                cursor:pointer;
-              "
-            >CHOOSE PLAN</button>
+                width:100%;padding:13px;background:#ed4c9b;
+                color:white;border:0;border-radius:7px;
+                font-weight:bold;cursor:pointer;
+              ">
+              CHOOSE PLAN
+            </button>
           </div>
         `).join("")}
       </div>
+
+      <p style="color:#999;font-size:12px;margin-top:20px;">
+        Secure card checkout will be connected after payment-provider approval.
+      </p>
     </div>
   `;
 
-  section.querySelectorAll("[data-plan]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const plan = plans.find(
-        (item) => item.id === button.dataset.plan
+  section.querySelectorAll("[data-plan]").forEach(button => {
+    button.addEventListener("click", async () => {
+      selectedPlan = plans.find(
+        plan => plan.id === button.dataset.plan
       );
 
-      if (plan) choosePremiumPlan(plan);
+      if (!selectedPlan) return;
+
+      if (!currentUser) {
+        openAccountModal();
+        return;
+      }
+
+      try {
+        const existing = await getMySubscription();
+
+        if (existing) {
+          alert("You already have an active Premium subscription.");
+          return;
+        }
+
+        await submitRequest();
+
+      } catch (error) {
+        alert(error.message || "Unable to continue.");
+      }
     });
   });
 }
 
-renderPremiumSection();
+renderPremium();
