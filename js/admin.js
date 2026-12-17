@@ -1,5 +1,5 @@
 
-import { auth } from "./firebase.js";
+import { auth, database } from "./firebase.js";
 import { loginUser, logoutUser, monitorUser } from "./auth.js";
 import { isOwner } from "./owner.js";
 
@@ -7,9 +7,15 @@ import {
   getAllVideos,
   addVideo,
   publishVideo,
-  updateVideo,
   deleteVideo
 } from "./videos.js";
+
+import {
+  ref,
+  get,
+  set,
+  remove
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
@@ -26,14 +32,14 @@ function showDashboard() {
   dashboard.style.display = "block";
 }
 
-function setMessage(text) {
-  message.textContent = text;
+function checkOwner() {
+  if (!isOwner()) throw new Error("Owner access required.");
 }
 
 function field(label, name, type = "text", required = false) {
   const wrapper = document.createElement("div");
-  const input = document.createElement("input");
   const caption = document.createElement("label");
+  const input = document.createElement("input");
 
   caption.textContent = label;
   input.name = name;
@@ -55,12 +61,12 @@ function field(label, name, type = "text", required = false) {
   return wrapper;
 }
 
-function makeButton(text, action) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = text;
-  button.addEventListener("click", action);
-  return button;
+function button(label, callback) {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.textContent = label;
+  element.addEventListener("click", callback);
+  return element;
 }
 
 function showSection(title, description) {
@@ -76,7 +82,8 @@ function showSection(title, description) {
 }
 
 async function showVideos() {
-  showSection("Video Management", "Add, review and publish your videos.");
+  checkOwner();
+  showSection("Video Management", "Add and publish videos.");
 
   const form = document.createElement("form");
 
@@ -90,24 +97,18 @@ async function showVideos() {
     field("Creator email (private)", "creatorEmail", "email")
   );
 
-  const submit = document.createElement("button");
-  submit.type = "submit";
-  submit.textContent = "SAVE VIDEO";
-  form.append(submit);
+  const save = document.createElement("button");
+  save.textContent = "SAVE VIDEO";
+  save.type = "submit";
+  form.append(save);
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!isOwner()) {
-      alert("Owner access required.");
-      return;
-    }
-
-    const data = Object.fromEntries(new FormData(form).entries());
-
     try {
-      await addVideo(data);
-      alert("Video saved privately. Review it below before publishing.");
+      checkOwner();
+      await addVideo(Object.fromEntries(new FormData(form).entries()));
+      alert("Video saved privately.");
       form.reset();
       await showVideos();
     } catch (error) {
@@ -117,32 +118,26 @@ async function showVideos() {
 
   adminContent.append(form);
 
-  const listHeading = document.createElement("h3");
-  listHeading.textContent = "Saved Videos";
-  adminContent.append(listHeading);
+  const heading = document.createElement("h3");
+  heading.textContent = "Saved Videos";
+  adminContent.append(heading);
 
   try {
     const videos = await getAllVideos();
 
     if (!videos.length) {
       const empty = document.createElement("p");
-      empty.textContent = "No videos have been added yet.";
+      empty.textContent = "No videos added yet.";
       adminContent.append(empty);
       return;
     }
 
     videos.forEach(video => {
       const item = document.createElement("div");
-
-      Object.assign(item.style, {
-        background: "#222",
-        padding: "15px",
-        margin: "12px 0",
-        borderRadius: "8px"
-      });
+      item.style.cssText = "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
 
       const title = document.createElement("h3");
-      title.textContent = video.title || "Untitled video";
+      title.textContent = video.title || "Untitled";
 
       const status = document.createElement("p");
       status.textContent = "Status: " + (video.status || "pending");
@@ -151,7 +146,7 @@ async function showVideos() {
       creator.textContent = "Creator: " + (video.creatorName || "Not specified");
 
       const email = document.createElement("p");
-      email.textContent = "Private creator email: " + (video.creatorEmail || "Not supplied");
+      email.textContent = "Private email: " + (video.creatorEmail || "Not supplied");
 
       item.append(title, status, creator, email);
 
@@ -160,13 +155,13 @@ async function showVideos() {
         image.src = video.thumbnailURL;
         image.alt = "Video cover";
         image.style.maxWidth = "180px";
-        image.style.display = "block";
         item.append(image);
       }
 
       if (video.status !== "published") {
-        item.append(makeButton("PUBLISH VIDEO", async () => {
+        item.append(button("PUBLISH VIDEO", async () => {
           try {
+            checkOwner();
             await publishVideo(video.id);
             alert("Video published.");
             await showVideos();
@@ -176,10 +171,11 @@ async function showVideos() {
         }));
       }
 
-      item.append(makeButton("DELETE VIDEO", async () => {
-        if (!confirm("Permanently delete this video?")) return;
+      item.append(button("DELETE VIDEO", async () => {
+        if (!confirm("Delete this video permanently?")) return;
 
         try {
+          checkOwner();
           await deleteVideo(video.id);
           await showVideos();
         } catch (error) {
@@ -191,7 +187,110 @@ async function showVideos() {
     });
   } catch (error) {
     const errorText = document.createElement("p");
-    errorText.textContent = "Unable to load videos: " + error.message;
+    errorText.textContent = error.message;
+    adminContent.append(errorText);
+  }
+}
+
+async function showPartnerships() {
+  checkOwner();
+  showSection("Partnership Management", "Record partner platforms and their commercial agreements.");
+
+  const form = document.createElement("form");
+
+  form.append(
+    field("Partner platform name", "name", "text", true),
+    field("Partner website", "website", "url", true),
+    field("Partnership type", "type", "text", true),
+    field("Commission rate (%)", "commission", "number"),
+    field("Tracking or referral link", "trackingLink", "url"),
+    field("Agreement or terms URL", "termsURL", "url"),
+    field("Notes", "notes")
+  );
+
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.textContent = "SAVE PARTNER";
+  form.append(save);
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    try {
+      checkOwner();
+
+      const data = Object.fromEntries(new FormData(form).entries());
+      const id = crypto.randomUUID();
+
+      await set(ref(database, "partners/" + id), {
+        name: data.name,
+        website: data.website,
+        type: data.type,
+        commission: Number(data.commission) || 0,
+        trackingLink: data.trackingLink || "",
+        termsURL: data.termsURL || "",
+        notes: data.notes || "",
+        createdAt: Date.now()
+      });
+
+      alert("Partner saved.");
+      form.reset();
+      await showPartnerships();
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+
+  adminContent.append(form);
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Saved Partners";
+  adminContent.append(heading);
+
+  try {
+    const snapshot = await get(ref(database, "partners"));
+
+    if (!snapshot.exists()) {
+      const empty = document.createElement("p");
+      empty.textContent = "No partners recorded yet.";
+      adminContent.append(empty);
+      return;
+    }
+
+    Object.entries(snapshot.val()).forEach(([id, partner]) => {
+      const item = document.createElement("div");
+      item.style.cssText = "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
+
+      const name = document.createElement("h3");
+      name.textContent = partner.name || "Unnamed partner";
+
+      const details = document.createElement("p");
+      details.textContent =
+        "Type: " + (partner.type || "Not specified") +
+        " | Commission: " + (partner.commission || 0) + "%";
+
+      const website = document.createElement("p");
+      website.textContent = partner.website || "";
+
+      item.append(name, details, website);
+
+      item.append(button("DELETE PARTNER", async () => {
+        if (!confirm("Delete this partner record?")) return;
+
+        try {
+          checkOwner();
+          await remove(ref(database, "partners/" + id));
+          await showPartnerships();
+        } catch (error) {
+          alert(error.message);
+        }
+      }));
+
+      adminContent.append(item);
+    });
+  } catch (error) {
+    const errorText = document.createElement("p");
+    errorText.textContent = error.message;
     adminContent.append(errorText);
   }
 }
@@ -199,25 +298,23 @@ async function showVideos() {
 document.getElementById("ownerLoginForm").addEventListener("submit", async event => {
   event.preventDefault();
 
-  const email = document.getElementById("ownerEmail").value.trim();
-  const password = document.getElementById("ownerPassword").value;
-
-  setMessage("Checking owner account...");
-
   try {
+    const email = document.getElementById("ownerEmail").value.trim();
+    const password = document.getElementById("ownerPassword").value;
+
     const result = await loginUser(email, password);
 
     if (!isOwner(result.user)) {
       await logoutUser();
-      setMessage("Access denied. Owner account required.");
+      message.textContent = "Access denied.";
       return;
     }
 
-    setMessage("");
+    message.textContent = "";
     document.getElementById("ownerPassword").value = "";
     showDashboard();
   } catch (error) {
-    setMessage("Login failed. Check your email and password.");
+    message.textContent = "Login failed. Check your credentials.";
   }
 });
 
@@ -226,7 +323,6 @@ monitorUser(user => {
     showDashboard();
   } else {
     showLogin();
-
     if (user) logoutUser();
   }
 });
@@ -237,15 +333,12 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 });
 
 document.getElementById("videosButton").addEventListener("click", showVideos);
-
-document.getElementById("partnersButton").addEventListener("click", () => {
-  showSection("Partnerships", "Partner management will be connected next.");
-});
+document.getElementById("partnersButton").addEventListener("click", showPartnerships);
 
 document.getElementById("financeButton").addEventListener("click", () => {
-  showSection("Finances & Commissions", "Financial records and commission tracking will be connected next.");
+  showSection("Finances & Commissions", "Financial tracking will be connected next.");
 });
 
 document.getElementById("siteButton").addEventListener("click", () => {
-  showSection("Site Administration", "Website administration tools will be connected next.");
+  showSection("Site Administration", "Website settings will be connected next.");
 });
