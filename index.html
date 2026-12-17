@@ -1,263 +1,548 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="X GIRL - Adults-only video platform.">
-  <meta name="theme-color" content="#090909">
-  <meta name="robots" content="index, follow">
-  <title>X GIRL</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="X GIRL adults-only video discovery platform.">
+<meta name="theme-color" content="#111111">
+<meta name="robots" content="index, follow">
+<title>X GIRL</title>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<style>
+* {
+  box-sizing: border-box;
+}
 
-    body {
-      margin: 0;
-      background: #090909;
-      color: #fff;
-      font-family: Arial, sans-serif;
-    }
+body {
+  margin: 0;
+  background: #111;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
 
-    header {
-      min-height: 65px;
-      padding: 15px 5%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #111;
-      border-bottom: 1px solid #292929;
-      position: sticky;
-      top: 0;
-      z-index: 10;
-    }
+a {
+  color: inherit;
+  text-decoration: none;
+}
 
-    .logo {
-      color: #ff247f;
-      font-size: 25px;
-      font-weight: 900;
-      letter-spacing: 2px;
-    }
+.topbar {
+  height: 65px;
+  padding: 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #202020;
+  border-bottom: 1px solid #333;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
 
-    nav {
-      display: flex;
-      gap: 18px;
-    }
+.logo {
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #fff;
+}
 
-    nav a {
-      color: white;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: bold;
-    }
+.logo span {
+  color: #ff287d;
+}
 
-    nav a:hover {
-      color: #ff247f;
-    }
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
 
-    .hero {
-      padding: 55px 15px 40px;
-      text-align: center;
-      background: linear-gradient(135deg, #190711, #090909);
-    }
+.top-actions button {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 25px;
+  cursor: pointer;
+}
 
-    .hero h1 {
-      margin: 0 0 12px;
-      font-size: 36px;
-      letter-spacing: 3px;
-    }
+.menu-panel {
+  display: none;
+  position: fixed;
+  z-index: 200;
+  top: 65px;
+  right: 0;
+  width: 260px;
+  max-width: 85%;
+  background: #202020;
+  border: 1px solid #444;
+  box-shadow: 0 8px 25px #000;
+}
 
-    .hero h1 span {
-      color: #ff247f;
-    }
+.menu-panel.open {
+  display: block;
+}
 
-    .hero p {
-      color: #bbb;
-      font-size: 14px;
-    }
+.menu-panel a {
+  display: block;
+  padding: 17px;
+  border-bottom: 1px solid #333;
+  font-size: 14px;
+}
 
-    .section {
-      padding: 25px 5%;
-    }
+.menu-panel a:hover {
+  background: #333;
+  color: #ff287d;
+}
 
-    .section h2 {
-      font-size: 20px;
-      border-left: 4px solid #ff247f;
-      padding-left: 12px;
-    }
+.menu-panel .admin-link {
+  color: #ff287d;
+  font-weight: bold;
+}
 
-    #videoGrid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-      margin-top: 22px;
-    }
+.search-area {
+  display: flex;
+  padding: 12px;
+  background: #191919;
+  gap: 8px;
+}
 
-    .video-card {
-      cursor: pointer;
-      overflow: hidden;
-      background: #171717;
-      border-radius: 8px;
-    }
+.search-area input {
+  flex: 1;
+  min-width: 0;
+  background: #292929;
+  border: 1px solid #444;
+  border-radius: 5px;
+  color: white;
+  padding: 12px;
+  font-size: 14px;
+  outline: none;
+}
 
-    .video-card img {
-      display: block;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      background: #222;
-    }
+.search-area button {
+  background: #ff287d;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 0 16px;
+  font-weight: bold;
+}
 
-    .video-card h3 {
-      padding: 10px;
-      margin: 0;
-      font-size: 14px;
-      color: white;
-    }
+.main-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 15px;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: 15px 12px;
+  background: #090909;
+  border-bottom: 1px solid #292929;
+}
 
-    #xgirlPagination {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding: 25px 0;
-    }
+.main-nav a {
+  font-size: 14px;
+  color: #ddd;
+  font-weight: bold;
+}
 
-    #xgirlPagination button {
-      background: #222;
-      color: white;
-      border: 1px solid #444;
-      padding: 9px 14px;
-      border-radius: 5px;
-      cursor: pointer;
-    }
+.main-nav a.active {
+  color: #ff287d;
+}
 
-    #xgirlPagination button.active {
-      background: #ff247f;
-      border-color: #ff247f;
-    }
+.promo {
+  margin: 12px;
+  min-height: 125px;
+  padding: 20px;
+  border-radius: 7px;
+  background: linear-gradient(110deg, #48112d, #171717 75%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 
-    #videoMessage {
-      color: #aaa;
-      text-align: center;
-      padding: 35px 10px;
-      grid-column: 1 / -1;
-    }
+.promo strong {
+  font-size: 23px;
+  color: #ff287d;
+}
 
-    .premium {
-      margin: 20px 5%;
-      padding: 30px 15px;
-      text-align: center;
-      background: #171717;
-      border: 1px solid #333;
-      border-radius: 10px;
-    }
+.promo p {
+  margin: 8px 0 0;
+  color: #ddd;
+  font-size: 13px;
+}
 
-    .premium h2 {
-      color: #ff247f;
-    }
+.featured {
+  display: flex;
+  gap: 13px;
+  overflow-x: auto;
+  padding: 12px;
+  scrollbar-width: thin;
+}
 
-    .premium p {
-      color: #bbb;
-    }
+.featured-item {
+  flex: 0 0 112px;
+  text-align: center;
+  cursor: pointer;
+}
 
-    footer {
-      padding: 25px 10px;
-      text-align: center;
-      color: #777;
-      font-size: 12px;
-      border-top: 1px solid #292929;
-    }
+.featured-item img {
+  width: 105px;
+  height: 105px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #ff287d;
+  background: #292929;
+}
 
-    @media (max-width: 650px) {
-      header {
-        padding: 13px 4%;
-      }
+.featured-item p {
+  font-size: 12px;
+  margin: 7px 0;
+  color: #ddd;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-      nav {
-        gap: 11px;
-      }
+.section-heading {
+  padding: 12px 15px 0;
+  font-size: 21px;
+  font-weight: bold;
+}
 
-      nav a {
-        font-size: 11px;
-      }
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 25px;
+  padding: 17px 15px 12px;
+  white-space: nowrap;
+  border-bottom: 1px solid #333;
+}
 
-      .logo {
-        font-size: 20px;
-      }
+.tabs button {
+  color: #ddd;
+  background: none;
+  border: none;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 0 0 12px;
+  cursor: pointer;
+}
 
-      .hero h1 {
-        font-size: 29px;
-      }
+.tabs button.active {
+  color: #ff287d;
+  border-bottom: 3px solid #ff287d;
+}
 
-      #videoGrid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-      }
+.filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 13px 15px;
+}
 
-      .section {
-        padding: 20px 3%;
-      }
+.filters button {
+  background: #292929;
+  border: 1px solid #383838;
+  color: white;
+  padding: 9px 14px;
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
 
-      .video-card h3 {
-        font-size: 12px;
-      }
-    }
-  </style>
+.filters button.active {
+  background: #ff287d;
+  border-color: #ff287d;
+}
+
+#videoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 8px 0;
+}
+
+.video-card {
+  background: #191919;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.video-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: #292929;
+}
+
+.video-card h3 {
+  padding: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #eee;
+}
+
+#xgirlPagination {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 20px 10px;
+}
+
+#xgirlPagination button {
+  padding: 10px 14px;
+  color: white;
+  background: #292929;
+  border: 1px solid #444;
+  border-radius: 5px;
+}
+
+#xgirlPagination button.active {
+  background: #ff287d;
+}
+
+#videoMessage {
+  grid-column: 1 / -1;
+  padding: 35px 15px;
+  text-align: center;
+  color: #aaa;
+}
+
+.premium-section {
+  margin: 20px 12px;
+  padding: 25px;
+  background: #202020;
+  border: 1px solid #444;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.premium-section h2 {
+  color: #ff287d;
+}
+
+.premium-section p {
+  color: #bbb;
+  font-size: 14px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px 12px;
+  color: #888;
+  border-top: 1px solid #333;
+  font-size: 12px;
+}
+
+@media (min-width: 750px) {
+  #videoGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 15px;
+  }
+
+  .video-card {
+    border-radius: 7px;
+  }
+
+  .promo {
+    margin: 20px;
+    min-height: 160px;
+  }
+}
+</style>
 </head>
 
 <body>
 
-  <header>
-    <div class="logo">X GIRL</div>
+<header class="topbar">
+  <a href="index.html" class="logo">X<span>GIRL</span></a>
 
-    <nav>
-      <a href="index.html">HOME</a>
-      <a href="#videos">VIDEOS</a>
-      <a href="#premium">PREMIUM</a>
-      <a href="#about">ABOUT</a>
-    </nav>
-  </header>
+  <div class="top-actions">
+    <button type="button" aria-label="Search"
+      onclick="document.getElementById('searchInput').focus()">⌕</button>
 
-  <section class="hero">
-    <h1>WELCOME TO <span>X GIRL</span></h1>
-    <p>Discover videos and explore our collection.</p>
+    <button type="button" id="menuButton"
+      aria-label="Open menu" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<div class="menu-panel" id="menuPanel">
+  <a href="index.html">HOME</a>
+  <a href="#videos">VIDEOS</a>
+  <a href="#premium">PREMIUM</a>
+  <a href="#about">ABOUT X GIRL</a>
+  <a href="admin.html" class="admin-link">ADMINISTRATION</a>
+</div>
+
+<div class="search-area">
+  <input id="searchInput" type="search"
+    placeholder="Search videos...">
+  <button type="button" id="searchButton">SEARCH</button>
+</div>
+
+<nav class="main-nav">
+  <a href="#videos" class="active">● Free Videos</a>
+  <a href="#videos">Short Videos</a>
+  <a href="#premium">♛ Premium Videos</a>
+  <a href="#about">About</a>
+</nav>
+
+<section class="promo">
+  <strong>X GIRL</strong>
+  <p>Discover and explore our video collection.</p>
+</section>
+
+<section>
+  <div class="section-heading">Featured Videos</div>
+  <div class="featured" id="featuredVideos">
+    <div class="featured-item">
+      <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="">
+      <p>Loading...</p>
+    </div>
+  </div>
+</section>
+
+<main>
+  <section id="videos">
+    <div class="section-heading">Explore Videos</div>
+
+    <div class="tabs">
+      <button class="active" type="button">Free Videos</button>
+      <button type="button" onclick="location.href='#videos'">Short Videos</button>
+      <button type="button" onclick="location.href='#premium'">♛ Premium Videos</button>
+    </div>
+
+    <div class="filters">
+      <button class="active" type="button" data-filter="all">All Videos</button>
+      <button type="button" data-filter="popular">Popular</button>
+      <button type="button" data-filter="recent">Latest</button>
+    </div>
+
+    <div id="videoGrid">
+      <div id="videoMessage">Loading videos...</div>
+    </div>
+
+    <div id="xgirlPagination"></div>
   </section>
 
-  <main>
-    <section class="section" id="videos">
-      <h2>EXPLORE VIDEOS</h2>
+  <section class="premium-section" id="premium">
+    <h2>PREMIUM VIDEOS</h2>
+    <p>Premium membership will be available later.</p>
+  </section>
 
-      <div id="videoGrid">
-        <div id="videoMessage">Loading videos...</div>
-      </div>
+  <section class="section-heading" id="about">
+    About X GIRL
+  </section>
+  <p style="padding:0 15px 20px;color:#bbb;line-height:1.6">
+    X GIRL is an adults-only video discovery platform.
+    Access is restricted to adults aged 18 and above.
+  </p>
+</main>
 
-      <div id="xgirlPagination"></div>
-    </section>
+<footer>
+  <p>18+ ONLY. Adults-only platform.</p>
+  <p>© 2026 X GIRL. All rights reserved.</p>
+</footer>
 
-    <section class="premium" id="premium">
-      <h2>PREMIUM MEMBERSHIP</h2>
-      <p>Premium access will be available later.</p>
-    </section>
+<script>
+const menuButton = document.getElementById("menuButton");
+const menuPanel = document.getElementById("menuPanel");
 
-    <section class="section" id="about">
-      <h2>ABOUT X GIRL</h2>
-      <p>
-        X GIRL is an adults-only video discovery platform.
-        Only adults aged 18 and above may use this website.
-      </p>
-    </section>
-  </main>
+menuButton.addEventListener("click", function () {
+  const opened = menuPanel.classList.toggle("open");
+  menuButton.setAttribute("aria-expanded", String(opened));
+});
 
-  <footer>
-    <p>18+ ONLY. Adults-only platform.</p>
-    <p>© 2026 X GIRL. All rights reserved.</p>
-  </footer>
+document.addEventListener("click", function (event) {
+  if (!menuPanel.contains(event.target) &&
+      !menuButton.contains(event.target)) {
+    menuPanel.classList.remove("open");
+    menuButton.setAttribute("aria-expanded", "false");
+  }
+});
 
-  <script type="module" src="./js/main.js"></script>
+const searchInput = document.getElementById("searchInput");
+
+function filterVideoCards() {
+  const query = searchInput.value.trim().toLowerCase();
+  const cards = document.querySelectorAll("#videoGrid .video-card");
+
+  cards.forEach(function (card) {
+    card.style.display =
+      card.textContent.toLowerCase().includes(query) ? "" : "none";
+  });
+}
+
+searchInput.addEventListener("input", filterVideoCards);
+document.getElementById("searchButton")
+  .addEventListener("click", filterVideoCards);
+
+const videoGrid = document.getElementById("videoGrid");
+
+new MutationObserver(function () {
+  filterVideoCards();
+}).observe(videoGrid, { childList: true, subtree: true });
+</script>
+
+<script type="module">
+import { getVideos } from "./js/videos.js";
+
+const featured = document.getElementById("featuredVideos");
+
+function getCover(video) {
+  return video.thumbnailURL ||
+         video.thumbnailUrl ||
+         video.coverURL ||
+         video.coverUrl ||
+         video.thumbnail ||
+         "";
+}
+
+function getTitle(video) {
+  return video.title || "Untitled video";
+}
+
+try {
+  const videos = await getVideos();
+
+  featured.innerHTML = "";
+
+  videos.slice(0, 12).forEach(function (video) {
+    const item = document.createElement("div");
+    item.className = "featured-item";
+
+    const image = document.createElement("img");
+    image.src = getCover(video);
+    image.alt = getTitle(video);
+    image.loading = "lazy";
+
+    const title = document.createElement("p");
+    title.textContent = getTitle(video);
+
+    item.append(image, title);
+
+    item.addEventListener("click", function () {
+      document.dispatchEvent(new CustomEvent("xgirl:open-video", {
+        detail: video
+      }));
+    });
+
+    featured.appendChild(item);
+  });
+
+  if (!videos.length) {
+    featured.textContent = "No featured videos yet.";
+  }
+} catch (error) {
+  featured.textContent = "Featured videos unavailable.";
+  console.error(error);
+}
+</script>
+
+<script type="module" src="./js/main.js"></script>
 
 </body>
 </html>
