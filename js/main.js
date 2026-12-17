@@ -1,4 +1,5 @@
 
+import "./age-gate.js";
 import "./display.js";
 import "./ad-gate.js";
 import "./player-init.js";
