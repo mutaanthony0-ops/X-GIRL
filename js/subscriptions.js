@@ -13,30 +13,27 @@ export const SUBSCRIPTION_PLANS = {
     id: "weekly",
     name: "Weekly Premium",
     durationDays: 7,
-    amountUGX: 5000
+    amountUSD: 1.15
   },
-
   monthly: {
     id: "monthly",
     name: "Monthly Premium",
     durationDays: 30,
-    amountUGX: 15000
+    amountUSD: 3.45
   },
-
   yearly: {
     id: "yearly",
     name: "Yearly Premium",
     durationDays: 365,
-    amountUGX: 120000
+    amountUSD: 27.60
   }
 };
 
-// SUBMIT A PREMIUM SUBSCRIPTION REQUEST
 export async function requestSubscription(planId) {
   const user = auth.currentUser;
 
   if (!user) {
-    throw new Error("Please log in to request Premium.");
+    throw new Error("Please log in to continue.");
   }
 
   const plan = SUBSCRIPTION_PLANS[planId];
@@ -56,9 +53,11 @@ export async function requestSubscription(planId) {
     planId: plan.id,
     planName: plan.name,
     durationDays: plan.durationDays,
-    amountUGX: plan.amountUGX,
-    status: "pending",
+    amount: plan.amountUSD,
+    currency: "USD",
+    paymentMethod: "card",
     paymentStatus: "unpaid",
+    status: "pending",
     createdAt: Date.now()
   };
 
@@ -67,30 +66,20 @@ export async function requestSubscription(planId) {
   return request;
 }
 
-// GET THE CUSTOMER'S ACTIVE SUBSCRIPTION
 export async function getMySubscription() {
   const user = auth.currentUser;
 
-  if (!user) {
-    return null;
-  }
+  if (!user) return null;
 
-  const subscriptionRef = ref(
-    database,
-    `subscriptions/${user.uid}`
+  const snapshot = await get(
+    ref(database, `subscriptions/${user.uid}`)
   );
 
-  const snapshot = await get(subscriptionRef);
-
-  if (!snapshot.exists()) {
-    return null;
-  }
+  if (!snapshot.exists()) return null;
 
   const subscription = snapshot.val();
 
-  if (subscription.status !== "active") {
-    return null;
-  }
+  if (subscription.status !== "active") return null;
 
   if (
     subscription.expiresAt &&
@@ -102,14 +91,10 @@ export async function getMySubscription() {
   return subscription;
 }
 
-// CHECK PREMIUM ACCESS
 export async function hasPremiumAccess() {
-  const subscription = await getMySubscription();
-
-  return Boolean(subscription);
+  return Boolean(await getMySubscription());
 }
 
-// GET ALL AVAILABLE PLANS
 export function getSubscriptionPlans() {
   return Object.values(SUBSCRIPTION_PLANS);
 }
