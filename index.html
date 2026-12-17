@@ -30,39 +30,35 @@
       z-index: 100;
       background: #111;
       border-bottom: 1px solid #292929;
-      padding: 18px 20px;
+      padding: 18px 10px;
     }
 
     nav {
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 35px;
+      gap: 30px;
       flex-wrap: wrap;
     }
 
     nav a {
       color: #ddd;
       text-decoration: none;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: bold;
       letter-spacing: .5px;
-      transition: color .2s;
     }
 
-    nav a:hover,
-    nav a.active {
+    nav a:hover {
       color: #e94b9a;
     }
 
     .hero {
       min-height: 230px;
-      padding: 65px 20px;
+      padding: 60px 20px;
       text-align: center;
-      background:
-        radial-gradient(ellipse at center, #40152e 0%, #190d15 45%, #090909 100%);
+      background: radial-gradient(ellipse at center, #40152e, #190d15 50%, #090909);
       display: flex;
-      flex-direction: column;
       justify-content: center;
       align-items: center;
     }
@@ -70,7 +66,6 @@
     .hero h1 {
       color: #e94b9a;
       font-size: 38px;
-      margin: 0;
       letter-spacing: 2px;
     }
 
@@ -114,10 +109,6 @@
       margin: 12px;
     }
 
-    .video-card h3 {
-      font-size: 16px;
-    }
-
     .video-card p {
       color: #aaa;
       font-size: 13px;
@@ -134,25 +125,6 @@
       cursor: pointer;
     }
 
-    .premium-section {
-      margin-top: 45px;
-      padding: 35px 20px;
-      text-align: center;
-      background: #171017;
-      border: 1px solid #462039;
-      border-radius: 10px;
-    }
-
-    .premium-section h2 {
-      color: #e94b9a;
-      margin-top: 0;
-    }
-
-    .premium-section p {
-      color: #ccc;
-      line-height: 1.6;
-    }
-
     footer {
       margin-top: 45px;
       padding: 25px 15px;
@@ -164,24 +136,16 @@
     }
 
     @media (max-width: 700px) {
-      header {
-        padding: 16px 8px;
-      }
-
       nav {
-        gap: 19px;
+        gap: 18px;
       }
 
       nav a {
-        font-size: 12px;
-      }
-
-      .hero {
-        min-height: 190px;
+        font-size: 11px;
       }
 
       .hero h1 {
-        font-size: 29px;
+        font-size: 28px;
       }
 
       #videoGrid {
@@ -202,9 +166,10 @@
 
   <header>
     <nav>
-      <a href="#home" class="active">HOME</a>
+      <a href="#home">HOME</a>
       <a href="#videos">VIDEOS</a>
       <a href="#premium">PREMIUM</a>
+      <a href="#partnerships">PARTNERS</a>
       <a href="#about">ABOUT</a>
     </nav>
   </header>
@@ -216,15 +181,18 @@
   <main>
     <section id="videos">
       <h2 class="section-title">LATEST VIDEOS</h2>
-
       <div id="videoGrid">
         <p>Loading videos...</p>
       </div>
     </section>
 
-    <section class="premium-section" id="premium">
-      <h2>PREMIUM</h2>
-      <p>Explore premium access and exclusive content.</p>
+    <section id="premium" style="margin-top:45px;">
+      <h2 class="section-title">PREMIUM</h2>
+    </section>
+
+    <section id="partnerships" style="margin-top:45px;">
+      <h2 class="section-title">OUR PARTNERS</h2>
+      <div id="partnershipGrid"></div>
     </section>
   </main>
 
