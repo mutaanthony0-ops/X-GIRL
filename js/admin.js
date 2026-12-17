@@ -1,21 +1,22 @@
 // X GIRL — OWNER ADMINISTRATION
 
 import { database } from "./firebase.js";
+
 import {
   loginUser,
-  logoutUser,
-  monitorUser
+  logoutUser
 } from "./auth.js";
+
 import { isOwner } from "./owner.js";
 
 import {
   ref,
-  get,
-  set,
-  remove
+  get
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
+// =====================================
 // ELEMENTS
+// =====================================
 
 const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
@@ -23,6 +24,7 @@ const dashboard = document.getElementById("dashboard");
 const loginForm = document.getElementById("ownerLoginForm");
 const emailInput = document.getElementById("ownerEmail");
 const passwordInput = document.getElementById("ownerPassword");
+
 const loginButton = document.getElementById("loginButton");
 const message = document.getElementById("message");
 
@@ -36,7 +38,9 @@ const logoutButton = document.getElementById("logoutButton");
 
 let loginInProgress = false;
 
+// =====================================
 // SCREEN CONTROL
+// =====================================
 
 function showLogin() {
   loginPanel.style.display = "block";
@@ -53,8 +57,6 @@ function showMessage(text, success = false) {
   message.style.color = success ? "#55dd88" : "#ff7777";
 }
 
-// DASHBOARD CONTENT
-
 function showSection(title, text) {
   content.replaceChildren();
 
@@ -67,7 +69,9 @@ function showSection(title, text) {
   content.append(heading, paragraph);
 }
 
-// LOGIN
+// =====================================
+// OWNER LOGIN
+// =====================================
 
 loginForm.addEventListener("submit", async function(event) {
   event.preventDefault();
@@ -100,13 +104,8 @@ loginForm.addEventListener("submit", async function(event) {
       throw new Error("This account does not have owner permission.");
     }
 
-    showMessage("Owner login successful.", true);
-
-    // Open dashboard only after owner verification.
     showDashboard();
 
-    // Do not clear the password on a failed login.
-    // Clear it after successful authentication.
     passwordInput.value = "";
 
     showSection(
@@ -117,8 +116,11 @@ loginForm.addEventListener("submit", async function(event) {
   } catch (error) {
     console.error("X GIRL login error:", error);
 
-    // Keep login panel and entered values visible.
     showLogin();
+
+    // Preserve both entered fields after failed login.
+    emailInput.value = email;
+    passwordInput.value = password;
 
     showMessage(
       error.code
@@ -133,7 +135,9 @@ loginForm.addEventListener("submit", async function(event) {
   }
 });
 
+// =====================================
 // VIDEO MANAGEMENT
+// =====================================
 
 videosButton.addEventListener("click", async function() {
   try {
@@ -156,7 +160,7 @@ videosButton.addEventListener("click", async function() {
     } else {
       showSection(
         "Video Management",
-        "Video module loaded. Its management functions need to be connected."
+        "Video module loaded. Management functions need to be connected."
       );
     }
 
@@ -165,15 +169,15 @@ videosButton.addEventListener("click", async function() {
   }
 });
 
+// =====================================
 // PARTNERSHIPS
+// =====================================
 
 partnersButton.addEventListener("click", async function() {
   try {
     const snapshot = await get(ref(database, "partners"));
 
-    const data = snapshot.exists()
-      ? snapshot.val()
-      : {};
+    const data = snapshot.exists() ? snapshot.val() : {};
 
     content.replaceChildren();
 
@@ -190,15 +194,15 @@ partnersButton.addEventListener("click", async function() {
   }
 });
 
+// =====================================
 // FINANCE
+// =====================================
 
 financeButton.addEventListener("click", async function() {
   try {
     const snapshot = await get(ref(database, "finance"));
 
-    const data = snapshot.exists()
-      ? snapshot.val()
-      : {};
+    const data = snapshot.exists() ? snapshot.val() : {};
 
     content.replaceChildren();
 
@@ -215,39 +219,44 @@ financeButton.addEventListener("click", async function() {
   }
 });
 
+// =====================================
 // SITE ADMINISTRATION
+// =====================================
 
 siteButton.addEventListener("click", function() {
   showSection(
     "Site Administration",
-    "Owner site administration is ready for its settings and controls."
+    "Owner site administration is ready."
   );
 });
 
+// =====================================
 // LOGOUT
+// =====================================
 
 logoutButton.addEventListener("click", async function() {
   try {
     await logoutUser();
+
     showLogin();
-    showMessage("You have signed out.");
+
+    emailInput.value = "";
     passwordInput.value = "";
+
+    showMessage("You have signed out.");
+
   } catch (error) {
     showSection("Logout error", error.message);
   }
 });
 
-// AUTHENTICATION MONITOR
-
-monitorUser(function(user) {
-  if (user && isOwner(user)) {
-    showDashboard();
-  } else {
-    showLogin();
-  }
-});
-
+// =====================================
 // INITIAL STATE
+// =====================================
 
+// Never open the dashboard automatically.
 showLogin();
-showMessage("Login system ready. Enter your owner details.");
+
+showMessage(
+  "Login system ready. Enter your owner details."
+);
