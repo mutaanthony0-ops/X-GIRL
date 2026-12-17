@@ -1,14 +1,8 @@
+JavaScript
 
 import { database } from "./firebase.js";
 import { loginUser, logoutUser, monitorUser } from "./auth.js";
 import { isOwner } from "./owner.js";
-
-import {
-  getAllVideos,
-  addVideo,
-  publishVideo,
-  deleteVideo
-} from "./videos.js";
 
 import {
   ref,
@@ -17,15 +11,38 @@ import {
   remove
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
+// =====================================
+// ELEMENTS
+// =====================================
+
 const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 const adminContent = document.getElementById("adminContent");
 const loginForm = document.getElementById("ownerLoginForm");
+const emailInput = document.getElementById("ownerEmail");
+const passwordInput = document.getElementById("ownerPassword");
+const loginButton = document.getElementById("loginButton");
 
-const loginButton = loginForm.querySelector("button");
+if (
+  !loginPanel ||
+  !dashboard ||
+  !message ||
+  !adminContent ||
+  !loginForm ||
+  !emailInput ||
+  !passwordInput ||
+  !loginButton
+) {
+  throw new Error("Admin page elements are missing. Check admin.html.");
+}
 
 let loginInProgress = false;
+let authReady = false;
+
+// =====================================
+// SCREEN MANAGEMENT
+// =====================================
 
 function showLogin() {
   loginPanel.style.display = "block";
@@ -35,12 +52,6 @@ function showLogin() {
 function showDashboard() {
   loginPanel.style.display = "none";
   dashboard.style.display = "block";
-}
-
-function checkOwner() {
-  if (!isOwner()) {
-    throw new Error("Owner access required.");
-  }
 }
 
 function showSection(title, description) {
@@ -55,6 +66,21 @@ function showSection(title, description) {
   adminContent.append(heading, paragraph);
 }
 
+function checkOwner() {
+  if (!isOwner()) {
+    throw new Error("Owner access required.");
+  }
+}
+
+function showError(error) {
+  console.error(error);
+  alert(error?.message || "Something went wrong.");
+}
+
+// =====================================
+// FORM HELPERS
+// =====================================
+
 function makeField(label, name, type = "text", required = false) {
   const wrapper = document.createElement("div");
   const caption = document.createElement("label");
@@ -64,8 +90,8 @@ function makeField(label, name, type = "text", required = false) {
   input.name = name;
   input.type = type;
   input.required = required;
-
   input.placeholder = label;
+
   input.style.cssText =
     "width:100%;padding:12px;margin:7px 0 14px;background:#090909;color:white;border:1px solid #555;border-radius:6px;";
 
@@ -83,11 +109,31 @@ function makeButton(label, callback) {
   return button;
 }
 
-function showError(error) {
-  alert(error?.message || "Something went wrong.");
+function makeSelect(label, name, options) {
+  const wrapper = document.createElement("div");
+  const caption = document.createElement("label");
+  const select = document.createElement("select");
+
+  caption.textContent = label;
+  select.name = name;
+
+  options.forEach(([value, text]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    select.append(option);
+  });
+
+  select.style.cssText =
+    "width:100%;padding:12px;margin:7px 0 14px;background:#090909;color:white;border:1px solid #555;border-radius:6px;";
+
+  wrapper.append(caption, select);
+  return wrapper;
 }
 
+// =====================================
 // VIDEO MANAGEMENT
+// =====================================
 
 async function showVideos() {
   try {
@@ -97,6 +143,14 @@ async function showVideos() {
       "Video Management",
       "Add, review and publish videos."
     );
+
+    // Load video functions only when this section is opened.
+    const {
+      getAllVideos,
+      addVideo,
+      publishVideo,
+      deleteVideo
+    } = await import("./videos.js");
 
     const form = document.createElement("form");
 
@@ -146,7 +200,7 @@ async function showVideos() {
 
     const videos = await getAllVideos();
 
-    if (!videos.length) {
+    if (!videos || !videos.length) {
       adminContent.append(
         document.createTextNode("No videos added yet.")
       );
@@ -177,11 +231,9 @@ async function showVideos() {
 
       if (video.thumbnailURL) {
         const image = document.createElement("img");
-
         image.src = video.thumbnailURL;
         image.alt = "Video cover";
         image.style.maxWidth = "180px";
-
         item.append(image);
       }
 
@@ -191,10 +243,8 @@ async function showVideos() {
             try {
               checkOwner();
               await publishVideo(video.id);
-
               alert("Video published.");
               await showVideos();
-
             } catch (error) {
               showError(error);
             }
@@ -210,7 +260,6 @@ async function showVideos() {
             checkOwner();
             await deleteVideo(video.id);
             await showVideos();
-
           } catch (error) {
             showError(error);
           }
@@ -221,11 +270,15 @@ async function showVideos() {
     });
 
   } catch (error) {
-    adminContent.textContent = error.message;
+    console.error("Video management error:", error);
+    adminContent.textContent =
+      "Video management error: " + error.message;
   }
 }
 
+// =====================================
 // PARTNERSHIPS
+// =====================================
 
 async function showPartnerships() {
   try {
@@ -326,10 +379,8 @@ async function showPartnerships() {
 
           try {
             checkOwner();
-
             await remove(ref(database, "partners/" + id));
             await showPartnerships();
-
           } catch (error) {
             showError(error);
           }
@@ -340,11 +391,14 @@ async function showPartnerships() {
     });
 
   } catch (error) {
+    console.error("Partnership error:", error);
     adminContent.textContent = error.message;
   }
 }
 
+// =====================================
 // FINANCES
+// =====================================
 
 async function showFinance() {
   try {
@@ -356,30 +410,6 @@ async function showFinance() {
     );
 
     const form = document.createElement("form");
-
-    function makeSelect(label, name, options) {
-      const wrapper = document.createElement("div");
-      const caption = document.createElement("label");
-      const select = document.createElement("select");
-
-      caption.textContent = label;
-      select.name = name;
-
-      options.forEach(([value, text]) => {
-        const option = document.createElement("option");
-
-        option.value = value;
-        option.textContent = text;
-
-        select.append(option);
-      });
-
-      select.style.cssText =
-        "width:100%;padding:12px;margin:7px 0 14px;background:#090909;color:white;border:1px solid #555;border-radius:6px;";
-
-      wrapper.append(caption, select);
-      return wrapper;
-    }
 
     form.append(
       makeSelect("Transaction type", "type", [
@@ -553,10 +583,8 @@ async function showFinance() {
 
           try {
             checkOwner();
-
             await remove(ref(database, "finance/" + record.id));
             await showFinance();
-
           } catch (error) {
             showError(error);
           }
@@ -567,28 +595,28 @@ async function showFinance() {
     });
 
   } catch (error) {
+    console.error("Finance error:", error);
     adminContent.textContent = error.message;
   }
 }
 
+// =====================================
 // OWNER LOGIN
+// =====================================
 
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
-  event.stopPropagation();
 
   if (loginInProgress) return;
 
   loginInProgress = true;
-
   loginButton.disabled = true;
   loginButton.textContent = "SIGNING IN...";
-
   message.textContent = "Connecting to your account...";
 
   try {
-    const email = document.getElementById("ownerEmail").value.trim();
-    const password = document.getElementById("ownerPassword").value;
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
     if (!email || !password) {
       throw new Error("Enter your email and password.");
@@ -608,9 +636,8 @@ loginForm.addEventListener("submit", async event => {
       );
     }
 
+    passwordInput.value = "";
     message.textContent = "Login successful.";
-
-    document.getElementById("ownerPassword").value = "";
 
     showDashboard();
 
@@ -630,45 +657,56 @@ loginForm.addEventListener("submit", async event => {
 
   } finally {
     loginInProgress = false;
-
     loginButton.disabled = false;
     loginButton.textContent = "LOGIN";
   }
 });
 
-// FIREBASE LOGIN STATE
+// =====================================
+// FIREBASE AUTHENTICATION STATE
+// =====================================
 
-monitorUser(user => {
-  if (user && isOwner(user)) {
-    showDashboard();
+try {
+  monitorUser(user => {
+    authReady = true;
 
-    if (!adminContent.textContent.trim()) {
-      showSection(
-        "Administration Dashboard",
-        "Welcome. Select an administration section."
-      );
+    if (user && isOwner(user)) {
+      showDashboard();
+
+      if (!adminContent.textContent.trim()) {
+        showSection(
+          "Administration Dashboard",
+          "Welcome. Select an administration section."
+        );
+      }
+
+    } else if (!loginInProgress) {
+      showLogin();
+
+      if (user) {
+        logoutUser().catch(error => {
+          message.textContent = error.message;
+        });
+      }
     }
+  });
 
-  } else if (!loginInProgress) {
-    showLogin();
+} catch (error) {
+  console.error("Authentication state error:", error);
+  message.textContent =
+    "AUTHENTICATION ERROR: " + error.message;
+}
 
-    if (user) {
-      logoutUser().catch(error => {
-        message.textContent = error.message;
-      });
-    }
-  }
-});
-
+// =====================================
 // DASHBOARD BUTTONS
+// =====================================
 
 document.getElementById("logoutButton").addEventListener("click", async () => {
   try {
     await logoutUser();
-
+    passwordInput.value = "";
     message.textContent = "You have logged out.";
     showLogin();
-
   } catch (error) {
     showError(error);
   }
@@ -688,12 +726,13 @@ document.getElementById("siteButton").addEventListener("click", () => {
       "Site Administration",
       "Website settings will be connected next."
     );
-
   } catch (error) {
     showError(error);
   }
 });
 
+// =====================================
 // INITIAL SCREEN
+// =====================================
 
 showLogin();
