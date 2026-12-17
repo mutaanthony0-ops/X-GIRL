@@ -3,6 +3,7 @@ import "./age-gate.js";
 import "./display.js";
 import "./ad-gate.js";
 import "./player-init.js";
+import "./premium.js";
 
 import { monitorUser } from "./auth.js";
 import { getVideos } from "./videos.js";
