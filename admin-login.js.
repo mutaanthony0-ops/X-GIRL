@@ -1,4 +1,3 @@
-// X GIRL — LOGIN INFORMATION RECEIVER
 
 import { loginUser, logoutUser } from "./auth.js";
 import { isOwner } from "./owner.js";
@@ -7,104 +6,66 @@ const form = document.getElementById("ownerLoginForm");
 const emailField = document.getElementById("ownerEmail");
 const passwordField = document.getElementById("ownerPassword");
 const button = document.getElementById("loginButton");
-
 const message = document.getElementById("message");
 const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
 
-let heldEmail = "";
-let heldPassword = "";
-let processing = false;
-let manualClick = false;
+// Automatically fill the owner's email.
+emailField.value = "mutaanthony53@gmail.com";
+emailField.setAttribute("autocomplete", "username");
+passwordField.setAttribute("autocomplete", "current-password");
 
-// Keep login visible when the page loads.
+// Always show login when the page opens.
 loginPanel.style.display = "block";
 dashboard.style.display = "none";
 
-// Receive information from the fields.
-function receiveInformation() {
-  heldEmail = emailField.value.trim();
-  heldPassword = passwordField.value;
-}
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
 
-emailField.addEventListener("input", receiveInformation);
-emailField.addEventListener("change", receiveInformation);
+    if (button.disabled) return;
 
-passwordField.addEventListener("input", receiveInformation);
-passwordField.addEventListener("change", receiveInformation);
+    const email = emailField.value.trim();
+    const password = passwordField.value;
 
-// Only a deliberate LOGIN button click can start authentication.
-button.addEventListener("click", function() {
-  manualClick = true;
+    if (!email || !password) {
+        message.textContent = "Enter your password.";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "LOGGING IN...";
+    message.textContent = "Checking your account...";
+
+    try {
+        const result = await loginUser(email, password);
+
+        if (!result || !result.user) {
+            throw new Error("Login was not confirmed.");
+        }
+
+        if (!isOwner(result.user)) {
+            await logoutUser();
+            throw new Error("This account is not the owner account.");
+        }
+
+        message.textContent = "Login successful.";
+
+        passwordField.value = "";
+        loginPanel.style.display = "none";
+        dashboard.style.display = "block";
+
+    } catch (error) {
+        loginPanel.style.display = "block";
+        dashboard.style.display = "none";
+
+        message.textContent =
+            "Login failed: " +
+            (error.code || error.message || "Please try again.");
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "LOGIN";
+    }
 });
 
-form.addEventListener("submit", async function(event) {
-  event.preventDefault();
-  event.stopImmediatePropagation();
-
-  // Ignore automatic browser submissions.
-  if (!manualClick) {
-    receiveInformation();
-    return;
-  }
-
-  manualClick = false;
-
-  if (processing) return;
-
-  receiveInformation();
-
-  if (!heldEmail || !heldPassword) {
-    message.textContent = "Enter your email and password.";
-    return;
-  }
-
-  processing = true;
-  button.disabled = true;
-  button.textContent = "VERIFYING...";
-
-  message.textContent = "Information received. Checking with Firebase...";
-
-  try {
-    const result = await loginUser(
-      heldEmail,
-      heldPassword
-    );
-
-    if (!result || !result.user) {
-      throw new Error("Firebase did not confirm login.");
-    }
-
-    if (!isOwner(result.user)) {
-      await logoutUser();
-      throw new Error("This account does not have owner permission.");
-    }
-
-    message.textContent = "Owner login successful.";
-
-    loginPanel.style.display = "none";
-    dashboard.style.display = "block";
-
-    heldPassword = "";
-    passwordField.value = "";
-
-  } catch (error) {
-    // Preserve the entered information after failure.
-    emailField.value = heldEmail;
-    passwordField.value = heldPassword;
-
-    loginPanel.style.display = "block";
-    dashboard.style.display = "none";
-
-    message.textContent =
-      "Login failed: " +
-      (error.code || error.message || "Unknown error");
-
-  } finally {
-    processing = false;
-    button.disabled = false;
-    button.textContent = "LOGIN";
-  }
-}, true);
-
-message.textContent = "Login receiver ready. Enter your details.";
+message.textContent = "Your email is ready. Enter your password.";
