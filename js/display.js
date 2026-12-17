@@ -1,111 +1,94 @@
 
 import { getVideos } from "./videos.js";
-import { recordVideoView } from "./videos.js";
 
-const feed = document.getElementById("videoFeed");
-
-let displayedVideos = [];
-let loading = false;
+const grid =
+  document.getElementById("videoGrid") ||
+  document.querySelector("[data-video-grid]");
 
 function createVideoCard(video) {
   const card = document.createElement("article");
+  card.className = "video-card";
 
-  card.style.cssText = `
-    background:#1b1720;
-    border:1px solid #302735;
-    border-radius:12px;
-    overflow:hidden;
-    color:white;
-  `;
+  const thumbnail = document.createElement("img");
+  thumbnail.src =
+    video.thumbnailURL ||
+    video.thumbnailUrl ||
+    video.imageURL ||
+    video.imageUrl ||
+    "";
+  thumbnail.alt = video.title || "X GIRL video";
+  thumbnail.loading = "lazy";
 
   const title = document.createElement("h3");
   title.textContent = video.title || "Untitled video";
-  title.style.cssText = "padding:12px;font-size:15px;";
 
   const description = document.createElement("p");
   description.textContent = video.description || "";
-  description.style.cssText =
-    "padding:0 12px 12px;color:#aaa3b0;font-size:13px;";
 
-  const button = document.createElement("button");
-  button.textContent = "WATCH VIDEO";
-  button.style.cssText = `
-    margin:0 12px 12px;
-    padding:10px 15px;
-    border:0;
-    border-radius:6px;
-    background:#ed459c;
-    color:white;
-    font-weight:bold;
-  `;
+  const watchButton = document.createElement("button");
+  watchButton.type = "button";
+  watchButton.textContent = "WATCH VIDEO";
 
-  button.addEventListener("click", async () => {
-    try {
-      await recordVideoView(video.id);
-
-      window.dispatchEvent(
-        new CustomEvent("xgirl:open-video", {
-          detail: { video }
-        })
-      );
-    } catch (error) {
-      console.error(error);
-      alert("Unable to open this video.");
-    }
+  watchButton.addEventListener("click", () => {
+    window.dispatchEvent(
+      new CustomEvent("xgirl:open-video", {
+        detail: { video }
+      })
+    );
   });
 
-  card.append(title, description, button);
+  card.append(thumbnail, title, description, watchButton);
 
   return card;
 }
 
 async function loadVideos() {
-  if (loading) return;
+  if (!grid) {
+    console.error("X GIRL video grid was not found in index.html.");
+    return;
+  }
 
-  loading = true;
+  grid.innerHTML = "<p>Loading videos...</p>";
 
   try {
-    displayedVideos = await getVideos(6);
+    const videos = await getVideos();
 
-    feed.replaceChildren();
+    grid.innerHTML = "";
 
-    if (!displayedVideos.length) {
-      feed.textContent = "No published videos are available yet.";
+    if (!Array.isArray(videos) || videos.length === 0) {
+      grid.textContent = "No videos are available yet.";
       return;
     }
 
-    feed.style.cssText = `
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:15px;
-      align-items:start;
-    `;
-
-    displayedVideos.forEach(video => {
-      feed.appendChild(createVideoCard(video));
+    videos.forEach((video) => {
+      grid.appendChild(createVideoCard(video));
     });
 
-    if (window.innerWidth < 650) {
-      feed.style.gridTemplateColumns = "repeat(2,minmax(0,1fr))";
-    }
-
   } catch (error) {
-    console.error("Video display error:", error);
-    feed.textContent = "Unable to load videos.";
-  } finally {
-    loading = false;
+    console.error("Could not load X GIRL videos:", error);
+    grid.textContent = "Unable to load videos. Please try again.";
   }
 }
 
-window.addEventListener("resize", () => {
-  if (!displayedVideos.length) return;
+window.addEventListener("xgirl:content", (event) => {
+  const videos = event.detail?.videos;
 
-  feed.style.gridTemplateColumns =
-    window.innerWidth < 650
-      ? "repeat(2,minmax(0,1fr))"
-      : "repeat(3,minmax(0,1fr))";
+  if (Array.isArray(videos)) {
+    if (!grid) return;
+
+    grid.innerHTML = "";
+
+    if (videos.length === 0) {
+      grid.textContent = "No videos are available yet.";
+      return;
+    }
+
+    videos.forEach((video) => {
+      grid.appendChild(createVideoCard(video));
+    });
+  } else {
+    loadVideos();
+  }
 });
-
-window.addEventListener("xgirl:content", loadVideos);
 
 loadVideos();
