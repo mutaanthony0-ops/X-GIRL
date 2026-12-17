@@ -4,134 +4,172 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#100d13">
-  <meta name="description" content="X GIRL — adult video discovery platform.">
+  <meta name="description" content="X GIRL adults-only video platform.">
+  <meta name="theme-color" content="#090909">
   <title>X GIRL</title>
 
   <style>
-    :root {
-      --bg: #100d13;
-      --panel: #1b1720;
-      --pink: #ed459c;
-      --text: #ffffff;
-      --muted: #aaa3b0;
-    }
-
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
     }
 
     body {
-      background: var(--bg);
-      color: var(--text);
+      margin: 0;
+      background: #090909;
+      color: #fff;
       font-family: Arial, sans-serif;
-      min-height: 100vh;
     }
 
     header {
-      min-height: 70px;
-      padding: 15px 5%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 15px;
-      background: #17131b;
-      border-bottom: 1px solid #302735;
-    }
-
-    .logo {
-      color: var(--pink);
-      font-size: 27px;
-      font-weight: 900;
-      letter-spacing: 2px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #111;
+      border-bottom: 1px solid #292929;
+      padding: 18px 20px;
     }
 
     nav {
       display: flex;
-      gap: 22px;
+      justify-content: center;
+      align-items: center;
+      gap: 35px;
       flex-wrap: wrap;
     }
 
     nav a {
-      color: white;
+      color: #ddd;
       text-decoration: none;
       font-size: 14px;
+      font-weight: bold;
+      letter-spacing: .5px;
+      transition: color .2s;
     }
 
-    nav a:hover {
-      color: var(--pink);
+    nav a:hover,
+    nav a.active {
+      color: #e94b9a;
     }
 
     .hero {
-      padding: 65px 5% 45px;
+      min-height: 230px;
+      padding: 65px 20px;
       text-align: center;
+      background:
+        radial-gradient(ellipse at center, #40152e 0%, #190d15 45%, #090909 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
     }
 
     .hero h1 {
-      font-size: clamp(35px, 7vw, 65px);
-      margin-bottom: 15px;
+      color: #e94b9a;
+      font-size: 38px;
+      margin: 0;
+      letter-spacing: 2px;
     }
 
-    .hero h1 span {
-      color: var(--pink);
-    }
-
-    .hero p {
-      color: var(--muted);
-      line-height: 1.7;
-      max-width: 600px;
+    main {
+      max-width: 1400px;
       margin: auto;
+      padding: 30px 18px;
     }
 
-    .status {
-      color: #8ee5a4;
-      font-size: 12px;
-      margin-top: 15px;
-    }
-
-    .section {
-      padding: 25px 5%;
-    }
-
-    .section h2 {
+    .section-title {
       font-size: 22px;
-      margin-bottom: 18px;
+      margin: 0 0 22px;
+      border-left: 4px solid #e94b9a;
+      padding-left: 12px;
     }
 
-    .empty-feed {
-      min-height: 180px;
-      background: var(--panel);
-      border: 1px solid #302735;
-      border-radius: 12px;
+    #videoGrid {
       display: grid;
-      place-items: center;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .video-card {
+      background: #171717;
+      border: 1px solid #292929;
+      border-radius: 9px;
+      overflow: hidden;
+      padding-bottom: 14px;
+    }
+
+    .video-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #292929;
+    }
+
+    .video-card h3,
+    .video-card p {
+      margin: 12px;
+    }
+
+    .video-card h3 {
+      font-size: 16px;
+    }
+
+    .video-card p {
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    .video-card button {
+      margin: 5px 12px;
+      padding: 11px 17px;
+      background: #e94b9a;
+      color: white;
+      border: 0;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .premium-section {
+      margin-top: 45px;
+      padding: 35px 20px;
       text-align: center;
-      padding: 25px;
-      color: var(--muted);
+      background: #171017;
+      border: 1px solid #462039;
+      border-radius: 10px;
+    }
+
+    .premium-section h2 {
+      color: #e94b9a;
+      margin-top: 0;
+    }
+
+    .premium-section p {
+      color: #ccc;
+      line-height: 1.6;
     }
 
     footer {
-      margin-top: 60px;
-      padding: 25px 5%;
-      border-top: 1px solid #302735;
+      margin-top: 45px;
+      padding: 25px 15px;
       text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.8;
+      background: #111;
+      color: #999;
+      font-size: 13px;
+      border-top: 1px solid #292929;
     }
 
-    @media(max-width: 600px) {
+    @media (max-width: 700px) {
       header {
-        justify-content: center;
+        padding: 16px 8px;
       }
 
       nav {
-        width: 100%;
-        justify-content: space-between;
-        gap: 8px;
+        gap: 19px;
       }
 
       nav a {
@@ -139,7 +177,22 @@
       }
 
       .hero {
-        padding-top: 50px;
+        min-height: 190px;
+      }
+
+      .hero h1 {
+        font-size: 29px;
+      }
+
+      #videoGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      #videoGrid {
+        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -148,84 +201,39 @@
 <body>
 
   <header>
-    <div class="logo">X GIRL</div>
-
     <nav>
-      <a href="#home">Home</a>
-      <a href="#videos">Videos</a>
-      <a href="#partners">Partners</a>
-      <a href="#account">Account</a>
+      <a href="#home" class="active">HOME</a>
+      <a href="#videos">VIDEOS</a>
+      <a href="#premium">PREMIUM</a>
+      <a href="#about">ABOUT</a>
     </nav>
   </header>
 
+  <section class="hero" id="home">
+    <h1>WELCOME TO X GIRL</h1>
+  </section>
+
   <main>
-    <section class="hero" id="home">
-      <h1>WELCOME TO <span>X GIRL</span></h1>
+    <section id="videos">
+      <h2 class="section-title">LATEST VIDEOS</h2>
 
-      <p>
-        Discover videos, explore content partners and access
-        your account through one platform.
-      </p>
-
-      <p class="status" id="connectionStatus">
-        Connecting to X GIRL services...
-      </p>
-    </section>
-
-    <section class="section" id="videos">
-      <h2>Latest Videos</h2>
-
-      <div class="empty-feed" id="videoFeed">
-        Loading videos...
+      <div id="videoGrid">
+        <p>Loading videos...</p>
       </div>
     </section>
 
-    <section class="section" id="partners">
-      <h2>Our Partners</h2>
-
-      <div class="empty-feed" id="partnerFeed">
-        Loading partnerships...
-      </div>
-    </section>
-
-    <section class="section" id="account">
-      <h2>Your Account</h2>
-
-      <div class="empty-feed" id="accountStatus">
-        Checking account...
-      </div>
+    <section class="premium-section" id="premium">
+      <h2>PREMIUM</h2>
+      <p>Explore premium access and exclusive content.</p>
     </section>
   </main>
 
-  <footer>
+  <footer id="about">
     <p>X GIRL &copy; 2026. All rights reserved.</p>
-    <p>Adults only — 18+. Lawful, consensual content only.</p>
+    <p>Adults-only platform. Access restricted to adults aged 18 and over.</p>
   </footer>
 
   <script type="module" src="./js/main.js"></script>
-
-  <script>
-    window.addEventListener("xgirl:auth", (event) => {
-      const user = event.detail.user;
-
-      document.getElementById("accountStatus").textContent =
-        user ? "Logged in: " + user.email : "You are not logged in.";
-    });
-
-    window.addEventListener("xgirl:content", (event) => {
-      const { videos, partnerships } = event.detail;
-
-      document.getElementById("videoFeed").textContent =
-        videos.length
-          ? videos.length + " published videos available."
-          : "No published videos yet.";
-
-      document.getElementById("partnerFeed").textContent =
-        partnerships.length
-          ? partnerships.length + " approved partners available."
-          : "No approved partners yet.";
-    });
-  </script>
 
 </body>
 </html>
