@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#090909">
+  <title>X GIRL — Owner Administration</title>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #090909;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      width: 100%;
+      max-width: 650px;
+      margin: 50px auto;
+    }
+    h1 { color: #e94b9a; }
+    .panel {
+      background: #171717;
+      padding: 22px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    input, button {
+      width: 100%;
+      padding: 14px;
+      margin: 9px 0;
+      border-radius: 6px;
+      border: 1px solid #444;
+      font-size: 16px;
+    }
+    input { background: #090909; color: white; }
+    button {
+      background: #e94b9a;
+      color: white;
+      border: 0;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button.secondary { background: #333; }
+    #dashboard { display: none; }
+    #message { color: #ff9acb; }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>X GIRL</h1>
+    <p>Private Owner Administration</p>
+
+    <section class="panel" id="loginPanel">
+      <h2>Owner Login</h2>
+      <form id="ownerLoginForm">
+        <input id="ownerEmail" type="email"
+          placeholder="Owner email" required autocomplete="username">
+
+        <input id="ownerPassword" type="password"
+          placeholder="Password" required autocomplete="current-password">
+
+        <button type="submit">LOGIN</button>
+      </form>
+      <p id="message" role="status"></p>
+    </section>
+
+    <section id="dashboard">
+      <div class="panel">
+        <h2>Administration Dashboard</h2>
+        <p>Owner account verified.</p>
+        <button id="videosButton">VIDEO MANAGEMENT</button>
+        <button id="partnersButton">PARTNERSHIPS</button>
+        <button id="financeButton">FINANCES & COMMISSIONS</button>
+        <button id="siteButton">SITE ADMINISTRATION</button>
+        <button class="secondary" id="logoutButton">LOG OUT</button>
+      </div>
+
+      <div class="panel" id="adminContent">
+        <p>Select an administration section.</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/admin.js"></script>
+</body>
+</html>
