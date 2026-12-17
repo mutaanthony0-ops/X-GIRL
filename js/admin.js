@@ -1,5 +1,5 @@
 
-import { auth, database } from "./firebase.js";
+import { database } from "./firebase.js";
 import { loginUser, logoutUser, monitorUser } from "./auth.js";
 import { isOwner } from "./owner.js";
 
@@ -36,7 +36,7 @@ function checkOwner() {
   if (!isOwner()) throw new Error("Owner access required.");
 }
 
-function field(label, name, type = "text", required = false) {
+function makeField(label, name, type = "text", required = false) {
   const wrapper = document.createElement("div");
   const caption = document.createElement("label");
   const input = document.createElement("input");
@@ -47,26 +47,19 @@ function field(label, name, type = "text", required = false) {
   input.required = required;
   input.placeholder = label;
 
-  Object.assign(input.style, {
-    width: "100%",
-    padding: "12px",
-    margin: "7px 0 14px",
-    background: "#090909",
-    color: "white",
-    border: "1px solid #555",
-    borderRadius: "6px"
-  });
+  input.style.cssText =
+    "width:100%;padding:12px;margin:7px 0 14px;background:#090909;color:white;border:1px solid #555;border-radius:6px;";
 
   wrapper.append(caption, input);
   return wrapper;
 }
 
-function button(label, callback) {
-  const element = document.createElement("button");
-  element.type = "button";
-  element.textContent = label;
-  element.addEventListener("click", callback);
-  return element;
+function makeButton(label, callback) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", callback);
+  return button;
 }
 
 function showSection(title, description) {
@@ -83,23 +76,23 @@ function showSection(title, description) {
 
 async function showVideos() {
   checkOwner();
-  showSection("Video Management", "Add and publish videos.");
+  showSection("Video Management", "Add, review and publish videos.");
 
   const form = document.createElement("form");
 
   form.append(
-    field("Video title", "title", "text", true),
-    field("DoodStream video link", "videoURL", "url", true),
-    field("Cover image URL", "thumbnailURL", "url", true),
-    field("Category", "category"),
-    field("Description", "description"),
-    field("Creator name", "creatorName"),
-    field("Creator email (private)", "creatorEmail", "email")
+    makeField("Video title", "title", "text", true),
+    makeField("DoodStream video link", "videoURL", "url", true),
+    makeField("Cover image URL", "thumbnailURL", "url", true),
+    makeField("Category", "category"),
+    makeField("Description", "description"),
+    makeField("Creator name", "creatorName"),
+    makeField("Creator email (private)", "creatorEmail", "email")
   );
 
   const save = document.createElement("button");
-  save.textContent = "SAVE VIDEO";
   save.type = "submit";
+  save.textContent = "SAVE VIDEO";
   form.append(save);
 
   form.addEventListener("submit", async event => {
@@ -126,9 +119,7 @@ async function showVideos() {
     const videos = await getAllVideos();
 
     if (!videos.length) {
-      const empty = document.createElement("p");
-      empty.textContent = "No videos added yet.";
-      adminContent.append(empty);
+      adminContent.append(document.createTextNode("No videos added yet."));
       return;
     }
 
@@ -159,7 +150,7 @@ async function showVideos() {
       }
 
       if (video.status !== "published") {
-        item.append(button("PUBLISH VIDEO", async () => {
+        item.append(makeButton("PUBLISH VIDEO", async () => {
           try {
             checkOwner();
             await publishVideo(video.id);
@@ -171,7 +162,7 @@ async function showVideos() {
         }));
       }
 
-      item.append(button("DELETE VIDEO", async () => {
+      item.append(makeButton("DELETE VIDEO", async () => {
         if (!confirm("Delete this video permanently?")) return;
 
         try {
@@ -186,9 +177,7 @@ async function showVideos() {
       adminContent.append(item);
     });
   } catch (error) {
-    const errorText = document.createElement("p");
-    errorText.textContent = error.message;
-    adminContent.append(errorText);
+    adminContent.append(document.createTextNode(error.message));
   }
 }
 
@@ -199,13 +188,13 @@ async function showPartnerships() {
   const form = document.createElement("form");
 
   form.append(
-    field("Partner platform name", "name", "text", true),
-    field("Partner website", "website", "url", true),
-    field("Partnership type", "type", "text", true),
-    field("Commission rate (%)", "commission", "number"),
-    field("Tracking or referral link", "trackingLink", "url"),
-    field("Agreement or terms URL", "termsURL", "url"),
-    field("Notes", "notes")
+    makeField("Partner platform name", "name", "text", true),
+    makeField("Partner website", "website", "url", true),
+    makeField("Partnership type", "type", "text", true),
+    makeField("Commission rate (%)", "commission", "number"),
+    makeField("Tracking or referral link", "trackingLink", "url"),
+    makeField("Agreement or terms URL", "termsURL", "url"),
+    makeField("Notes", "notes")
   );
 
   const save = document.createElement("button");
@@ -218,7 +207,6 @@ async function showPartnerships() {
 
     try {
       checkOwner();
-
       const data = Object.fromEntries(new FormData(form).entries());
       const id = crypto.randomUUID();
 
@@ -251,9 +239,7 @@ async function showPartnerships() {
     const snapshot = await get(ref(database, "partners"));
 
     if (!snapshot.exists()) {
-      const empty = document.createElement("p");
-      empty.textContent = "No partners recorded yet.";
-      adminContent.append(empty);
+      adminContent.append(document.createTextNode("No partners recorded yet."));
       return;
     }
 
@@ -274,7 +260,7 @@ async function showPartnerships() {
 
       item.append(name, details, website);
 
-      item.append(button("DELETE PARTNER", async () => {
+      item.append(makeButton("DELETE PARTNER", async () => {
         if (!confirm("Delete this partner record?")) return;
 
         try {
@@ -289,9 +275,206 @@ async function showPartnerships() {
       adminContent.append(item);
     });
   } catch (error) {
-    const errorText = document.createElement("p");
-    errorText.textContent = error.message;
-    adminContent.append(errorText);
+    adminContent.append(document.createTextNode(error.message));
+  }
+}
+
+async function showFinance() {
+  checkOwner();
+  showSection("Finances & Commissions", "Record actual payments, earnings, commissions, expenses and withdrawals.");
+
+  const form = document.createElement("form");
+
+  const typeWrapper = document.createElement("div");
+  const typeLabel = document.createElement("label");
+  const typeSelect = document.createElement("select");
+
+  typeLabel.textContent = "Transaction type";
+  typeSelect.name = "type";
+
+  [
+    ["income", "Income received"],
+    ["commission", "Partner commission"],
+    ["expense", "Business expense"],
+    ["withdrawal", "Withdrawal"]
+  ].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    typeSelect.append(option);
+  });
+
+  typeSelect.style.cssText =
+    "width:100%;padding:12px;margin:7px 0 14px;background:#090909;color:white;border:1px solid #555;border-radius:6px;";
+
+  typeWrapper.append(typeLabel, typeSelect);
+
+  const currencyWrapper = document.createElement("div");
+  const currencyLabel = document.createElement("label");
+  const currencySelect = document.createElement("select");
+
+  currencyLabel.textContent = "Currency";
+  currencySelect.name = "currency";
+
+  [["UGX", "UGX"], ["USD", "USD"]].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    currencySelect.append(option);
+  });
+
+  currencySelect.style.cssText = typeSelect.style.cssText;
+  currencyWrapper.append(currencyLabel, currencySelect);
+
+  form.append(
+    typeWrapper,
+    makeField("Amount", "amount", "number", true),
+    currencyWrapper,
+    makeField("Source or partner name", "source", "text", true),
+    makeField("Payment reference", "reference"),
+    makeField("Notes", "notes")
+  );
+
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.textContent = "SAVE FINANCIAL RECORD";
+  form.append(save);
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    try {
+      checkOwner();
+
+      const data = Object.fromEntries(new FormData(form).entries());
+      const amount = Number(data.amount);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        throw new Error("Enter a valid amount greater than zero.");
+      }
+
+      const id = crypto.randomUUID();
+
+      await set(ref(database, "finance/" + id), {
+        type: data.type,
+        amount,
+        currency: data.currency,
+        source: data.source,
+        reference: data.reference || "",
+        notes: data.notes || "",
+        status: "recorded",
+        createdAt: Date.now()
+      });
+
+      alert("Financial record saved.");
+      form.reset();
+      await showFinance();
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+
+  adminContent.append(form);
+
+  const recordsHeading = document.createElement("h3");
+  recordsHeading.textContent = "Financial Records";
+  adminContent.append(recordsHeading);
+
+  try {
+    const snapshot = await get(ref(database, "finance"));
+
+    if (!snapshot.exists()) {
+      adminContent.append(document.createTextNode("No financial records yet."));
+      return;
+    }
+
+    const records = Object.entries(snapshot.val())
+      .map(([id, record]) => ({ id, ...record }))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    const totals = {};
+
+    records.forEach(record => {
+      const currency = record.currency || "UGX";
+      if (!totals[currency]) {
+        totals[currency] = { income: 0, commission: 0, expense: 0, withdrawal: 0 };
+      }
+
+      if (totals[currency][record.type] !== undefined) {
+        totals[currency][record.type] += Number(record.amount) || 0;
+      }
+    });
+
+    const summary = document.createElement("div");
+    summary.style.cssText = "background:#222;padding:15px;margin:15px 0;border-radius:8px;";
+
+    const summaryHeading = document.createElement("h3");
+    summaryHeading.textContent = "Recorded Totals";
+    summary.append(summaryHeading);
+
+    Object.entries(totals).forEach(([currency, values]) => {
+      const line = document.createElement("p");
+      const net = values.income + values.commission - values.expense - values.withdrawal;
+
+      line.textContent =
+        currency +
+        " | Income: " + values.income.toLocaleString() +
+        " | Commissions: " + values.commission.toLocaleString() +
+        " | Expenses: " + values.expense.toLocaleString() +
+        " | Withdrawals: " + values.withdrawal.toLocaleString() +
+        " | Recorded balance: " + net.toLocaleString();
+
+      summary.append(line);
+    });
+
+    adminContent.append(summary);
+
+    records.forEach(record => {
+      const item = document.createElement("div");
+      item.style.cssText = "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
+
+      const title = document.createElement("h3");
+      title.textContent = (record.type || "Transaction").toUpperCase();
+
+      const amount = document.createElement("p");
+      amount.textContent =
+        (record.currency || "UGX") + " " +
+        Number(record.amount || 0).toLocaleString();
+
+      const source = document.createElement("p");
+      source.textContent = "Source: " + (record.source || "Not specified");
+
+      const reference = document.createElement("p");
+      reference.textContent = "Reference: " + (record.reference || "None");
+
+      const date = document.createElement("p");
+      date.textContent = "Recorded: " +
+        new Date(record.createdAt).toLocaleString();
+
+      item.append(title, amount, source, reference, date);
+
+      if (record.notes) {
+        const notes = document.createElement("p");
+        notes.textContent = "Notes: " + record.notes;
+        item.append(notes);
+      }
+
+      item.append(makeButton("DELETE RECORD", async () => {
+        if (!confirm("Delete this financial record?")) return;
+
+        try {
+          checkOwner();
+          await remove(ref(database, "finance/" + record.id));
+          await showFinance();
+        } catch (error) {
+          alert(error.message);
+        }
+      }));
+
+      adminContent.append(item);
+    });
+  } catch (error) {
+    adminContent.append(document.createTextNode(error.message));
   }
 }
 
@@ -313,7 +496,7 @@ document.getElementById("ownerLoginForm").addEventListener("submit", async event
     message.textContent = "";
     document.getElementById("ownerPassword").value = "";
     showDashboard();
-  } catch (error) {
+  } catch {
     message.textContent = "Login failed. Check your credentials.";
   }
 });
@@ -334,10 +517,7 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 
 document.getElementById("videosButton").addEventListener("click", showVideos);
 document.getElementById("partnersButton").addEventListener("click", showPartnerships);
-
-document.getElementById("financeButton").addEventListener("click", () => {
-  showSection("Finances & Commissions", "Financial tracking will be connected next.");
-});
+document.getElementById("financeButton").addEventListener("click", showFinance);
 
 document.getElementById("siteButton").addEventListener("click", () => {
   showSection("Site Administration", "Website settings will be connected next.");
