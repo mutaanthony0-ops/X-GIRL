@@ -1,131 +1,260 @@
+import { auth, database } from "./firebase.js";
 
 import {
-  addRecord,
-  readData,
-  updateData,
-  deleteData,
-  getLatestRecords
-} from "./database.js";
+  ref,
+  get,
+  push,
+  set,
+  update,
+  remove,
+  runTransaction
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-import { uploadFile } from "./storage.js";
+/*
+ * X GIRL VIDEO DATABASE
+ * Firebase Realtime Database path: videos
+ * Video files are hosted by DoodStream.
+ */
 
-import { auth } from "./firebase.js";
+// GET ALL PUBLISHED VIDEOS
+export async function getVideos() {
+  const snapshot = await get(ref(database, "videos"));
 
-// Upload and publish a video record
-export async function publishVideo(file, details, onProgress) {
+  if (!snapshot.exists()) {
+    return [];
+  }
+
+  const data = snapshot.val();
+
+  return Object.entries(data)
+    .map(([id, video]) => ({
+      ...video,
+      id
+    }))
+    .filter(video => {
+      const status = String(video.status || "published").toLowerCase();
+
+      return (
+        status !== "deleted" &&
+        status !== "draft" &&
+        status !== "pending" &&
+        status !== "rejected"
+      );
+    })
+    .sort((a, b) => {
+      return Number(b.createdAt || 0) -
+             Number(a.createdAt || 0);
+    });
+}
+
+// GET ONE VIDEO
+export async function getVideoById(videoId) {
+  if (!videoId) {
+    throw new Error("Video ID is required.");
+  }
+
+  const snapshot = await get(
+    ref(database, `videos/${videoId}`)
+  );
+
+  if (!snapshot.exists()) {
+    return null;
+  }
+
+  return {
+    ...snapshot.val(),
+    id: videoId
+  };
+}
+
+// ADD A VIDEO RECORD
+// The actual video file must first be uploaded to DoodStream.
+export async function addVideo(videoData) {
   const user = auth.currentUser;
 
   if (!user) {
-    throw new Error("Please log in first.");
+    throw new Error("Please sign in before adding a video.");
   }
 
-  if (!file || !file.type.startsWith("video/")) {
-    throw new Error("Please select a valid video.");
+  if (!videoData || !videoData.title || !videoData.videoURL) {
+    throw new Error("Video title and DoodStream video URL are required.");
   }
 
-  const uploaded = await uploadFile(
-    file,
-    "videos",
-    onProgress
-  );
+  const videoRef = push(ref(database, "videos"));
 
   const video = {
-    title: details.title || file.name,
-    description: details.description || "",
-    videoURL: uploaded.url,
-    storagePath: uploaded.path,
-    fileSize: uploaded.size,
-    contentType: uploaded.contentType,
+    title: String(videoData.title).trim(),
+    description: String(videoData.description || "").trim(),
+    category: String(videoData.category || "General"),
+    videoURL: String(videoData.videoURL).trim(),
+    thumbnailURL: String(videoData.thumbnailURL || "").trim(),
     creatorId: user.uid,
+    creatorEmail: user.email || "",
+    status: "pending",
     views: 0,
     likes: 0,
-    createdAt: Date.now(),
-    status: "pending"
+    createdAt: Date.now()
   };
 
-  const videoId = await addRecord("videos", video);
+  await set(videoRef, video);
 
   return {
-    id: videoId,
+    id: videoRef.key,
     ...video
   };
 }
 
-// Retrieve latest published videos
-export async function getVideos(amount = 6) {
-  const videos = await getLatestRecords("videos", amount);
-
-  return Object.entries(videos)
-    .map(([id, video]) => ({ id, ...video }))
-    .filter(video => video.status === "published")
-    .reverse();
-}
-
-// Retrieve one video
-export async function getVideo(videoId) {
-  const video = await readData(`videos/${videoId}`);
-
-  if (!video || video.status !== "published") {
-    return null;
-  }
-
-  return { id: videoId, ...video };
-}
-
-// Record a view
-export async function recordVideoView(videoId) {
-  const video = await readData(`videos/${videoId}`);
-
-  if (!video) {
-    throw new Error("Video not found.");
-  }
-
-  return updateData(`videos/${videoId}`, {
-    views: (video.views || 0) + 1
-  });
-}
-
-// Like a video once per signed-in user
-export async function likeVideo(videoId) {
+// UPDATE VIDEO DETAILS
+export async function updateVideo(videoId, changes) {
   const user = auth.currentUser;
 
   if (!user) {
-    throw new Error("Please log in to like videos.");
+    throw new Error("Please sign in first.");
   }
 
-  const likePath = `videoLikes/${videoId}/${user.uid}`;
-  const existingLike = await readData(likePath);
-
-  if (existingLike) {
-    return false;
+  if (!videoId || !changes) {
+    throw new Error("Video information is missing.");
   }
 
-  await addRecord(`videoLikes/${videoId}`, {
-    userId: user.uid,
-    createdAt: Date.now()
-  });
+  const snapshot = await get(
+    ref(database, `videos/${videoId}`)
+  );
 
-  const video = await readData(`videos/${videoId}`);
-
-  if (video) {
-    await updateData(`videos/${videoId}`, {
-      likes: (video.likes || 0) + 1
-    });
+  if (!snapshot.exists()) {
+    throw new Error("Video not found.");
   }
+
+  const existing = snapshot.val();
+
+  if (existing.creatorId !== user.uid) {
+    throw new Error("You cannot edit this video.");
+  }
+
+  const safeChanges = {
+    title: String(changes.title || existing.title).trim(),
+    description: String(changes.description || existing.description || "").trim(),
+    category: String(changes.category || existing.category || "General"),
+    thumbnailURL: String(changes.thumbnailURL || existing.thumbnailURL || "").trim(),
+    updatedAt: Date.now()
+  };
+
+  await update(
+    ref(database, `videos/${videoId}`),
+    safeChanges
+  );
 
   return true;
 }
 
-// Remove a video record
-export async function removeVideo(videoId) {
-  const video = await readData(`videos/${videoId}`);
+// DELETE A VIDEO RECORD
+export async function deleteVideo(videoId) {
+  const user = auth.currentUser;
 
-  if (!video) return;
-
-  if (video.storagePath) {
-    const { deleteUploadedFile } = await import("./storage.js");
-    await deleteUploadedFile(video.storagePath);
+  if (!user) {
+    throw new Error("Please sign in first.");
   }
 
-  return deleteData(`videos/${videoId}`);
+  const videoRef = ref(database, `videos/${videoId}`);
+  const snapshot = await get(videoRef);
+
+  if (!snapshot.exists()) {
+    throw new Error("Video not found.");
+  }
+
+  if (snapshot.val().creatorId !== user.uid) {
+    throw new Error("You cannot delete this video.");
+  }
+
+  await update(videoRef, {
+    status: "deleted",
+    deletedAt: Date.now()
+  });
+
+  return true;
+}
+
+// RECORD A VIDEO VIEW
+export async function recordVideoView(videoId) {
+  if (!videoId) return false;
+
+  const viewsRef = ref(
+    database,
+    `videos/${videoId}/views`
+  );
+
+  const result = await runTransaction(viewsRef, current => {
+    return (Number(current) || 0) + 1;
+  });
+
+  return result.committed;
+}
+
+// LIKE A VIDEO
+// One like per signed-in user.
+export async function likeVideo(videoId) {
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Sign in to like this video.");
+  }
+
+  if (!videoId) {
+    throw new Error("Video ID is required.");
+  }
+
+  const likeRef = ref(
+    database,
+    `videoLikes/${videoId}/${user.uid}`
+  );
+
+  const result = await runTransaction(likeRef, current => {
+    return current ? undefined : true;
+  });
+
+  if (!result.committed) {
+    return false;
+  }
+
+  await runTransaction(
+    ref(database, `videos/${videoId}/likes`),
+    current => (Number(current) || 0) + 1
+  );
+
+  return true;
+}
+
+// GET THE EMBED LINK FOR DOODSTREAM VIDEOS
+export function getVideoEmbedUrl(videoURL) {
+  if (!videoURL) return "";
+
+  try {
+    const parsed = new URL(videoURL);
+    const host = parsed.hostname
+      .replace(/^www\./i, "")
+      .toLowerCase();
+
+    const supportedHosts = [
+      "doodstream.com",
+      "dood.to",
+      "dood.re",
+      "dood.la",
+      "dood.watch",
+      "dood.pm"
+    ];
+
+    if (!supportedHosts.includes(host)) {
+      return videoURL;
+    }
+
+    const match = parsed.pathname.match(
+      /^\/(?:d|e)\/([^/?#]+)/i
+    );
+
+    if (!match) return videoURL;
+
+    return `https://doodstream.com/e/${match[1]}`;
+
+  } catch (error) {
+    return videoURL;
+  }
 }
