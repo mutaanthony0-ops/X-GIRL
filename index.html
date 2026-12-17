@@ -1,1 +1,263 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="X GIRL - Adults-only video platform.">
+  <meta name="theme-color" content="#090909">
+  <meta name="robots" content="index, follow">
+  <title>X GIRL</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #090909;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    header {
+      min-height: 65px;
+      padding: 15px 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #111;
+      border-bottom: 1px solid #292929;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      color: #ff247f;
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+
+    nav {
+      display: flex;
+      gap: 18px;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      color: #ff247f;
+    }
+
+    .hero {
+      padding: 55px 15px 40px;
+      text-align: center;
+      background: linear-gradient(135deg, #190711, #090909);
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: 36px;
+      letter-spacing: 3px;
+    }
+
+    .hero h1 span {
+      color: #ff247f;
+    }
+
+    .hero p {
+      color: #bbb;
+      font-size: 14px;
+    }
+
+    .section {
+      padding: 25px 5%;
+    }
+
+    .section h2 {
+      font-size: 20px;
+      border-left: 4px solid #ff247f;
+      padding-left: 12px;
+    }
+
+    #videoGrid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    .video-card {
+      cursor: pointer;
+      overflow: hidden;
+      background: #171717;
+      border-radius: 8px;
+    }
+
+    .video-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #222;
+    }
+
+    .video-card h3 {
+      padding: 10px;
+      margin: 0;
+      font-size: 14px;
+      color: white;
+    }
+
+    #xgirlPagination {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 25px 0;
+    }
+
+    #xgirlPagination button {
+      background: #222;
+      color: white;
+      border: 1px solid #444;
+      padding: 9px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    #xgirlPagination button.active {
+      background: #ff247f;
+      border-color: #ff247f;
+    }
+
+    #videoMessage {
+      color: #aaa;
+      text-align: center;
+      padding: 35px 10px;
+      grid-column: 1 / -1;
+    }
+
+    .premium {
+      margin: 20px 5%;
+      padding: 30px 15px;
+      text-align: center;
+      background: #171717;
+      border: 1px solid #333;
+      border-radius: 10px;
+    }
+
+    .premium h2 {
+      color: #ff247f;
+    }
+
+    .premium p {
+      color: #bbb;
+    }
+
+    footer {
+      padding: 25px 10px;
+      text-align: center;
+      color: #777;
+      font-size: 12px;
+      border-top: 1px solid #292929;
+    }
+
+    @media (max-width: 650px) {
+      header {
+        padding: 13px 4%;
+      }
+
+      nav {
+        gap: 11px;
+      }
+
+      nav a {
+        font-size: 11px;
+      }
+
+      .logo {
+        font-size: 20px;
+      }
+
+      .hero h1 {
+        font-size: 29px;
+      }
+
+      #videoGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .section {
+        padding: 20px 3%;
+      }
+
+      .video-card h3 {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">X GIRL</div>
+
+    <nav>
+      <a href="index.html">HOME</a>
+      <a href="#videos">VIDEOS</a>
+      <a href="#premium">PREMIUM</a>
+      <a href="#about">ABOUT</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1>WELCOME TO <span>X GIRL</span></h1>
+    <p>Discover videos and explore our collection.</p>
+  </section>
+
+  <main>
+    <section class="section" id="videos">
+      <h2>EXPLORE VIDEOS</h2>
+
+      <div id="videoGrid">
+        <div id="videoMessage">Loading videos...</div>
+      </div>
+
+      <div id="xgirlPagination"></div>
+    </section>
+
+    <section class="premium" id="premium">
+      <h2>PREMIUM MEMBERSHIP</h2>
+      <p>Premium access will be available later.</p>
+    </section>
+
+    <section class="section" id="about">
+      <h2>ABOUT X GIRL</h2>
+      <p>
+        X GIRL is an adults-only video discovery platform.
+        Only adults aged 18 and above may use this website.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>18+ ONLY. Adults-only platform.</p>
+    <p>© 2026 X GIRL. All rights reserved.</p>
+  </footer>
+
+  <script type="module" src="./js/main.js"></script>
+
+</body>
+</html>
