@@ -1,4 +1,6 @@
 
+import { auth } from "./firebase.js";
+
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -7,37 +9,60 @@ import {
   sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { auth } from "./firebase.js";
+// REGISTER A NEW PREMIUM ACCOUNT
+export async function registerUser(email, password) {
+  if (!email || !password) {
+    throw new Error("Enter your email and password.");
+  }
 
-// Register a new user
-export function registerUser(email, password) {
-  return createUserWithEmailAndPassword(
+  if (password.length < 6) {
+    throw new Error("Password must contain at least 6 characters.");
+  }
+
+  const result = await createUserWithEmailAndPassword(
     auth,
-    email,
+    email.trim(),
     password
   );
+
+  return result.user;
 }
 
-// Login an existing user
-export function loginUser(email, password) {
-  return signInWithEmailAndPassword(
+// LOGIN TO AN EXISTING ACCOUNT
+export async function loginUser(email, password) {
+  if (!email || !password) {
+    throw new Error("Enter your email and password.");
+  }
+
+  const result = await signInWithEmailAndPassword(
     auth,
-    email,
+    email.trim(),
     password
   );
+
+  return result.user;
 }
 
-// Logout
-export function logoutUser() {
-  return signOut(auth);
+// LOG OUT
+export async function logoutUser() {
+  await signOut(auth);
+  return true;
 }
 
-// Monitor login status
+// MONITOR LOGIN STATUS
 export function monitorUser(callback) {
-  return onAuthStateChanged(auth, callback);
+  return onAuthStateChanged(auth, (user) => {
+    callback(user || null);
+  });
 }
 
-// Reset forgotten password
-export function resetPassword(email) {
-  return sendPasswordResetEmail(auth, email);
+// RESET PASSWORD
+export async function resetPassword(email) {
+  if (!email) {
+    throw new Error("Enter your email address.");
+  }
+
+  await sendPasswordResetEmail(auth, email.trim());
+
+  return true;
 }
