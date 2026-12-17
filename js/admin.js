@@ -22,7 +22,8 @@ const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 const adminContent = document.getElementById("adminContent");
 const loginForm = document.getElementById("ownerLoginForm");
-const loginButton = loginForm.querySelector('button[type="submit"]');
+
+const loginButton = loginForm.querySelector("button");
 
 let loginInProgress = false;
 
@@ -63,8 +64,8 @@ function makeField(label, name, type = "text", required = false) {
   input.name = name;
   input.type = type;
   input.required = required;
-  input.placeholder = label;
 
+  input.placeholder = label;
   input.style.cssText =
     "width:100%;padding:12px;margin:7px 0 14px;background:#090909;color:white;border:1px solid #555;border-radius:6px;";
 
@@ -74,9 +75,11 @@ function makeField(label, name, type = "text", required = false) {
 
 function makeButton(label, callback) {
   const button = document.createElement("button");
+
   button.type = "button";
   button.textContent = label;
   button.addEventListener("click", callback);
+
   return button;
 }
 
@@ -85,10 +88,15 @@ function showError(error) {
 }
 
 // VIDEO MANAGEMENT
+
 async function showVideos() {
   try {
     checkOwner();
-    showSection("Video Management", "Add, review and publish videos.");
+
+    showSection(
+      "Video Management",
+      "Add, review and publish videos."
+    );
 
     const form = document.createElement("form");
 
@@ -105,6 +113,7 @@ async function showVideos() {
     const save = document.createElement("button");
     save.type = "submit";
     save.textContent = "SAVE VIDEO";
+
     form.append(save);
     adminContent.append(form);
 
@@ -113,13 +122,17 @@ async function showVideos() {
 
       try {
         checkOwner();
+
         save.disabled = true;
         save.textContent = "SAVING...";
 
-        await addVideo(Object.fromEntries(new FormData(form).entries()));
+        await addVideo(
+          Object.fromEntries(new FormData(form).entries())
+        );
 
         alert("Video saved privately.");
         await showVideos();
+
       } catch (error) {
         showError(error);
         save.disabled = false;
@@ -134,12 +147,15 @@ async function showVideos() {
     const videos = await getAllVideos();
 
     if (!videos.length) {
-      adminContent.append(document.createTextNode("No videos added yet."));
+      adminContent.append(
+        document.createTextNode("No videos added yet.")
+      );
       return;
     }
 
     videos.forEach(video => {
       const item = document.createElement("div");
+
       item.style.cssText =
         "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
 
@@ -150,57 +166,71 @@ async function showVideos() {
       status.textContent = "Status: " + (video.status || "pending");
 
       const creator = document.createElement("p");
-      creator.textContent = "Creator: " + (video.creatorName || "Not specified");
+      creator.textContent =
+        "Creator: " + (video.creatorName || "Not specified");
 
       const email = document.createElement("p");
-      email.textContent = "Private email: " + (video.creatorEmail || "Not supplied");
+      email.textContent =
+        "Private email: " + (video.creatorEmail || "Not supplied");
 
       item.append(title, status, creator, email);
 
       if (video.thumbnailURL) {
         const image = document.createElement("img");
+
         image.src = video.thumbnailURL;
         image.alt = "Video cover";
         image.style.maxWidth = "180px";
+
         item.append(image);
       }
 
       if (video.status !== "published") {
-        item.append(makeButton("PUBLISH VIDEO", async () => {
+        item.append(
+          makeButton("PUBLISH VIDEO", async () => {
+            try {
+              checkOwner();
+              await publishVideo(video.id);
+
+              alert("Video published.");
+              await showVideos();
+
+            } catch (error) {
+              showError(error);
+            }
+          })
+        );
+      }
+
+      item.append(
+        makeButton("DELETE VIDEO", async () => {
+          if (!confirm("Delete this video permanently?")) return;
+
           try {
             checkOwner();
-            await publishVideo(video.id);
-            alert("Video published.");
+            await deleteVideo(video.id);
             await showVideos();
+
           } catch (error) {
             showError(error);
           }
-        }));
-      }
-
-      item.append(makeButton("DELETE VIDEO", async () => {
-        if (!confirm("Delete this video permanently?")) return;
-
-        try {
-          checkOwner();
-          await deleteVideo(video.id);
-          await showVideos();
-        } catch (error) {
-          showError(error);
-        }
-      }));
+        })
+      );
 
       adminContent.append(item);
     });
+
   } catch (error) {
-    adminContent.append(document.createTextNode(error.message));
+    adminContent.textContent = error.message;
   }
 }
 
 // PARTNERSHIPS
+
 async function showPartnerships() {
   try {
     checkOwner();
+
     showSection(
       "Partnership Management",
       "Record partner platforms and their commercial agreements."
@@ -221,6 +251,7 @@ async function showPartnerships() {
     const save = document.createElement("button");
     save.type = "submit";
     save.textContent = "SAVE PARTNER";
+
     form.append(save);
     adminContent.append(form);
 
@@ -231,7 +262,10 @@ async function showPartnerships() {
         checkOwner();
         save.disabled = true;
 
-        const data = Object.fromEntries(new FormData(form).entries());
+        const data = Object.fromEntries(
+          new FormData(form).entries()
+        );
+
         const id = crypto.randomUUID();
 
         await set(ref(database, "partners/" + id), {
@@ -247,6 +281,7 @@ async function showPartnerships() {
 
         alert("Partner saved.");
         await showPartnerships();
+
       } catch (error) {
         showError(error);
         save.disabled = false;
@@ -260,12 +295,15 @@ async function showPartnerships() {
     const snapshot = await get(ref(database, "partners"));
 
     if (!snapshot.exists()) {
-      adminContent.append(document.createTextNode("No partners recorded yet."));
+      adminContent.append(
+        document.createTextNode("No partners recorded yet.")
+      );
       return;
     }
 
     Object.entries(snapshot.val()).forEach(([id, partner]) => {
       const item = document.createElement("div");
+
       item.style.cssText =
         "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
 
@@ -282,29 +320,36 @@ async function showPartnerships() {
 
       item.append(name, details, website);
 
-      item.append(makeButton("DELETE PARTNER", async () => {
-        if (!confirm("Delete this partner record?")) return;
+      item.append(
+        makeButton("DELETE PARTNER", async () => {
+          if (!confirm("Delete this partner record?")) return;
 
-        try {
-          checkOwner();
-          await remove(ref(database, "partners/" + id));
-          await showPartnerships();
-        } catch (error) {
-          showError(error);
-        }
-      }));
+          try {
+            checkOwner();
+
+            await remove(ref(database, "partners/" + id));
+            await showPartnerships();
+
+          } catch (error) {
+            showError(error);
+          }
+        })
+      );
 
       adminContent.append(item);
     });
+
   } catch (error) {
-    adminContent.append(document.createTextNode(error.message));
+    adminContent.textContent = error.message;
   }
 }
 
 // FINANCES
+
 async function showFinance() {
   try {
     checkOwner();
+
     showSection(
       "Finances & Commissions",
       "Record payments, earnings, commissions, expenses and withdrawals."
@@ -322,8 +367,10 @@ async function showFinance() {
 
       options.forEach(([value, text]) => {
         const option = document.createElement("option");
+
         option.value = value;
         option.textContent = text;
+
         select.append(option);
       });
 
@@ -354,6 +401,7 @@ async function showFinance() {
     const save = document.createElement("button");
     save.type = "submit";
     save.textContent = "SAVE FINANCIAL RECORD";
+
     form.append(save);
     adminContent.append(form);
 
@@ -363,7 +411,10 @@ async function showFinance() {
       try {
         checkOwner();
 
-        const data = Object.fromEntries(new FormData(form).entries());
+        const data = Object.fromEntries(
+          new FormData(form).entries()
+        );
+
         const amount = Number(data.amount);
 
         if (!Number.isFinite(amount) || amount <= 0) {
@@ -387,6 +438,7 @@ async function showFinance() {
 
         alert("Financial record saved.");
         await showFinance();
+
       } catch (error) {
         showError(error);
         save.disabled = false;
@@ -400,7 +452,9 @@ async function showFinance() {
     const snapshot = await get(ref(database, "finance"));
 
     if (!snapshot.exists()) {
-      adminContent.append(document.createTextNode("No financial records yet."));
+      adminContent.append(
+        document.createTextNode("No financial records yet.")
+      );
       return;
     }
 
@@ -428,6 +482,7 @@ async function showFinance() {
     });
 
     const summary = document.createElement("div");
+
     summary.style.cssText =
       "background:#222;padding:15px;margin:15px 0;border-radius:8px;";
 
@@ -437,6 +492,7 @@ async function showFinance() {
 
     Object.entries(totals).forEach(([currency, values]) => {
       const line = document.createElement("p");
+
       const net =
         values.income + values.commission -
         values.expense - values.withdrawal;
@@ -456,6 +512,7 @@ async function showFinance() {
 
     records.forEach(record => {
       const item = document.createElement("div");
+
       item.style.cssText =
         "background:#222;padding:15px;margin:12px 0;border-radius:8px;";
 
@@ -468,13 +525,16 @@ async function showFinance() {
         Number(record.amount || 0).toLocaleString();
 
       const source = document.createElement("p");
-      source.textContent = "Source: " + (record.source || "Not specified");
+      source.textContent =
+        "Source: " + (record.source || "Not specified");
 
       const reference = document.createElement("p");
-      reference.textContent = "Reference: " + (record.reference || "None");
+      reference.textContent =
+        "Reference: " + (record.reference || "None");
 
       const date = document.createElement("p");
-      date.textContent = "Recorded: " +
+      date.textContent =
+        "Recorded: " +
         (record.createdAt
           ? new Date(record.createdAt).toLocaleString()
           : "Unknown");
@@ -487,68 +547,108 @@ async function showFinance() {
         item.append(notes);
       }
 
-      item.append(makeButton("DELETE RECORD", async () => {
-        if (!confirm("Delete this financial record?")) return;
+      item.append(
+        makeButton("DELETE RECORD", async () => {
+          if (!confirm("Delete this financial record?")) return;
 
-        try {
-          checkOwner();
-          await remove(ref(database, "finance/" + record.id));
-          await showFinance();
-        } catch (error) {
-          showError(error);
-        }
-      }));
+          try {
+            checkOwner();
+
+            await remove(ref(database, "finance/" + record.id));
+            await showFinance();
+
+          } catch (error) {
+            showError(error);
+          }
+        })
+      );
 
       adminContent.append(item);
     });
+
   } catch (error) {
-    adminContent.append(document.createTextNode(error.message));
+    adminContent.textContent = error.message;
   }
 }
 
 // OWNER LOGIN
+
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
+  event.stopPropagation();
 
   if (loginInProgress) return;
 
   loginInProgress = true;
+
   loginButton.disabled = true;
-  loginButton.textContent = "CHECKING LOGIN...";
-  message.textContent = "Signing in...";
+  loginButton.textContent = "SIGNING IN...";
+
+  message.textContent = "Connecting to your account...";
 
   try {
     const email = document.getElementById("ownerEmail").value.trim();
     const password = document.getElementById("ownerPassword").value;
 
+    if (!email || !password) {
+      throw new Error("Enter your email and password.");
+    }
+
     const result = await loginUser(email, password);
+
+    if (!result || !result.user) {
+      throw new Error("Firebase did not return a signed-in account.");
+    }
 
     if (!isOwner(result.user)) {
       await logoutUser();
-      throw new Error("Access denied. This account is not the website owner.");
+
+      throw new Error(
+        "This account is signed in, but it does not have owner permission."
+      );
     }
 
+    message.textContent = "Login successful.";
+
     document.getElementById("ownerPassword").value = "";
-    message.textContent = "";
+
     showDashboard();
-    showSection("Administration Dashboard", "Select an administration section.");
+
+    showSection(
+      "Administration Dashboard",
+      "Welcome. Select an administration section."
+    );
+
   } catch (error) {
-    message.textContent = error.message || "Login failed. Check your credentials.";
+    console.error("Owner login error:", error);
+
+    message.textContent =
+      "LOGIN ERROR: " +
+      (error.code || error.message || "Unknown error");
+
     showLogin();
+
   } finally {
     loginInProgress = false;
+
     loginButton.disabled = false;
     loginButton.textContent = "LOGIN";
   }
 });
 
 // FIREBASE LOGIN STATE
+
 monitorUser(user => {
   if (user && isOwner(user)) {
     showDashboard();
+
     if (!adminContent.textContent.trim()) {
-      showSection("Administration Dashboard", "Select an administration section.");
+      showSection(
+        "Administration Dashboard",
+        "Welcome. Select an administration section."
+      );
     }
+
   } else if (!loginInProgress) {
     showLogin();
 
@@ -561,31 +661,39 @@ monitorUser(user => {
 });
 
 // DASHBOARD BUTTONS
+
 document.getElementById("logoutButton").addEventListener("click", async () => {
   try {
     await logoutUser();
+
     message.textContent = "You have logged out.";
     showLogin();
+
   } catch (error) {
     showError(error);
   }
 });
 
 document.getElementById("videosButton").addEventListener("click", showVideos);
+
 document.getElementById("partnersButton").addEventListener("click", showPartnerships);
+
 document.getElementById("financeButton").addEventListener("click", showFinance);
 
 document.getElementById("siteButton").addEventListener("click", () => {
   try {
     checkOwner();
+
     showSection(
       "Site Administration",
       "Website settings will be connected next."
     );
+
   } catch (error) {
     showError(error);
   }
 });
 
-// Start with the login screen visible.
+// INITIAL SCREEN
+
 showLogin();
