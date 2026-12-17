@@ -1,68 +1,55 @@
 
+// X GIRL — FIREBASE AUTHENTICATION
+
 import { auth } from "./firebase.js";
 
 import {
-  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
   signOut,
-  onAuthStateChanged,
-  sendPasswordResetEmail
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-// REGISTER A NEW PREMIUM ACCOUNT
-export async function registerUser(email, password) {
-  if (!email || !password) {
-    throw new Error("Enter your email and password.");
-  }
-
-  if (password.length < 6) {
-    throw new Error("Password must contain at least 6 characters.");
-  }
-
-  const result = await createUserWithEmailAndPassword(
-    auth,
-    email.trim(),
-    password
-  );
-
-  return result.user;
+// Current logged-in user
+export function getCurrentUser() {
+  return auth.currentUser;
 }
 
-// LOGIN TO AN EXISTING ACCOUNT
+// Monitor login state
+export function monitorUser(callback) {
+  return onAuthStateChanged(auth, callback);
+}
+
+// Login
 export async function loginUser(email, password) {
   if (!email || !password) {
     throw new Error("Enter your email and password.");
   }
 
-  const result = await signInWithEmailAndPassword(
+  return await signInWithEmailAndPassword(
     auth,
     email.trim(),
     password
   );
-
-  return result.user;
 }
 
-// LOG OUT
-export async function logoutUser() {
-  await signOut(auth);
-  return true;
-}
-
-// MONITOR LOGIN STATUS
-export function monitorUser(callback) {
-  return onAuthStateChanged(auth, (user) => {
-    callback(user || null);
-  });
-}
-
-// RESET PASSWORD
-export async function resetPassword(email) {
-  if (!email) {
-    throw new Error("Enter your email address.");
+// Register
+export async function registerUser(email, password) {
+  if (!email || !password) {
+    throw new Error("Enter your email and password.");
   }
 
-  await sendPasswordResetEmail(auth, email.trim());
-
-  return true;
+  return await createUserWithEmailAndPassword(
+    auth,
+    email.trim(),
+    password
+  );
 }
+
+// Logout
+export async function logoutUser() {
+  return await signOut(auth);
+}
+
+// Re-export Firebase authentication
+export { auth };
