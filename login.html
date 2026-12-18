@@ -8,9 +8,7 @@
 <title>X GIRL — Owner Login</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -33,15 +31,8 @@ body {
   padding: 28px;
 }
 
-h1 {
-  text-align: center;
-  letter-spacing: 3px;
-}
-
-p {
-  color: #aaa;
-  text-align: center;
-}
+h1 { text-align: center; letter-spacing: 3px; }
+p { color: #aaa; text-align: center; }
 
 label {
   display: block;
@@ -71,10 +62,6 @@ button {
   font-size: 16px;
 }
 
-button:disabled {
-  opacity: 0.5;
-}
-
 #message {
   min-height: 24px;
   margin-top: 18px;
@@ -91,29 +78,31 @@ button:disabled {
 
   <form id="loginForm">
     <label for="email">Owner Email</label>
-    <input
-      id="email"
-      type="email"
+    <input id="email" type="email"
       value="mutaanthony53@gmail.com"
-      autocomplete="username"
-      required
-    >
+      autocomplete="username" required>
 
     <label for="password">Password</label>
-    <input
-      id="password"
-      type="password"
+    <input id="password" type="password"
       autocomplete="current-password"
-      placeholder="Enter your password"
-      required
-    >
+      placeholder="Enter your password" required>
 
     <button id="loginButton" type="submit">LOGIN</button>
   </form>
 
-  <p id="message" role="status"></p>
+  <p id="message" role="status">Page loaded. Checking login script...</p>
 </div>
 
-<script type="module" src="./js/login.js"></script>
+<script type="module">
+const message = document.getElementById("message");
+
+try {
+  await import("./js/login.js");
+  message.textContent = "Login script loaded. Enter your password.";
+} catch (error) {
+  message.textContent = "SCRIPT ERROR: " + error.message;
+  console.error(error);
+}
+</script>
 </body>
 </html>
