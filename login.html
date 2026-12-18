@@ -5,10 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#090909">
+<meta name="robots" content="noindex, nofollow">
 <title>X GIRL — Owner Login</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -31,8 +34,15 @@ body {
   padding: 28px;
 }
 
-h1 { text-align: center; letter-spacing: 3px; }
-p { color: #aaa; text-align: center; }
+h1 {
+  text-align: center;
+  letter-spacing: 3px;
+}
+
+p {
+  color: #aaa;
+  text-align: center;
+}
 
 label {
   display: block;
@@ -60,6 +70,12 @@ button {
   border-radius: 7px;
   font-weight: bold;
   font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 #message {
@@ -72,36 +88,50 @@ button {
 </head>
 
 <body>
-<div class="login-box">
+<main class="login-box">
   <h1>X GIRL</h1>
   <p>OWNER ADMINISTRATION</p>
 
   <form id="loginForm">
     <label for="email">Owner Email</label>
-    <input id="email" type="email"
-      value="mutaanthony53@gmail.com"
-      autocomplete="username" required>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      autocomplete="username"
+      placeholder="Enter owner email"
+      required
+    >
 
     <label for="password">Password</label>
-    <input id="password" type="password"
+    <input
+      id="password"
+      name="password"
+      type="password"
       autocomplete="current-password"
-      placeholder="Enter your password" required>
+      placeholder="Enter your password"
+      required
+    >
 
-    <button id="loginButton" type="submit">LOGIN</button>
+    <button id="loginButton" type="submit">
+      LOGIN
+    </button>
   </form>
 
-  <p id="message" role="status">Page loaded. Checking login script...</p>
-</div>
+  <p id="message" role="status" aria-live="polite">
+    Loading secure login...
+  </p>
+</main>
 
 <script type="module">
 const message = document.getElementById("message");
 
 try {
   await import("./js/login.js");
-  message.textContent = "Login script loaded. Enter your password.";
+  message.textContent = "Login ready. Enter your owner credentials.";
 } catch (error) {
   message.textContent = "SCRIPT ERROR: " + error.message;
-  console.error(error);
+  console.error("X GIRL login loading error:", error);
 }
 </script>
 </body>
