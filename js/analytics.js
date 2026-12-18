@@ -3,32 +3,42 @@ import {
   logEvent
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
 
-import {
-  addRecord
-} from "./database.js";
+import { addRecord } from "./database.js";
 
 import {
-  analytics,
+  analyticsReady,
   auth
 } from "./firebase.js";
 
-// Track website activity
-export function trackEvent(eventName, details = {}) {
-  if (analytics) {
-    logEvent(analytics, eventName, details);
+async function getAnalyticsInstance() {
+  try {
+    return await analyticsReady;
+  } catch (error) {
+    console.warn("Analytics initialization failed:", error);
+    return null;
   }
 }
 
-// Track a page visit
-export function trackPageVisit(pageName = "X GIRL Homepage") {
-  trackEvent("page_view", {
+export async function trackEvent(eventName, details = {}) {
+  const instance = await getAnalyticsInstance();
+
+  if (!instance) return;
+
+  try {
+    logEvent(instance, eventName, details);
+  } catch (error) {
+    console.warn("Analytics event failed:", error);
+  }
+}
+
+export async function trackPageVisit(pageName = "X GIRL Homepage") {
+  await trackEvent("page_view", {
     page_title: pageName
   });
 }
 
-// Track video views
 export async function trackVideoView(videoId) {
-  trackEvent("video_view", {
+  await trackEvent("video_view", {
     video_id: videoId
   });
 
@@ -38,9 +48,8 @@ export async function trackVideoView(videoId) {
   });
 }
 
-// Track downloads
 export async function trackDownload(videoId) {
-  trackEvent("video_download", {
+  await trackEvent("video_download", {
     video_id: videoId
   });
 
@@ -50,16 +59,14 @@ export async function trackDownload(videoId) {
   });
 }
 
-// Track likes
 export function trackLike(videoId) {
   trackEvent("video_like", {
     video_id: videoId
-  });
+  }).catch(console.warn);
 }
 
-// Track comments
 export function trackComment(videoId) {
   trackEvent("video_comment", {
     video_id: videoId
-  });
+  }).catch(console.warn);
 }
