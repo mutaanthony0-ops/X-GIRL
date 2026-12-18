@@ -1,11 +1,14 @@
 
-import { auth } from "./firebase.js";
-import { isOwner } from "./owner.js";
+/* =====================================
+   X GIRL — OWNER LOGIN
+===================================== */
 
 import {
-  signInWithEmailAndPassword,
-  signOut
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  loginUser,
+  logoutUser
+} from "./auth.js";
+
+import { isOwner } from "./owner.js";
 
 const form = document.getElementById("loginForm");
 const emailField = document.getElementById("email");
@@ -13,56 +16,94 @@ const passwordField = document.getElementById("password");
 const button = document.getElementById("loginButton");
 const message = document.getElementById("message");
 
-function showMessage(text) {
-  if (message) message.textContent = text;
+let loginInProgress = false;
+
+function showMessage(text, isError = false) {
+  if (!message) return;
+
+  message.textContent = text;
+  message.style.color = isError ? "#ff7777" : "#ffffff";
+}
+
+function setLoading(loading) {
+  if (!button) return;
+
+  button.disabled = loading;
+  button.textContent = loading ? "VERIFYING..." : "LOGIN";
 }
 
 if (!form || !emailField || !passwordField || !button || !message) {
-  showMessage("Login page setup error. Check login.html element IDs.");
+  showMessage(
+    "Login page setup error. Check login.html element IDs.",
+    true
+  );
 } else {
-  emailField.value = "mutaanthony53@gmail.com";
-
-  form.addEventListener("submit", async (event) => {
+  // Do not hardcode an email or password.
+  form.addEventListener("submit", async event => {
     event.preventDefault();
+
+    if (loginInProgress) return;
 
     const email = emailField.value.trim();
     const password = passwordField.value;
 
-    if (!email || !password || button.disabled) {
-      showMessage("Enter your password.");
+    if (!email || !password) {
+      showMessage("Enter your email and password.", true);
       return;
     }
 
-    button.disabled = true;
-    button.textContent = "VERIFYING...";
+    loginInProgress = true;
+    setLoading(true);
+
     showMessage("Connecting to Firebase...");
 
     try {
-      const result = await signInWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
+      const user = await loginUser(email, password);
 
-      if (!isOwner(result.user)) {
-        await signOut(auth);
-        showMessage("Access denied: owner account required.");
-        button.disabled = false;
-        button.textContent = "LOGIN";
+      if (!isOwner(user)) {
+        await logoutUser();
+
+        showMessage(
+          "Access denied. This account is not the X GIRL owner.",
+          true
+        );
+
         return;
       }
 
-      showMessage("Login successful. Opening dashboard...");
+      showMessage("Owner verified. Opening dashboard...");
 
-      window.location.href = "./dashboard.html";
+      window.location.replace("./dashboard.html");
 
     } catch (error) {
+      console.error("X GIRL login error:", error);
+
+      const messages = {
+        "auth/invalid-credential":
+          "Incorrect email or password.",
+        "auth/user-not-found":
+          "No account was found with this email.",
+        "auth/wrong-password":
+          "Incorrect email or password.",
+        "auth/invalid-email":
+          "Enter a valid email address.",
+        "auth/too-many-requests":
+          "Too many attempts. Please wait and try again.",
+        "auth/network-request-failed":
+          "Network error. Check your internet connection.",
+        "auth/user-disabled":
+          "This account has been disabled."
+      };
+
       showMessage(
-        "Login failed: " + (error.code || error.message)
+        messages[error.code] ||
+        "Login failed: " + (error.message || "Unknown error."),
+        true
       );
 
-      button.disabled = false;
-      button.textContent = "LOGIN";
+    } finally {
+      loginInProgress = false;
+      setLoading(false);
     }
   });
 }
