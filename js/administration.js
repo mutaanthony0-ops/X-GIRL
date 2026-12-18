@@ -1,35 +1,19 @@
 
-import {
-  getIdTokenResult
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { isOwner, requireOwner } from "./owner.js";
 
 import {
   readData,
   updateData
 } from "./database.js";
 
-import { auth } from "./firebase.js";
-
-// Verify administrator access
-async function requireAdmin() {
-  const user = auth.currentUser;
-
-  if (!user) {
-    throw new Error("Administrator login required.");
-  }
-
-  const token = await getIdTokenResult(user, true);
-
-  if (token.claims.admin !== true) {
-    throw new Error("You do not have administrator permission.");
-  }
-
-  return user;
+// Verify owner access
+function requireAdmin() {
+  return requireOwner();
 }
 
 // Approve or reject a video
 export async function reviewVideo(videoId, approved) {
-  await requireAdmin();
+  requireAdmin();
 
   return updateData(`videos/${videoId}`, {
     status: approved ? "published" : "rejected",
@@ -39,7 +23,7 @@ export async function reviewVideo(videoId, approved) {
 
 // Approve or reject a partnership
 export async function reviewPartnership(partnershipId, approved) {
-  await requireAdmin();
+  requireAdmin();
 
   return updateData(`partnerships/${partnershipId}`, {
     status: approved ? "approved" : "rejected",
@@ -49,7 +33,7 @@ export async function reviewPartnership(partnershipId, approved) {
 
 // Approve or reject an advertising application
 export async function reviewAdvertising(adId, approved) {
-  await requireAdmin();
+  requireAdmin();
 
   return updateData(`advertisements/${adId}`, {
     status: approved ? "approved" : "rejected",
@@ -59,7 +43,7 @@ export async function reviewAdvertising(adId, approved) {
 
 // Activate a subscription after payment is verified
 export async function activateSubscription(userId, planId, paymentReference) {
-  await requireAdmin();
+  requireAdmin();
 
   if (!paymentReference) {
     throw new Error("A verified payment reference is required.");
@@ -90,7 +74,7 @@ export async function activateSubscription(userId, planId, paymentReference) {
 
 // Reply to a visitor message
 export async function replyToMessage(messageId, reply) {
-  await requireAdmin();
+  requireAdmin();
 
   if (!reply || !reply.trim()) {
     throw new Error("Please enter a reply.");
@@ -105,7 +89,7 @@ export async function replyToMessage(messageId, reply) {
 
 // Update an advertisement
 export async function updateAdvertisement(adId, details) {
-  await requireAdmin();
+  requireAdmin();
 
   return updateData(`advertisements/${adId}`, {
     ...details,
@@ -115,7 +99,7 @@ export async function updateAdvertisement(adId, details) {
 
 // Read an individual video for administration
 export async function getAdminVideo(videoId) {
-  await requireAdmin();
+  requireAdmin();
 
   return readData(`videos/${videoId}`);
 }
