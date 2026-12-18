@@ -2,63 +2,60 @@
 import { getVideoEmbedUrl, recordVideoView } from "./videos.js";
 
 let playerOverlay = null;
-let currentVideoId = null;
 
 function closePlayer() {
   if (playerOverlay) {
+    const frame = playerOverlay.querySelector("iframe");
+
+    if (frame) frame.src = "about:blank";
+
     playerOverlay.remove();
     playerOverlay = null;
   }
-
-  currentVideoId = null;
 }
 
 function openPlayer(video) {
   const videoURL = video?.videoURL || video?.videoUrl || "";
 
   if (!video || !videoURL) {
-    alert("This video is currently unavailable.");
+    alert("This video is unavailable.");
     return;
   }
-
-  const videoId = video.id || video.videoId || "";
 
   let embedUrl;
 
   try {
     embedUrl = getVideoEmbedUrl(videoURL);
   } catch (error) {
-    console.error("Video URL error:", error);
-    alert("Invalid or unsupported video link.");
+    console.error("DoodStream URL error:", error);
+    alert("Unsupported video link: " + error.message);
     return;
   }
 
   closePlayer();
-  currentVideoId = videoId;
 
   playerOverlay = document.createElement("div");
 
   Object.assign(playerOverlay.style, {
     position: "fixed",
     inset: "0",
-    zIndex: "99999",
-    background: "rgba(0,0,0,0.97)",
+    zIndex: "999999",
+    background: "#000",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     padding: "12px",
-    overflowY: "auto"
+    boxSizing: "border-box"
   });
 
   const container = document.createElement("div");
 
   Object.assign(container.style, {
     width: "100%",
-    maxWidth: "950px",
-    position: "relative",
+    maxWidth: "1000px",
     background: "#111",
     padding: "12px",
-    borderRadius: "10px",
+    borderRadius: "8px",
     boxSizing: "border-box"
   });
 
@@ -66,34 +63,33 @@ function openPlayer(video) {
 
   Object.assign(header.style, {
     display: "flex",
-    alignItems: "center",
     justifyContent: "space-between",
-    gap: "12px",
+    alignItems: "center",
+    gap: "10px",
     marginBottom: "12px"
   });
 
-  const title = document.createElement("h3");
+  const title = document.createElement("div");
   title.textContent = video.title || "X GIRL VIDEO";
 
   Object.assign(title.style, {
     color: "#fff",
     fontSize: "16px",
-    margin: "0",
+    fontWeight: "bold",
     overflowWrap: "anywhere"
   });
 
   const closeButton = document.createElement("button");
-  closeButton.type = "button";
   closeButton.textContent = "✕ CLOSE";
+  closeButton.type = "button";
 
   Object.assign(closeButton.style, {
-    padding: "10px 14px",
     background: "#ff287d",
     color: "#fff",
     border: "none",
     borderRadius: "5px",
-    cursor: "pointer",
-    flexShrink: "0"
+    padding: "10px 14px",
+    cursor: "pointer"
   });
 
   closeButton.addEventListener("click", closePlayer);
@@ -102,8 +98,7 @@ function openPlayer(video) {
 
   frame.src = embedUrl;
   frame.title = title.textContent;
-  frame.allow =
-    "autoplay; fullscreen; picture-in-picture; encrypted-media";
+  frame.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
   frame.allowFullscreen = true;
   frame.loading = "eager";
   frame.referrerPolicy = "strict-origin-when-cross-origin";
@@ -112,59 +107,58 @@ function openPlayer(video) {
     display: "block",
     width: "100%",
     aspectRatio: "16 / 9",
-    border: "0",
+    border: "none",
     background: "#000",
-    borderRadius: "6px"
+    borderRadius: "5px"
   });
 
-  const fallback = document.createElement("p");
-  fallback.textContent = "If the player does not load, open the video directly on its hosting website.";
+  const message = document.createElement("p");
+  message.textContent =
+    "If the video does not load, the hosting provider may be blocking embedded playback.";
 
-  Object.assign(fallback.style, {
+  Object.assign(message.style, {
     color: "#bbb",
-    fontSize: "13px",
-    lineHeight: "1.5",
-    margin: "12px 0 6px"
+    fontSize: "12px",
+    lineHeight: "1.5"
   });
 
   const externalLink = document.createElement("a");
-  externalLink.href = videoURL;
-  externalLink.textContent = "OPEN VIDEO ON HOST";
+  externalLink.href = embedUrl;
   externalLink.target = "_blank";
   externalLink.rel = "noopener noreferrer";
+  externalLink.textContent = "OPEN VIDEO HOST";
 
   Object.assign(externalLink.style, {
-    display: "inline-block",
     color: "#ff287d",
     fontWeight: "bold",
-    fontSize: "14px",
-    textDecoration: "none",
-    padding: "8px 0"
+    textDecoration: "none"
   });
 
   header.append(title, closeButton);
-  container.append(header, frame, fallback, externalLink);
+  container.append(header, frame, message, externalLink);
   playerOverlay.appendChild(container);
   document.body.appendChild(playerOverlay);
 
-  playerOverlay.addEventListener("click", (event) => {
+  playerOverlay.addEventListener("click", event => {
     if (event.target === playerOverlay) {
       closePlayer();
     }
   });
 
+  const videoId = video.id || video.videoId || "";
+
   if (videoId) {
-    recordVideoView(videoId).catch((error) => {
-      console.warn("Video view could not be recorded:", error);
+    recordVideoView(videoId).catch(error => {
+      console.warn("View count error:", error);
     });
   }
 }
 
-document.addEventListener("xgirl:play-approved-video", (event) => {
+document.addEventListener("xgirl:play-approved-video", event => {
   openPlayer(event.detail);
 });
 
-document.addEventListener("keydown", (event) => {
+document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
     closePlayer();
   }
