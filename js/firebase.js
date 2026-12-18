@@ -5,6 +5,13 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth
 
 import { getDatabase } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
+import { getStorage } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+
+import {
+  getAnalytics,
+  isSupported
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8",
   authDomain: "x-girl-4beab.firebaseapp.com",
@@ -16,6 +23,30 @@ const firebaseConfig = {
   measurementId: "G-BPZVN3DMTK"
 };
 
-export const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const database = getDatabase(app);
+const app = initializeApp(firebaseConfig);
+
+const auth = getAuth(app);
+
+const database = getDatabase(app);
+
+const storage = getStorage(app);
+
+let analytics = null;
+
+isSupported()
+  .then((supported) => {
+    if (supported) {
+      analytics = getAnalytics(app);
+    }
+  })
+  .catch((error) => {
+    console.warn("Firebase Analytics unavailable:", error);
+  });
+
+export {
+  app,
+  auth,
+  database,
+  storage,
+  analytics
+};
