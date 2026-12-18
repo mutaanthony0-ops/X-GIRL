@@ -19,7 +19,10 @@ body {
   font-family: Arial, sans-serif;
 }
 
-a { color: inherit; text-decoration: none; }
+a {
+  color: inherit;
+  text-decoration: none;
+}
 
 .topbar {
   height: 65px;
@@ -114,6 +117,7 @@ a { color: inherit; text-decoration: none; }
   border-radius: 5px;
   padding: 0 16px;
   font-weight: bold;
+  cursor: pointer;
 }
 
 .main-nav {
@@ -121,8 +125,6 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   justify-content: space-around;
   gap: 15px;
-  overflow-x: auto;
-  white-space: nowrap;
   padding: 15px 12px;
   background: #090909;
   border-bottom: 1px solid #292929;
@@ -242,33 +244,32 @@ a { color: inherit; text-decoration: none; }
   border-color: #ff287d;
 }
 
+/* SIX COVER IMAGES PER PAGE: TWO COLUMNS */
 #videoGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
-  padding: 8px 0;
+  gap: 5px;
+  padding: 5px;
+  width: 100%;
 }
 
-.video-card {
-  background: #191919;
-  overflow: hidden;
+.video-cover {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
+  overflow: hidden;
 }
 
-.video-card img {
+.video-cover img {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   background: #292929;
-}
-
-.video-card h3 {
-  padding: 8px;
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.35;
-  color: #eee;
 }
 
 #xgirlPagination {
@@ -285,9 +286,13 @@ a { color: inherit; text-decoration: none; }
   background: #292929;
   border: 1px solid #444;
   border-radius: 5px;
+  cursor: pointer;
 }
 
-#xgirlPagination button.active { background: #ff287d; }
+#xgirlPagination button.active {
+  background: #ff287d;
+  border-color: #ff287d;
+}
 
 #videoMessage {
   grid-column: 1 / -1;
@@ -319,28 +324,13 @@ footer {
   border-top: 1px solid #333;
   font-size: 12px;
 }
-
-@media (min-width: 750px) {
-  #videoGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    padding: 15px;
-  }
-
-  .video-card { border-radius: 7px; }
-
-  .promo {
-    margin: 20px;
-    min-height: 160px;
-  }
-}
 </style>
 </head>
 
 <body>
 
 <header class="topbar">
-  <a href="index.html" class="logo">X<span>GIRL</span></a>
+  <a href="./index.html" class="logo">X<span>GIRL</span></a>
 
   <div class="top-actions">
     <button type="button" aria-label="Search"
@@ -351,25 +341,23 @@ footer {
   </div>
 </header>
 
+<!-- HIDDEN MENU -->
 <div class="menu-panel" id="menuPanel">
-  <a href="index.html">HOME</a>
-  <a href="#videos">VIDEOS</a>
+  <a href="#videos">FREE VIDEOS</a>
   <a href="#premium">PREMIUM</a>
-  <a href="#about">ABOUT X GIRL</a>
-  <a href="login.html" class="admin-link">ADMINISTRATION</a>
+  <a href="./dashboard.html" class="admin-link">ADMINISTRATION</a>
 </div>
 
 <div class="search-area">
   <input id="searchInput" type="search"
-    placeholder="Search videos...">
+    placeholder="Search videos..." autocomplete="off">
   <button type="button" id="searchButton">SEARCH</button>
 </div>
 
+<!-- ONLY TWO NAVIGATION OPTIONS -->
 <nav class="main-nav">
-  <a href="#videos" class="active">● Free Videos</a>
-  <a href="#videos">Short Videos</a>
-  <a href="#premium">♛ Premium Videos</a>
-  <a href="#about">About</a>
+  <a href="#videos" class="active">FREE VIDEOS</a>
+  <a href="#premium">PREMIUM</a>
 </nav>
 
 <section class="promo">
@@ -379,6 +367,7 @@ footer {
 
 <section>
   <div class="section-heading">Featured Videos</div>
+
   <div class="featured" id="featuredVideos">
     <div class="featured-item">
       <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="">
@@ -393,8 +382,7 @@ footer {
 
     <div class="tabs">
       <button class="active" type="button">Free Videos</button>
-      <button type="button" onclick="location.href='#videos'">Short Videos</button>
-      <button type="button" onclick="location.href='#premium'">♛ Premium Videos</button>
+      <button type="button" onclick="location.href='#premium'">Premium Videos</button>
     </div>
 
     <div class="filters">
@@ -414,15 +402,6 @@ footer {
     <h2>PREMIUM VIDEOS</h2>
     <p>Premium membership will be available later.</p>
   </section>
-
-  <section class="section-heading" id="about">
-    About X GIRL
-  </section>
-
-  <p style="padding:0 15px 20px;color:#bbb;line-height:1.6">
-    X GIRL is an adults-only video discovery platform.
-    Access is restricted to adults aged 18 and above.
-  </p>
 </main>
 
 <footer>
@@ -431,6 +410,7 @@ footer {
 </footer>
 
 <script>
+/* MENU */
 const menuButton = document.getElementById("menuButton");
 const menuPanel = document.getElementById("menuPanel");
 
@@ -447,28 +427,30 @@ document.addEventListener("click", function (event) {
   }
 });
 
+menuPanel.querySelectorAll("a").forEach(function (link) {
+  link.addEventListener("click", function () {
+    menuPanel.classList.remove("open");
+    menuButton.setAttribute("aria-expanded", "false");
+  });
+});
+
+/* SEARCH */
+window.xgirlSearchQuery = "";
+
 const searchInput = document.getElementById("searchInput");
 
-function filterVideoCards() {
-  const query = searchInput.value.trim().toLowerCase();
-  const cards = document.querySelectorAll("#videoGrid .video-card");
+function applyVideoSearch() {
+  window.xgirlSearchQuery = searchInput.value.trim().toLowerCase();
 
-  cards.forEach(function (card) {
-    card.style.display =
-      card.textContent.toLowerCase().includes(query) ? "" : "none";
-  });
+  document.dispatchEvent(new CustomEvent("xgirl:search-changed", {
+    detail: { query: window.xgirlSearchQuery }
+  }));
 }
 
-searchInput.addEventListener("input", filterVideoCards);
+searchInput.addEventListener("input", applyVideoSearch);
 
 document.getElementById("searchButton")
-  .addEventListener("click", filterVideoCards);
-
-const videoGrid = document.getElementById("videoGrid");
-
-new MutationObserver(function () {
-  filterVideoCards();
-}).observe(videoGrid, { childList: true, subtree: true });
+  .addEventListener("click", applyVideoSearch);
 </script>
 
 <script type="module">
@@ -492,7 +474,7 @@ function getTitle(video) {
 try {
   const videos = await getVideos();
 
-  featured.innerHTML = "";
+  featured.replaceChildren();
 
   videos.slice(0, 12).forEach(function (video) {
     const item = document.createElement("div");
