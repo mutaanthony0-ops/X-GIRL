@@ -22,11 +22,13 @@ body {
 
 header {
   background: #151515;
-  padding: 20px;
+  padding: 18px;
   border-bottom: 1px solid #333;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 h1 {
@@ -48,17 +50,40 @@ button {
 }
 
 main {
-  padding: 22px;
+  padding: 18px;
   max-width: 900px;
   margin: auto;
 }
 
 .panel {
+  display: block;
   background: #151515;
   border: 1px solid #333;
   border-radius: 10px;
-  padding: 20px;
+  padding: 22px;
   margin-top: 20px;
+  color: white;
+  text-decoration: none;
+}
+
+a.panel {
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+
+a.panel:hover {
+  border-color: #ff287d;
+  background: #1c1c1c;
+}
+
+.panel h3 {
+  font-size: 21px;
+  margin-top: 5px;
+}
+
+.panel p {
+  color: #ccc;
+  line-height: 1.5;
 }
 
 #status {
@@ -67,6 +92,20 @@ main {
 
 #dashboardContent {
   display: none;
+}
+
+.panel-label {
+  color: #ff287d;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #777;
+  font-size: 12px;
 }
 </style>
 </head>
@@ -79,33 +118,57 @@ main {
 </header>
 
 <main>
+
   <div class="panel">
     <h2>Owner Dashboard</h2>
     <p id="status">Verifying your account...</p>
   </div>
 
   <div id="dashboardContent">
-    <div class="panel">
+
+    <a class="panel" href="./video-management.html">
+      <span class="panel-label">VIDEO CONTROL</span>
       <h3>Video Management</h3>
-      <p>Manage and publish X GIRL videos.</p>
-    </div>
+      <p>Add videos, edit existing videos, upload cover links,
+      publish videos and delete videos.</p>
+      <strong>OPEN VIDEO MANAGEMENT →</strong>
+    </a>
+
+    <a class="panel" href="./index.html">
+      <span class="panel-label">PUBLIC WEBSITE</span>
+      <h3>View X GIRL Website</h3>
+      <p>Open the public website and check published videos.</p>
+      <strong>OPEN WEBSITE →</strong>
+    </a>
 
     <div class="panel">
+      <span class="panel-label">PARTNERSHIP CONTROL</span>
       <h3>Partnerships</h3>
-      <p>Manage partner platforms and tracking links.</p>
+      <p>Partner platform management and tracking links.</p>
+      <strong>NOT CONNECTED YET</strong>
     </div>
 
     <div class="panel">
+      <span class="panel-label">FINANCIAL CONTROL</span>
       <h3>Finance</h3>
-      <p>Manage income, commissions and expenses.</p>
+      <p>Income, commissions, expenses and withdrawals.</p>
+      <strong>NOT CONNECTED YET</strong>
     </div>
 
     <div class="panel">
+      <span class="panel-label">WEBSITE CONTROL</span>
       <h3>Site Administration</h3>
-      <p>Manage website administration settings.</p>
+      <p>Website administration and settings.</p>
+      <strong>COMING NEXT</strong>
     </div>
+
   </div>
+
 </main>
+
+<footer>
+  X GIRL Owner Administration
+</footer>
 
 <script type="module" src="./js/dashboard.js"></script>
 
