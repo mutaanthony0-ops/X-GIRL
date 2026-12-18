@@ -1,53 +1,150 @@
 
-import { isOwner, requireOwner } from "./owner.js";
+import { auth } from "./firebase.js";
+import { OWNER_UID } from "./owner.js";
+
+import {
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
   readData,
   updateData
 } from "./database.js";
 
-// Verify owner access
-function requireAdmin() {
-  return requireOwner();
+// =====================================
+// X GIRL ADMINISTRATION SERVICE
+// =====================================
+
+function validateId(id, label = "ID") {
+  if (
+    typeof id !== "string" ||
+    !id.trim() ||
+    /[.#$[\]/]/.test(id)
+  ) {
+    throw new Error(`Invalid ${label}.`);
+  }
+
+  return id.trim();
 }
 
-// Approve or reject a video
+// Wait for Firebase and verify the actual owner.
+function requireAdmin() {
+  if (auth.currentUser) {
+    if (auth.currentUser.uid !== OWNER_UID) {
+      return Promise.reject(
+        new Error("Access denied. Owner account required.")
+      );
+    }
+
+    return Promise.resolve(auth.currentUser);
+  }
+
+  return new Promise((resolve, reject) => {
+    let unsubscribe = null;
+
+    const timeout = setTimeout(() => {
+      if (unsubscribe) unsubscribe();
+
+      reject(
+        new Error("Authentication timed out. Please sign in again.")
+      );
+    }, 15000);
+
+    unsubscribe = onAuthStateChanged(
+      auth,
+      user => {
+        clearTimeout(timeout);
+        unsubscribe();
+
+        if (!user || user.uid !== OWNER_UID) {
+          reject(
+            new Error("Access denied. Owner account required.")
+          );
+          return;
+        }
+
+        resolve(user);
+      },
+      error => {
+        clearTimeout(timeout);
+        if (unsubscribe) unsubscribe();
+
+        reject(
+          new Error(error.message || "Authentication failed.")
+        );
+      }
+    );
+  });
+}
+
+// =====================================
+// VIDEO APPROVAL
+// =====================================
+
 export async function reviewVideo(videoId, approved) {
-  requireAdmin();
+  const owner = await requireAdmin();
+  videoId = validateId(videoId, "video ID");
+
+  if (typeof approved !== "boolean") {
+    throw new Error("Invalid video approval decision.");
+  }
 
   return updateData(`videos/${videoId}`, {
     status: approved ? "published" : "rejected",
-    reviewedAt: Date.now()
+    reviewedAt: Date.now(),
+    reviewedBy: owner.uid
   });
 }
 
-// Approve or reject a partnership
+// =====================================
+// PARTNERSHIP APPROVAL
+// =====================================
+
 export async function reviewPartnership(partnershipId, approved) {
-  requireAdmin();
+  const owner = await requireAdmin();
+  partnershipId = validateId(partnershipId, "partnership ID");
+
+  if (typeof approved !== "boolean") {
+    throw new Error("Invalid partnership approval decision.");
+  }
 
   return updateData(`partnerships/${partnershipId}`, {
     status: approved ? "approved" : "rejected",
-    reviewedAt: Date.now()
+    reviewedAt: Date.now(),
+    reviewedBy: owner.uid
   });
 }
 
-// Approve or reject an advertising application
+// =====================================
+// ADVERTISING APPROVAL
+// =====================================
+
 export async function reviewAdvertising(adId, approved) {
-  requireAdmin();
+  const owner = await requireAdmin();
+  adId = validateId(adId, "advertisement ID");
+
+  if (typeof approved !== "boolean") {
+    throw new Error("Invalid advertising approval decision.");
+  }
 
   return updateData(`advertisements/${adId}`, {
     status: approved ? "approved" : "rejected",
-    reviewedAt: Date.now()
+    reviewedAt: Date.now(),
+    reviewedBy: owner.uid
   });
 }
 
-// Activate a subscription after payment is verified
-export async function activateSubscription(userId, planId, paymentReference) {
-  requireAdmin();
+// =====================================
+// SUBSCRIPTION ACTIVATION
+// =====================================
 
-  if (!paymentReference) {
-    throw new Error("A verified payment reference is required.");
-  }
+export async function activateSubscription(
+  userId,
+  planId,
+  paymentReference
+) {
+  const owner = await requireAdmin();
+  userId = validateId(userId, "user ID");
 
   const durations = {
     weekly: 7,
@@ -61,45 +158,89 @@ export async function activateSubscription(userId, planId, paymentReference) {
     throw new Error("Invalid subscription plan.");
   }
 
-  const expiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
+  if (
+    typeof paymentReference !== "string" ||
+    !paymentReference.trim()
+  ) {
+    throw new Error("A payment reference is required.");
+  }
+
+  const now = Date.now();
+
+  const expiresAt =
+    now + days * 24 * 60 * 60 * 1000;
 
   return updateData(`subscriptions/${userId}`, {
     planId,
     status: "active",
-    paymentReference,
-    activatedAt: Date.now(),
-    expiresAt
+    paymentReference: paymentReference.trim(),
+    activatedAt: now,
+    expiresAt,
+    activatedBy: owner.uid
   });
 }
 
-// Reply to a visitor message
-export async function replyToMessage(messageId, reply) {
-  requireAdmin();
+// =====================================
+// VISITOR COMMUNICATION
+// =====================================
 
-  if (!reply || !reply.trim()) {
+export async function replyToMessage(messageId, reply) {
+  const owner = await requireAdmin();
+  messageId = validateId(messageId, "message ID");
+
+  if (
+    typeof reply !== "string" ||
+    !reply.trim()
+  ) {
     throw new Error("Please enter a reply.");
   }
 
-  return updateData(`communications/messages/${messageId}`, {
-    reply: reply.trim(),
-    status: "replied",
-    repliedAt: Date.now()
-  });
+  return updateData(
+    `communications/messages/${messageId}`,
+    {
+      reply: reply.trim(),
+      status: "replied",
+      repliedAt: Date.now(),
+      repliedBy: owner.uid
+    }
+  );
 }
 
-// Update an advertisement
+// =====================================
+// ADVERTISEMENT MANAGEMENT
+// =====================================
+
 export async function updateAdvertisement(adId, details) {
-  requireAdmin();
+  const owner = await requireAdmin();
+  adId = validateId(adId, "advertisement ID");
+
+  if (
+    !details ||
+    typeof details !== "object" ||
+    Array.isArray(details)
+  ) {
+    throw new Error("Invalid advertisement details.");
+  }
+
+  if (Object.keys(details).length === 0) {
+    throw new Error("No advertisement changes provided.");
+  }
 
   return updateData(`advertisements/${adId}`, {
     ...details,
-    updatedAt: Date.now()
+    updatedAt: Date.now(),
+    updatedBy: owner.uid
   });
 }
 
-// Read an individual video for administration
+// =====================================
+// ADMIN VIDEO DETAILS
+// =====================================
+
 export async function getAdminVideo(videoId) {
-  requireAdmin();
+  await requireAdmin();
+
+  videoId = validateId(videoId, "video ID");
 
   return readData(`videos/${videoId}`);
 }
