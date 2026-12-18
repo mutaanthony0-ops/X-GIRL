@@ -8,16 +8,18 @@ import {
 
 function createAccountSection() {
   const main = document.querySelector("main");
-  if (!main) return;
+  if (!main) {
+    console.error("X GIRL: Main element not found.");
+    return;
+  }
 
   let section = document.getElementById("account");
 
-  if (!section) {
-    section = document.createElement("section");
-    section.id = "account";
-    section.style.cssText = "margin-top:45px;";
-    main.appendChild(section);
-  }
+  if (section) return;
+
+  section = document.createElement("section");
+  section.id = "account";
+  section.style.cssText = "margin-top:45px;";
 
   section.innerHTML = `
     <h2 class="section-title">MY ACCOUNT</h2>
@@ -30,13 +32,16 @@ function createAccountSection() {
       border:1px solid #333;
       border-radius:10px;
     ">
-      <p id="accountStatus">Checking account...</p>
+      <p id="accountStatus" aria-live="polite">
+        Checking account...
+      </p>
 
       <form id="accountForm">
         <input
           id="accountEmail"
           type="email"
           placeholder="Email address"
+          autocomplete="email"
           required
           style="width:100%;padding:13px;margin:8px 0;background:#222;color:white;border:1px solid #444;border-radius:5px;"
         >
@@ -46,6 +51,7 @@ function createAccountSection() {
           type="password"
           placeholder="Password"
           minlength="6"
+          autocomplete="current-password"
           required
           style="width:100%;padding:13px;margin:8px 0;background:#222;color:white;border:1px solid #444;border-radius:5px;"
         >
@@ -63,7 +69,7 @@ function createAccountSection() {
         ">CREATE ACCOUNT</button>
       </form>
 
-      <button id="logoutButton" style="
+      <button type="button" id="logoutButton" style="
         display:none;width:100%;padding:13px;margin-top:12px;
         background:#444;color:white;border:0;border-radius:5px;
       ">LOG OUT</button>
@@ -72,71 +78,117 @@ function createAccountSection() {
     </div>
   `;
 
-  const form = document.getElementById("accountForm");
-  const email = document.getElementById("accountEmail");
-  const password = document.getElementById("accountPassword");
-  const status = document.getElementById("accountStatus");
-  const message = document.getElementById("accountMessage");
-  const loginButton = document.getElementById("loginButton");
-  const registerButton = document.getElementById("registerButton");
-  const logoutButton = document.getElementById("logoutButton");
+  main.appendChild(section);
 
-  loginButton.addEventListener("click", async (event) => {
+  const form = section.querySelector("#accountForm");
+  const email = section.querySelector("#accountEmail");
+  const password = section.querySelector("#accountPassword");
+  const status = section.querySelector("#accountStatus");
+  const message = section.querySelector("#accountMessage");
+  const loginButton = section.querySelector("#loginButton");
+  const registerButton = section.querySelector("#registerButton");
+  const logoutButton = section.querySelector("#logoutButton");
+
+  let busy = false;
+
+  function setBusy(value) {
+    busy = value;
+    loginButton.disabled = value;
+    registerButton.disabled = value;
+    logoutButton.disabled = value;
+  }
+
+  function showMessage(text, error = false) {
+    message.textContent = text;
+    message.style.color = error ? "#ff7777" : "#70d990";
+  }
+
+  // LOGIN
+  form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!form.reportValidity()) return;
+    if (busy || !form.reportValidity()) return;
+
+    setBusy(true);
+    showMessage("Logging in...");
 
     try {
-      loginButton.disabled = true;
-      message.textContent = "Logging in...";
+      await loginUser(
+        email.value.trim(),
+        password.value
+      );
 
-      await loginUser(email.value.trim(), password.value);
-
-      message.textContent = "Login successful.";
+      password.value = "";
+      showMessage("Login successful.");
     } catch (error) {
-      message.textContent = error.message || "Login failed.";
+      console.error("X GIRL login error:", error);
+      showMessage(error.message || "Login failed.", true);
     } finally {
-      loginButton.disabled = false;
+      setBusy(false);
     }
   });
 
+  // REGISTRATION
   registerButton.addEventListener("click", async () => {
-    if (!form.reportValidity()) return;
+    if (busy || !form.reportValidity()) return;
+
+    setBusy(true);
+    showMessage("Creating your account...");
 
     try {
-      registerButton.disabled = true;
-      message.textContent = "Creating your account...";
+      await registerUser(
+        email.value.trim(),
+        password.value
+      );
 
-      await registerUser(email.value.trim(), password.value);
-
-      message.textContent = "Account created successfully.";
+      password.value = "";
+      showMessage("Account created successfully.");
     } catch (error) {
-      message.textContent = error.message || "Registration failed.";
+      console.error("X GIRL registration error:", error);
+      showMessage(error.message || "Registration failed.", true);
     } finally {
-      registerButton.disabled = false;
+      setBusy(false);
     }
   });
 
+  // LOGOUT
   logoutButton.addEventListener("click", async () => {
+    if (busy) return;
+
+    setBusy(true);
+    showMessage("Logging out...");
+
     try {
       await logoutUser();
-      message.textContent = "You have logged out.";
+      password.value = "";
+      showMessage("You have successfully logged out.");
     } catch (error) {
-      message.textContent = error.message || "Logout failed.";
+      console.error("X GIRL logout error:", error);
+      showMessage(error.message || "Logout failed.", true);
+    } finally {
+      setBusy(false);
     }
   });
 
-  monitorUser((user) => {
-    if (user) {
-      status.textContent = `Logged in: ${user.email}`;
-      form.style.display = "none";
-      logoutButton.style.display = "block";
-    } else {
-      status.textContent = "You are not logged in.";
-      form.style.display = "block";
-      logoutButton.style.display = "none";
+  // FIREBASE AUTHENTICATION STATE
+  monitorUser(
+    user => {
+      if (user) {
+        status.textContent = `Logged in: ${user.email || "Account active"}`;
+        form.style.display = "none";
+        logoutButton.style.display = "block";
+      } else {
+        status.textContent = "You are not logged in.";
+        form.style.display = "block";
+        logoutButton.style.display = "none";
+      }
+    },
+    error => {
+      console.error("X GIRL account monitoring error:", error);
+      status.textContent = "Could not verify your account.";
+      showMessage(error.message || "Authentication error.", true);
     }
-  });
+  );
 }
 
 createAccountSection();
