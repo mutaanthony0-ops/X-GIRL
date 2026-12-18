@@ -33,14 +33,16 @@ const storage = getStorage(app);
 
 let analytics = null;
 
-isSupported()
+const analyticsReady = isSupported()
   .then((supported) => {
     if (supported) {
       analytics = getAnalytics(app);
     }
+    return analytics;
   })
   .catch((error) => {
-    console.warn("Firebase Analytics unavailable:", error);
+    console.warn("Analytics unavailable:", error);
+    return null;
   });
 
 export {
@@ -48,5 +50,6 @@ export {
   auth,
   database,
   storage,
-  analytics
+  analytics,
+  analyticsReady
 };
