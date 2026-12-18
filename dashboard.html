@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090909">
+<meta name="robots" content="noindex,nofollow">
+<title>X GIRL — Owner Dashboard</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #090909;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #151515;
+  padding: 20px;
+  border-bottom: 1px solid #333;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+h1 {
+  margin: 0;
+  letter-spacing: 3px;
+}
+
+button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#logoutButton {
+  background: white;
+  color: black;
+}
+
+main {
+  padding: 22px;
+  max-width: 900px;
+  margin: auto;
+}
+
+.panel {
+  background: #151515;
+  border: 1px solid #333;
+  border-radius: 10px;
+  padding: 20px;
+  margin-top: 20px;
+}
+
+#status {
+  color: #aaa;
+}
+
+#dashboardContent {
+  display: none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>X GIRL</h1>
+  <button id="logoutButton">LOG OUT</button>
+</header>
+
+<main>
+  <div class="panel">
+    <h2>Owner Dashboard</h2>
+    <p id="status">Verifying your account...</p>
+  </div>
+
+  <div id="dashboardContent">
+    <div class="panel">
+      <h3>Video Management</h3>
+      <p>Manage and publish X GIRL videos.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Partnerships</h3>
+      <p>Manage partner platforms and tracking links.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Finance</h3>
+      <p>Manage income, commissions and expenses.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Site Administration</h3>
+      <p>Manage website administration settings.</p>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="./js/dashboard.js"></script>
+
+</body>
+</html>
