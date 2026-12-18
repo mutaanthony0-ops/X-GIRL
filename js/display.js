@@ -9,12 +9,17 @@ export function displayVideos(videos = []) {
 
   grid.replaceChildren();
 
+  // Always display two columns.
+  grid.style.display = "grid";
+  grid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+  grid.style.gap = "8px";
+
   if (!Array.isArray(videos) || videos.length === 0) {
     grid.textContent = "No videos available yet.";
     return;
   }
 
-  videos.forEach((video) => {
+  videos.slice(0, 6).forEach((video) => {
     const card = document.createElement("article");
     card.className = "video-card";
 
