@@ -1,16 +1,34 @@
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+/* =====================================
+   X GIRL — FIREBASE CONFIGURATION
+===================================== */
 
-import { getAuth } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+  initializeApp,
+  getApps,
+  getApp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
-import { getDatabase } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import {
+  getAuth
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { getStorage } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+import {
+  getDatabase
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+import {
+  getStorage
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 import {
   getAnalytics,
   isSupported
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+
+/* =====================================
+   FIREBASE PROJECT CONFIGURATION
+===================================== */
 
 const firebaseConfig = {
   apiKey: "AIzaSyCiwlxrVv89D7SCpatoSosHkO46VNHLHf8",
@@ -23,7 +41,18 @@ const firebaseConfig = {
   measurementId: "G-BPZVN3DMTK"
 };
 
-const app = initializeApp(firebaseConfig);
+/* =====================================
+   INITIALIZE FIREBASE
+===================================== */
+
+// Reuse the existing default app if already initialized.
+const app = getApps().length
+  ? getApp()
+  : initializeApp(firebaseConfig);
+
+/* =====================================
+   FIREBASE SERVICES
+===================================== */
 
 const auth = getAuth(app);
 
@@ -31,19 +60,40 @@ const database = getDatabase(app);
 
 const storage = getStorage(app);
 
+/* =====================================
+   GOOGLE ANALYTICS
+===================================== */
+
 let analytics = null;
 
 const analyticsReady = isSupported()
-  .then((supported) => {
-    if (supported) {
-      analytics = getAnalytics(app);
+  .then(supported => {
+    if (!supported) {
+      console.warn(
+        "X GIRL Analytics is not supported in this browser."
+      );
+
+      return null;
     }
+
+    analytics = getAnalytics(app);
+
     return analytics;
   })
-  .catch((error) => {
-    console.warn("Analytics unavailable:", error);
+  .catch(error => {
+    console.warn(
+      "X GIRL Analytics initialization failed:",
+      error
+    );
+
+    analytics = null;
+
     return null;
   });
+
+/* =====================================
+   EXPORT FIREBASE SERVICES
+===================================== */
 
 export {
   app,
