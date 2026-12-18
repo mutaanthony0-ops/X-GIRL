@@ -10,9 +10,7 @@
 <title>X GIRL</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -21,10 +19,7 @@ body {
   font-family: Arial, sans-serif;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+a { color: inherit; text-decoration: none; }
 
 .topbar {
   height: 65px;
@@ -43,12 +38,9 @@ a {
   font-size: 25px;
   font-weight: 900;
   letter-spacing: 1px;
-  color: #fff;
 }
 
-.logo span {
-  color: #ff287d;
-}
+.logo span { color: #ff287d; }
 
 .top-actions {
   display: flex;
@@ -77,9 +69,7 @@ a {
   box-shadow: 0 8px 25px #000;
 }
 
-.menu-panel.open {
-  display: block;
-}
+.menu-panel.open { display: block; }
 
 .menu-panel a {
   display: block;
@@ -144,9 +134,7 @@ a {
   font-weight: bold;
 }
 
-.main-nav a.active {
-  color: #ff287d;
-}
+.main-nav a.active { color: #ff287d; }
 
 .promo {
   margin: 12px;
@@ -299,9 +287,7 @@ a {
   border-radius: 5px;
 }
 
-#xgirlPagination button.active {
-  background: #ff287d;
-}
+#xgirlPagination button.active { background: #ff287d; }
 
 #videoMessage {
   grid-column: 1 / -1;
@@ -319,9 +305,7 @@ a {
   text-align: center;
 }
 
-.premium-section h2 {
-  color: #ff287d;
-}
+.premium-section h2 { color: #ff287d; }
 
 .premium-section p {
   color: #bbb;
@@ -343,9 +327,7 @@ footer {
     padding: 15px;
   }
 
-  .video-card {
-    border-radius: 7px;
-  }
+  .video-card { border-radius: 7px; }
 
   .promo {
     margin: 20px;
@@ -374,7 +356,7 @@ footer {
   <a href="#videos">VIDEOS</a>
   <a href="#premium">PREMIUM</a>
   <a href="#about">ABOUT X GIRL</a>
-  <a href="admin.html" class="admin-link">ADMINISTRATION</a>
+  <a href="login.html" class="admin-link">ADMINISTRATION</a>
 </div>
 
 <div class="search-area">
@@ -436,6 +418,7 @@ footer {
   <section class="section-heading" id="about">
     About X GIRL
   </section>
+
   <p style="padding:0 15px 20px;color:#bbb;line-height:1.6">
     X GIRL is an adults-only video discovery platform.
     Access is restricted to adults aged 18 and above.
@@ -477,6 +460,7 @@ function filterVideoCards() {
 }
 
 searchInput.addEventListener("input", filterVideoCards);
+
 document.getElementById("searchButton")
   .addEventListener("click", filterVideoCards);
 
