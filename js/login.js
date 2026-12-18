@@ -13,38 +13,56 @@ const passwordField = document.getElementById("password");
 const button = document.getElementById("loginButton");
 const message = document.getElementById("message");
 
-emailField.value = "mutaanthony53@gmail.com";
+function showMessage(text) {
+  if (message) message.textContent = text;
+}
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
+if (!form || !emailField || !passwordField || !button || !message) {
+  showMessage("Login page setup error. Check login.html element IDs.");
+} else {
+  emailField.value = "mutaanthony53@gmail.com";
 
-  const email = emailField.value.trim();
-  const password = passwordField.value;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
-  if (!email || !password || button.disabled) return;
+    const email = emailField.value.trim();
+    const password = passwordField.value;
 
-  button.disabled = true;
-  button.textContent = "VERIFYING...";
-  message.textContent = "Checking owner account...";
-
-  try {
-    const result = await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
-
-    if (!isOwner(result.user)) {
-      await signOut(auth);
-      throw new Error("This account is not authorized as the owner.");
+    if (!email || !password || button.disabled) {
+      showMessage("Enter your password.");
+      return;
     }
 
-    message.textContent = "Login successful.";
-    window.location.assign("./dashboard.html");
+    button.disabled = true;
+    button.textContent = "VERIFYING...";
+    showMessage("Connecting to Firebase...");
 
-  } catch (error) {
-    message.textContent = error.code || error.message || "Login failed.";
-    button.disabled = false;
-    button.textContent = "LOGIN";
-  }
-});
+    try {
+      const result = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+
+      if (!isOwner(result.user)) {
+        await signOut(auth);
+        showMessage("Access denied: owner account required.");
+        button.disabled = false;
+        button.textContent = "LOGIN";
+        return;
+      }
+
+      showMessage("Login successful. Opening dashboard...");
+
+      window.location.href = "./dashboard.html";
+
+    } catch (error) {
+      showMessage(
+        "Login failed: " + (error.code || error.message)
+      );
+
+      button.disabled = false;
+      button.textContent = "LOGIN";
+    }
+  });
+}
