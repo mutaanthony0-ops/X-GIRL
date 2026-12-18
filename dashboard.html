@@ -2,175 +2,249 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090909">
-<meta name="robots" content="noindex,nofollow">
-<title>X GIRL — Owner Dashboard</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
 
-<style>
-* {
-  box-sizing: border-box;
-}
+  <title>X GIRL — Owner Dashboard</title>
 
-body {
-  margin: 0;
-  background: #090909;
-  color: white;
-  font-family: Arial, sans-serif;
-}
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-header {
-  background: #151515;
-  padding: 18px;
-  border-bottom: 1px solid #333;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #090909;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
 
-h1 {
-  margin: 0;
-  letter-spacing: 3px;
-}
+    header {
+      background: #151515;
+      padding: 16px 20px;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
-button {
-  padding: 12px 16px;
-  border: 0;
-  border-radius: 6px;
-  font-weight: bold;
-  cursor: pointer;
-}
+    header h1 {
+      margin: 0;
+      letter-spacing: 3px;
+      font-size: 25px;
+    }
 
-#logoutButton {
-  background: white;
-  color: black;
-}
+    button {
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 13px;
+    }
 
-main {
-  padding: 18px;
-  max-width: 900px;
-  margin: auto;
-}
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid #ff287d;
+      outline-offset: 4px;
+    }
 
-.panel {
-  display: block;
-  background: #151515;
-  border: 1px solid #333;
-  border-radius: 10px;
-  padding: 22px;
-  margin-top: 20px;
-  color: white;
-  text-decoration: none;
-}
+    #logoutButton {
+      background: #fff;
+      color: #000;
+    }
 
-a.panel {
-  cursor: pointer;
-  transition: border-color .2s, background .2s;
-}
+    #logoutButton:hover {
+      background: #ff287d;
+      color: #fff;
+    }
 
-a.panel:hover {
-  border-color: #ff287d;
-  background: #1c1c1c;
-}
+    main {
+      width: 100%;
+      max-width: 900px;
+      padding: 18px;
+      margin: 0 auto;
+    }
 
-.panel h3 {
-  font-size: 21px;
-  margin-top: 5px;
-}
+    .panel {
+      display: block;
+      background: #151515;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 22px;
+      margin-top: 20px;
+      color: #fff;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
 
-.panel p {
-  color: #ccc;
-  line-height: 1.5;
-}
+    a.panel {
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
 
-#status {
-  color: #aaa;
-}
+    a.panel:hover {
+      border-color: #ff287d;
+      background: #1c1c1c;
+    }
 
-#dashboardContent {
-  display: none;
-}
+    .panel h2 {
+      margin-top: 0;
+    }
 
-.panel-label {
-  color: #ff287d;
-  font-size: 12px;
-  font-weight: bold;
-  letter-spacing: 1px;
-}
+    .panel h3 {
+      font-size: 21px;
+      margin: 8px 0;
+    }
 
-footer {
-  text-align: center;
-  padding: 25px;
-  color: #777;
-  font-size: 12px;
-}
-</style>
+    .panel p {
+      color: #ccc;
+      line-height: 1.6;
+    }
+
+    #status {
+      color: #aaa;
+      line-height: 1.5;
+      margin-bottom: 0;
+    }
+
+    #dashboardContent {
+      display: none;
+    }
+
+    .panel-label {
+      color: #ff287d;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .panel-action {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .not-connected {
+      color: #999;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #777;
+      font-size: 12px;
+    }
+
+    @media (max-width: 480px) {
+      header {
+        padding: 14px;
+      }
+
+      header h1 {
+        font-size: 21px;
+      }
+
+      main {
+        padding: 12px;
+      }
+
+      .panel {
+        padding: 18px;
+        margin-top: 15px;
+      }
+
+      .panel h3 {
+        font-size: 19px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-<header>
-  <h1>X GIRL</h1>
-  <button id="logoutButton">LOG OUT</button>
-</header>
+  <header>
+    <h1>X GIRL</h1>
+    <button id="logoutButton" type="button">LOG OUT</button>
+  </header>
 
-<main>
+  <main>
 
-  <div class="panel">
-    <h2>Owner Dashboard</h2>
-    <p id="status">Verifying your account...</p>
-  </div>
+    <section class="panel" aria-labelledby="dashboardHeading">
+      <h2 id="dashboardHeading">Owner Dashboard</h2>
+      <p id="status" role="status" aria-live="polite">
+        Verifying your account...
+      </p>
+    </section>
 
-  <div id="dashboardContent">
+    <div id="dashboardContent">
 
-    <a class="panel" href="./video-management.html">
-      <span class="panel-label">VIDEO CONTROL</span>
-      <h3>Video Management</h3>
-      <p>Add videos, edit existing videos, upload cover links,
-      publish videos and delete videos.</p>
-      <strong>OPEN VIDEO MANAGEMENT →</strong>
-    </a>
+      <a class="panel" href="./video-management.html">
+        <span class="panel-label">VIDEO CONTROL</span>
+        <h3>Video Management</h3>
+        <p>
+          Add videos, edit existing videos, manage cover images,
+          publish videos and delete videos.
+        </p>
+        <span class="panel-action">OPEN VIDEO MANAGEMENT →</span>
+      </a>
 
-    <a class="panel" href="./index.html">
-      <span class="panel-label">PUBLIC WEBSITE</span>
-      <h3>View X GIRL Website</h3>
-      <p>Open the public website and check published videos.</p>
-      <strong>OPEN WEBSITE →</strong>
-    </a>
+      <a class="panel" href="./index.html">
+        <span class="panel-label">PUBLIC WEBSITE</span>
+        <h3>View X GIRL Website</h3>
+        <p>
+          Open the public website and check published videos.
+        </p>
+        <span class="panel-action">OPEN WEBSITE →</span>
+      </a>
 
-    <div class="panel">
-      <span class="panel-label">PARTNERSHIP CONTROL</span>
-      <h3>Partnerships</h3>
-      <p>Partner platform management and tracking links.</p>
-      <strong>NOT CONNECTED YET</strong>
+      <section class="panel">
+        <span class="panel-label">PARTNERSHIP CONTROL</span>
+        <h3>Partnerships</h3>
+        <p>
+          Manage partner platforms, commission rates,
+          tracking links and partnership records.
+        </p>
+        <span class="not-connected">MANAGEMENT PAGE NOT CONNECTED</span>
+      </section>
+
+      <section class="panel">
+        <span class="panel-label">FINANCIAL CONTROL</span>
+        <h3>Finance</h3>
+        <p>
+          Manage income, commissions, expenses,
+          withdrawals and financial records.
+        </p>
+        <span class="not-connected">MANAGEMENT PAGE NOT CONNECTED</span>
+      </section>
+
+      <section class="panel">
+        <span class="panel-label">WEBSITE CONTROL</span>
+        <h3>Site Administration</h3>
+        <p>
+          Manage website settings and other owner-only controls.
+        </p>
+        <span class="not-connected">COMING NEXT</span>
+      </section>
+
     </div>
 
-    <div class="panel">
-      <span class="panel-label">FINANCIAL CONTROL</span>
-      <h3>Finance</h3>
-      <p>Income, commissions, expenses and withdrawals.</p>
-      <strong>NOT CONNECTED YET</strong>
-    </div>
+  </main>
 
-    <div class="panel">
-      <span class="panel-label">WEBSITE CONTROL</span>
-      <h3>Site Administration</h3>
-      <p>Website administration and settings.</p>
-      <strong>COMING NEXT</strong>
-    </div>
+  <footer>
+    X GIRL Owner Administration
+  </footer>
 
-  </div>
-
-</main>
-
-<footer>
-  X GIRL Owner Administration
-</footer>
-
-<script type="module" src="./js/dashboard.js"></script>
+  <script type="module" src="./js/dashboard.js"></script>
 
 </body>
 </html>
