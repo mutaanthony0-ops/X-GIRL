@@ -1,6 +1,5 @@
 
 import "./age-gate.js";
-import "./display.js";
 import "./ad-gate.js";
 import "./player-init.js";
 import "./premium.js";
@@ -21,9 +20,7 @@ const videoGrid = document.getElementById(VIDEO_GRID_ID);
 const pagination = document.getElementById(PAGINATION_ID);
 
 function showMessage(message) {
-  if (videoGrid) {
-    videoGrid.textContent = message;
-  }
+  if (videoGrid) videoGrid.textContent = message;
 }
 
 function renderPagination() {
@@ -33,11 +30,8 @@ function renderPagination() {
 
   const totalPages = Math.ceil(allVideos.length / VIDEOS_PER_PAGE);
 
-  if (totalPages <= 1) return;
-
   for (let page = 1; page <= totalPages; page++) {
     const button = document.createElement("button");
-
     button.type = "button";
     button.textContent = String(page);
 
@@ -63,13 +57,10 @@ function renderCurrentPage() {
   if (!videoGrid) return;
 
   const start = (currentPage - 1) * VIDEOS_PER_PAGE;
-  const pageVideos = allVideos.slice(
-    start,
-    start + VIDEOS_PER_PAGE
-  );
+  const pageVideos = allVideos.slice(start, start + VIDEOS_PER_PAGE);
 
   if (!pageVideos.length) {
-    showMessage("No videos available yet.");
+    showMessage("No published videos available yet.");
     if (pagination) pagination.replaceChildren();
     return;
   }
@@ -80,21 +71,26 @@ function renderCurrentPage() {
 
 async function loadVideos() {
   if (!videoGrid) {
-    console.error("The videoGrid element is missing from index.html.");
+    console.error("X GIRL: videoGrid element is missing.");
     return;
   }
 
   showMessage("Loading videos...");
 
+  if (pagination) pagination.replaceChildren();
+
   try {
+    console.log("X GIRL: Connecting to publicVideos...");
+
     const videos = await getVideos();
 
     allVideos = Array.isArray(videos) ? videos : [];
     currentPage = 1;
 
+    console.log("X GIRL: Videos received:", allVideos.length);
+
     if (allVideos.length === 0) {
       showMessage("No published videos available yet.");
-      if (pagination) pagination.replaceChildren();
       return;
     }
 
@@ -102,7 +98,21 @@ async function loadVideos() {
 
   } catch (error) {
     console.error("X GIRL video loading error:", error);
-    showMessage("Videos could not load. Please try again later.");
+
+    showMessage("");
+
+    const message = document.createElement("p");
+    message.textContent = "Videos could not load. Check your connection and try again.";
+    message.style.cssText = "padding:20px;text-align:center;color:#ccc;";
+
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "TRY AGAIN";
+    retry.style.cssText = "display:block;margin:12px auto;padding:12px 25px;background:#e50914;color:white;border:0;border-radius:5px;";
+
+    retry.addEventListener("click", loadVideos);
+
+    videoGrid.append(message, retry);
   }
 }
 
@@ -123,20 +133,20 @@ function initializeAuthentication() {
   }
 }
 
-async function initializeAnalytics() {
-  try {
-    await trackPageVisit();
-  } catch (error) {
-    console.warn("Page analytics unavailable:", error);
-  }
+function initializeAnalytics() {
+  trackPageVisit().catch((error) => {
+    console.warn("X GIRL analytics unavailable:", error);
+  });
 }
 
-async function initializeXGirl() {
+function initializeXGirl() {
   initializeAuthentication();
 
-  await initializeAnalytics();
+  // Start video loading immediately.
+  loadVideos();
 
-  await loadVideos();
+  // Analytics runs separately and cannot block the gallery.
+  initializeAnalytics();
 
   console.log("X GIRL homepage initialized.");
 }
