@@ -9,10 +9,10 @@ export function displayVideos(videos = []) {
 
   grid.replaceChildren();
 
-  // Always display two columns.
   grid.style.display = "grid";
   grid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
-  grid.style.gap = "8px";
+  grid.style.gap = "5px";
+  grid.style.padding = "5px";
 
   if (!Array.isArray(videos) || videos.length === 0) {
     grid.textContent = "No videos available yet.";
@@ -20,8 +20,19 @@ export function displayVideos(videos = []) {
   }
 
   videos.slice(0, 6).forEach((video) => {
-    const card = document.createElement("article");
-    card.className = "video-card";
+    const cover = document.createElement("button");
+
+    cover.type = "button";
+    cover.style.cssText = `
+      display: block;
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      overflow: hidden;
+    `;
 
     const image = document.createElement("img");
 
@@ -36,12 +47,17 @@ export function displayVideos(videos = []) {
     image.alt = video.title || "Video cover";
     image.loading = "lazy";
 
-    const title = document.createElement("h3");
-    title.textContent = video.title || "Untitled video";
+    image.style.cssText = `
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      background: #191919;
+    `;
 
-    card.append(image, title);
+    cover.appendChild(image);
 
-    card.addEventListener("click", () => {
+    cover.addEventListener("click", () => {
       document.dispatchEvent(
         new CustomEvent("xgirl:open-video", {
           detail: video
@@ -49,7 +65,7 @@ export function displayVideos(videos = []) {
       );
     });
 
-    grid.appendChild(card);
+    grid.appendChild(cover);
   });
 }
 
