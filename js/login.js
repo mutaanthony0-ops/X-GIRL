@@ -18,14 +18,14 @@ emailField.value = "mutaanthony53@gmail.com";
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  if (button.disabled) return;
-
   const email = emailField.value.trim();
   const password = passwordField.value;
 
+  if (!email || !password || button.disabled) return;
+
   button.disabled = true;
   button.textContent = "VERIFYING...";
-  message.textContent = "Connecting to Firebase...";
+  message.textContent = "Checking owner account...";
 
   try {
     const result = await signInWithEmailAndPassword(
@@ -39,15 +39,11 @@ form.addEventListener("submit", async (event) => {
       throw new Error("This account is not authorized as the owner.");
     }
 
-    message.textContent = "Login successful. Opening dashboard...";
-
-    window.location.href = "./dashboard.html";
+    message.textContent = "Login successful.";
+    window.location.assign("./dashboard.html");
 
   } catch (error) {
-    message.textContent =
-      error.code || error.message || "Login failed.";
-
-    passwordField.value = "";
+    message.textContent = error.code || error.message || "Login failed.";
     button.disabled = false;
     button.textContent = "LOGIN";
   }
