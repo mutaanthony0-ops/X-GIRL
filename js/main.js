@@ -1,7 +1,7 @@
 
 import "./age-gate.js";
 import "./ad-gate.js";
-import "./player-init.js";
+import "./player.js";
 import "./premium.js";
 
 import { monitorUser } from "./auth.js";
@@ -102,13 +102,18 @@ async function loadVideos() {
     showMessage("");
 
     const message = document.createElement("p");
-    message.textContent = "Videos could not load. Check your connection and try again.";
-    message.style.cssText = "padding:20px;text-align:center;color:#ccc;";
+    message.textContent =
+      "Videos could not load. Check your connection and try again.";
+
+    message.style.cssText =
+      "padding:20px;text-align:center;color:#ccc;";
 
     const retry = document.createElement("button");
     retry.type = "button";
     retry.textContent = "TRY AGAIN";
-    retry.style.cssText = "display:block;margin:12px auto;padding:12px 25px;background:#e50914;color:white;border:0;border-radius:5px;";
+
+    retry.style.cssText =
+      "display:block;margin:12px auto;padding:12px 25px;background:#e50914;color:white;border:0;border-radius:5px;";
 
     retry.addEventListener("click", loadVideos);
 
@@ -141,11 +146,7 @@ function initializeAnalytics() {
 
 function initializeXGirl() {
   initializeAuthentication();
-
-  // Start video loading immediately.
   loadVideos();
-
-  // Analytics runs separately and cannot block the gallery.
   initializeAnalytics();
 
   console.log("X GIRL homepage initialized.");
