@@ -1,87 +1,133 @@
 
-import { getVideoEmbedUrl, recordVideoView } from "./videos.js";
+/* =====================================
+   X GIRL — VIDEO PLAYER
+   DoodStream / Approved Video Playback
+===================================== */
+
+import {
+  getVideoEmbedUrl,
+  recordVideoView
+} from "./videos.js";
 
 let playerOverlay = null;
+let currentVideoId = null;
+let keyHandler = null;
 
 function closePlayer() {
-  if (playerOverlay) {
-    const frame = playerOverlay.querySelector("iframe");
+  if (!playerOverlay) return;
 
-    if (frame) frame.src = "about:blank";
+  const frame = playerOverlay.querySelector("iframe");
 
-    playerOverlay.remove();
-    playerOverlay = null;
+  if (frame) {
+    frame.src = "about:blank";
+  }
+
+  playerOverlay.remove();
+  playerOverlay = null;
+  currentVideoId = null;
+
+  if (keyHandler) {
+    document.removeEventListener("keydown", keyHandler);
+    keyHandler = null;
   }
 }
 
-function openPlayer(video) {
-  const videoURL = video?.videoURL || video?.videoUrl || "";
+function createElement(tag, styles = {}) {
+  const element = document.createElement(tag);
+  Object.assign(element.style, styles);
+  return element;
+}
 
-  if (!video || !videoURL) {
+function openPlayer(video) {
+  if (!video || typeof video !== "object") {
     alert("This video is unavailable.");
+    return;
+  }
+
+  if (video.status && video.status !== "published") {
+    alert("This video is not currently available.");
+    return;
+  }
+
+  const videoURL = video.videoURL || video.videoUrl || "";
+
+  if (typeof videoURL !== "string" || !videoURL.trim()) {
+    alert("This video does not have a valid hosting link.");
     return;
   }
 
   let embedUrl;
 
   try {
-    embedUrl = getVideoEmbedUrl(videoURL);
+    embedUrl = getVideoEmbedUrl(videoURL.trim());
+
+    const parsedURL = new URL(embedUrl);
+
+    if (
+      parsedURL.protocol !== "https:" &&
+      parsedURL.protocol !== "http:"
+    ) {
+      throw new Error("Unsupported video address.");
+    }
   } catch (error) {
-    console.error("DoodStream URL error:", error);
-    alert("Unsupported video link: " + error.message);
+    console.error("X GIRL video URL error:", error);
+    alert("Unable to open this video. Please check its hosting link.");
     return;
   }
 
   closePlayer();
 
-  playerOverlay = document.createElement("div");
+  const videoId = String(video.id || video.videoId || "");
 
-  Object.assign(playerOverlay.style, {
+  currentVideoId = videoId;
+
+  playerOverlay = createElement("div", {
     position: "fixed",
     inset: "0",
     zIndex: "999999",
-    background: "#000",
+    background: "rgba(0,0,0,0.97)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     padding: "12px",
-    boxSizing: "border-box"
+    boxSizing: "border-box",
+    overflowY: "auto"
   });
 
-  const container = document.createElement("div");
-
-  Object.assign(container.style, {
+  const container = createElement("div", {
     width: "100%",
     maxWidth: "1000px",
+    maxHeight: "100%",
     background: "#111",
     padding: "12px",
-    borderRadius: "8px",
-    boxSizing: "border-box"
+    borderRadius: "10px",
+    boxSizing: "border-box",
+    overflowY: "auto"
   });
 
-  const header = document.createElement("div");
-
-  Object.assign(header.style, {
+  const header = createElement("div", {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: "10px",
+    gap: "12px",
     marginBottom: "12px"
   });
 
-  const title = document.createElement("div");
-  title.textContent = video.title || "X GIRL VIDEO";
-
-  Object.assign(title.style, {
+  const title = createElement("div", {
     color: "#fff",
     fontSize: "16px",
     fontWeight: "bold",
-    overflowWrap: "anywhere"
+    overflowWrap: "anywhere",
+    flex: "1"
   });
 
+  title.textContent = video.title || "X GIRL VIDEO";
+
   const closeButton = document.createElement("button");
-  closeButton.textContent = "✕ CLOSE";
+
   closeButton.type = "button";
+  closeButton.textContent = "✕ CLOSE";
+  closeButton.setAttribute("aria-label", "Close video player");
 
   Object.assign(closeButton.style, {
     background: "#ff287d",
@@ -89,19 +135,21 @@ function openPlayer(video) {
     border: "none",
     borderRadius: "5px",
     padding: "10px 14px",
-    cursor: "pointer"
+    cursor: "pointer",
+    flexShrink: "0"
   });
 
   closeButton.addEventListener("click", closePlayer);
 
   const frame = document.createElement("iframe");
 
-  frame.src = embedUrl;
   frame.title = title.textContent;
-  frame.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
+  frame.allow =
+    "autoplay; fullscreen; picture-in-picture; encrypted-media";
   frame.allowFullscreen = true;
   frame.loading = "eager";
   frame.referrerPolicy = "strict-origin-when-cross-origin";
+  frame.setAttribute("allowfullscreen", "");
 
   Object.assign(frame.style, {
     display: "block",
@@ -112,30 +160,40 @@ function openPlayer(video) {
     borderRadius: "5px"
   });
 
-  const message = document.createElement("p");
-  message.textContent =
-    "If the video does not load, the hosting provider may be blocking embedded playback.";
-
-  Object.assign(message.style, {
+  const message = createElement("p", {
     color: "#bbb",
     fontSize: "12px",
-    lineHeight: "1.5"
+    lineHeight: "1.5",
+    margin: "12px 0"
   });
 
+  message.textContent =
+    "If playback does not start, the video hosting provider may be blocking embedded playback.";
+
   const externalLink = document.createElement("a");
+
   externalLink.href = embedUrl;
   externalLink.target = "_blank";
   externalLink.rel = "noopener noreferrer";
   externalLink.textContent = "OPEN VIDEO HOST";
 
   Object.assign(externalLink.style, {
+    display: "inline-block",
     color: "#ff287d",
     fontWeight: "bold",
-    textDecoration: "none"
+    textDecoration: "none",
+    padding: "8px 0"
   });
 
   header.append(title, closeButton);
-  container.append(header, frame, message, externalLink);
+
+  container.append(
+    header,
+    frame,
+    message,
+    externalLink
+  );
+
   playerOverlay.appendChild(container);
   document.body.appendChild(playerOverlay);
 
@@ -145,11 +203,22 @@ function openPlayer(video) {
     }
   });
 
-  const videoId = video.id || video.videoId || "";
+  keyHandler = event => {
+    if (event.key === "Escape") {
+      closePlayer();
+    }
+  };
 
+  document.addEventListener("keydown", keyHandler);
+
+  // Load only after the player has been added to the page.
+  frame.src = embedUrl;
+
+  // Record the view once the player has been opened.
+  // This does not prove that the video was watched.
   if (videoId) {
     recordVideoView(videoId).catch(error => {
-      console.warn("View count error:", error);
+      console.warn("X GIRL view recording failed:", error);
     });
   }
 }
@@ -158,10 +227,7 @@ document.addEventListener("xgirl:play-approved-video", event => {
   openPlayer(event.detail);
 });
 
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape") {
-    closePlayer();
-  }
-});
-
-export { openPlayer, closePlayer };
+export {
+  openPlayer,
+  closePlayer
+};
