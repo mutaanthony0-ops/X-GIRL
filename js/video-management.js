@@ -11,7 +11,8 @@ import {
   addVideo,
   publishVideo,
   updateVideo,
-  deleteVideo
+  deleteVideo,
+  migratePublishedVideos
 } from "./videos.js";
 
 // =====================================
@@ -52,11 +53,37 @@ let editingVideoId = null;
 let currentFilter = "all";
 
 // =====================================
+// MIGRATION BUTTON
+// =====================================
+
+const migrateButton = document.createElement("button");
+
+migrateButton.type = "button";
+migrateButton.textContent = "MIGRATE PUBLISHED VIDEOS";
+
+migrateButton.style.cssText = `
+  display:block;
+  width:100%;
+  padding:15px;
+  margin:15px 0;
+  background:#e91e78;
+  color:white;
+  border:0;
+  border-radius:8px;
+  font-weight:bold;
+  cursor:pointer;
+`;
+
+migrateButton.hidden = true;
+
+managementContent.prepend(migrateButton);
+
+// =====================================
 // SECURITY
 // =====================================
 
 function showStatus(message) {
-  status.textContent = message;
+  if (status) status.textContent = message;
 }
 
 function escapeHTML(value) {
@@ -72,14 +99,53 @@ function escapeHTML(value) {
 onAuthStateChanged(auth, async user => {
   if (!user || !isOwner(user)) {
     managementContent.classList.add("hidden");
+    migrateButton.hidden = true;
     showStatus("Access denied. Owner account required.");
     return;
   }
 
   managementContent.classList.remove("hidden");
+  migrateButton.hidden = false;
+
   showStatus("Owner verified. Loading video management...");
 
   await loadVideos();
+});
+
+// =====================================
+// MIGRATE PUBLISHED VIDEOS
+// =====================================
+
+migrateButton.addEventListener("click", async () => {
+  if (!auth.currentUser || !isOwner(auth.currentUser)) {
+    showStatus("Access denied.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Copy all published videos into publicVideos? Original records will remain untouched."
+  );
+
+  if (!confirmed) return;
+
+  migrateButton.disabled = true;
+  migrateButton.textContent = "MIGRATING...";
+
+  try {
+    const result = await migratePublishedVideos();
+
+    showStatus(result.message);
+
+    await loadVideos();
+
+  } catch (error) {
+    console.error("Video migration failed:", error);
+    showStatus("Migration failed: " + error.message);
+
+  } finally {
+    migrateButton.disabled = false;
+    migrateButton.textContent = "MIGRATE PUBLISHED VIDEOS";
+  }
 });
 
 // =====================================
@@ -143,7 +209,9 @@ function renderVideos() {
     const title = escapeHTML(video.title);
     const category = escapeHTML(video.category);
     const description = escapeHTML(video.description);
-    const thumbnail = escapeHTML(video.thumbnailURL);
+    const thumbnail = escapeHTML(
+      video.thumbnailURL || video.thumbnail || ""
+    );
     const creator = escapeHTML(video.creatorName);
     const published = video.status === "published";
 
@@ -160,7 +228,6 @@ function renderVideos() {
 
       <div>
         <h3>${title}</h3>
-
         <p>Category: ${category || "Not specified"}</p>
         <p>Creator: ${creator || "Not specified"}</p>
         <p>Status: ${published ? "PUBLISHED" : "UNPUBLISHED"}</p>
@@ -272,8 +339,9 @@ function editVideo(videoId) {
   editingVideoId = videoId;
 
   fields.title.value = video.title || "";
-  fields.videoURL.value = video.videoURL || "";
-  fields.thumbnailURL.value = video.thumbnailURL || "";
+  fields.videoURL.value = video.videoURL || video.videoUrl || video.videoURL || "";
+  fields.thumbnailURL.value =
+    video.thumbnailURL || video.thumbnail || "";
   fields.category.value = video.category || "";
   fields.description.value = video.description || "";
   fields.creatorName.value = video.creatorName || "";
@@ -293,10 +361,7 @@ function editVideo(videoId) {
 
   setActiveTab(addTab);
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 
   showStatus("Editing: " + video.title);
 }
@@ -349,11 +414,9 @@ videoForm.addEventListener("submit", async event => {
   try {
     if (editingVideoId) {
       await updateVideo(editingVideoId, videoData);
-
-      showStatus("Video updated successfully. Published video details have also been updated.");
+      showStatus("Video updated successfully.");
     } else {
       await addVideo(videoData);
-
       showStatus("Video saved successfully. It is currently unpublished.");
     }
 
@@ -404,17 +467,12 @@ videoList.addEventListener("click", async event => {
   }
 
   if (action === "publish") {
-    const confirmed = confirm(
-      "Publish this video so visitors can see it?"
-    );
-
-    if (!confirmed) return;
+    if (!confirm("Publish this video so visitors can see it?")) return;
 
     button.disabled = true;
 
     try {
       await publishVideo(videoId);
-
       showStatus("Video published successfully.");
       await loadVideos();
 
@@ -428,17 +486,12 @@ videoList.addEventListener("click", async event => {
   }
 
   if (action === "delete") {
-    const confirmed = confirm(
-      "Permanently delete this video?"
-    );
-
-    if (!confirmed) return;
+    if (!confirm("Permanently delete this video?")) return;
 
     button.disabled = true;
 
     try {
       await deleteVideo(videoId);
-
       showStatus("Video deleted successfully.");
       await loadVideos();
 
