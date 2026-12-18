@@ -1,4 +1,8 @@
 
+/* =====================================
+   X GIRL — MAIN WEBSITE CONTROLLER
+===================================== */
+
 import "./age-gate.js";
 import "./ad-gate.js";
 import "./player.js";
@@ -9,99 +13,233 @@ import { getVideos } from "./videos.js";
 import { trackPageVisit } from "./analytics.js";
 import { displayVideos } from "./display.js";
 
+/* =====================================
+   PAGE ELEMENTS AND SETTINGS
+===================================== */
+
 const videoGrid = document.getElementById("videoGrid");
 const pagination = document.getElementById("xgirlPagination");
 const featured = document.getElementById("featuredVideos");
 
 const VIDEOS_PER_PAGE = 6;
+
 let allVideos = [];
 let currentPage = 1;
 let activeFilter = "all";
 let searchQuery = "";
 
+/* =====================================
+   HELPERS
+===================================== */
+
 function message(text) {
-  if (videoGrid) videoGrid.textContent = text;
+  if (videoGrid) {
+    videoGrid.textContent = text;
+  }
 }
+
+function safeText(value) {
+  return typeof value === "string" ? value : "";
+}
+
+function getThumbnail(video) {
+  const candidates = [
+    video.thumbnailURL,
+    video.thumbnailUrl,
+    video.coverURL,
+    video.coverUrl,
+    video.thumbnail
+  ];
+
+  return candidates.find(value =>
+    typeof value === "string" &&
+    /^https?:\/\//i.test(value)
+  ) || "";
+}
+
+function getViewCount(video) {
+  const views = Number(video.views || 0);
+
+  return Number.isFinite(views) && views >= 0
+    ? views
+    : 0;
+}
+
+function getCreatedTime(video) {
+  const timestamp = Number(video.createdAt || 0);
+
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+/* =====================================
+   FILTER AND SEARCH VIDEOS
+===================================== */
 
 function filteredVideos() {
   let result = [...allVideos];
 
   if (searchQuery) {
-    result = result.filter(video =>
-      [
+    result = result.filter(video => {
+      const searchableText = [
         video.title,
         video.description,
         video.category,
         video.creatorName
-      ].join(" ").toLowerCase().includes(searchQuery)
-    );
+      ]
+        .map(safeText)
+        .join(" ")
+        .toLowerCase();
+
+      return searchableText.includes(searchQuery);
+    });
   }
 
   if (activeFilter === "popular") {
-    result.sort((a, b) => (b.views || 0) - (a.views || 0));
+    result.sort(
+      (a, b) => getViewCount(b) - getViewCount(a)
+    );
   } else if (activeFilter === "recent") {
-    result.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    result.sort(
+      (a, b) => getCreatedTime(b) - getCreatedTime(a)
+    );
   }
 
   return result;
 }
+
+/* =====================================
+   FEATURED VIDEOS
+===================================== */
 
 function renderFeatured() {
   if (!featured) return;
 
   featured.replaceChildren();
 
+  if (!allVideos.length) {
+    featured.textContent =
+      "No featured videos available yet.";
+    return;
+  }
+
   allVideos.slice(0, 8).forEach(video => {
     const item = document.createElement("button");
+
     item.type = "button";
-    item.style.cssText =
-      "flex:0 0 112px;background:transparent;border:0;color:white;text-align:center;";
+    item.setAttribute(
+      "aria-label",
+      "Open featured video: " +
+      (safeText(video.title) || "Video")
+    );
+
+    item.style.cssText = `
+      flex:0 0 112px;
+      background:transparent;
+      border:0;
+      color:white;
+      text-align:center;
+      padding:3px;
+      cursor:pointer;
+    `;
 
     const image = document.createElement("img");
-    image.src =
-      video.thumbnailURL ||
-      video.thumbnailUrl ||
-      video.coverURL ||
-      video.coverUrl ||
-      "";
-    image.alt = video.title || "Featured video";
+    const thumbnail = getThumbnail(video);
+
+    image.alt = safeText(video.title) || "Featured video";
     image.loading = "lazy";
-    image.style.cssText =
-      "width:105px;height:105px;object-fit:cover;border-radius:50%;background:#292929;";
+    image.decoding = "async";
+
+    image.style.cssText = `
+      width:105px;
+      height:105px;
+      object-fit:cover;
+      border-radius:50%;
+      background:#292929;
+    `;
+
+    if (thumbnail) {
+      image.src = thumbnail;
+
+      image.addEventListener("error", () => {
+        image.style.display = "none";
+      }, { once: true });
+    } else {
+      image.style.display = "none";
+    }
 
     const title = document.createElement("p");
-    title.textContent = video.title || "Video";
-    title.style.cssText =
-      "font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+
+    title.textContent = safeText(video.title) || "Video";
+
+    title.style.cssText = `
+      font-size:12px;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+      margin:6px 0;
+    `;
 
     item.append(image, title);
+
     item.addEventListener("click", () => {
       document.dispatchEvent(
-        new CustomEvent("xgirl:open-video", { detail: video })
+        new CustomEvent("xgirl:open-video", {
+          detail: video
+        })
       );
     });
 
     featured.appendChild(item);
   });
-
-  if (!allVideos.length) {
-    featured.textContent = "No featured videos available yet.";
-  }
 }
+
+/* =====================================
+   PAGINATION
+===================================== */
 
 function renderPagination(total) {
   if (!pagination) return;
 
   pagination.replaceChildren();
 
-  const pages = Math.ceil(total / VIDEOS_PER_PAGE);
+  const totalPages = Math.ceil(
+    total / VIDEOS_PER_PAGE
+  );
 
-  for (let page = 1; page <= pages; page++) {
+  if (totalPages <= 1) return;
+
+  // Previous page
+  const previous = document.createElement("button");
+
+  previous.type = "button";
+  previous.textContent = "‹";
+  previous.disabled = currentPage <= 1;
+  previous.setAttribute("aria-label", "Previous page");
+
+  previous.addEventListener("click", () => {
+    if (currentPage > 1) {
+      currentPage--;
+      renderGallery();
+    }
+  });
+
+  pagination.appendChild(previous);
+
+  // Page numbers
+  for (let page = 1; page <= totalPages; page++) {
     const button = document.createElement("button");
+
     button.type = "button";
     button.textContent = String(page);
 
-    if (page === currentPage) button.classList.add("active");
+    button.setAttribute(
+      "aria-current",
+      page === currentPage ? "page" : "false"
+    );
+
+    if (page === currentPage) {
+      button.classList.add("active");
+    }
 
     button.addEventListener("click", () => {
       currentPage = page;
@@ -110,7 +248,28 @@ function renderPagination(total) {
 
     pagination.appendChild(button);
   }
+
+  // Next page
+  const next = document.createElement("button");
+
+  next.type = "button";
+  next.textContent = "›";
+  next.disabled = currentPage >= totalPages;
+  next.setAttribute("aria-label", "Next page");
+
+  next.addEventListener("click", () => {
+    if (currentPage < totalPages) {
+      currentPage++;
+      renderGallery();
+    }
+  });
+
+  pagination.appendChild(next);
 }
+
+/* =====================================
+   PUBLIC VIDEO GALLERY
+===================================== */
 
 function renderGallery() {
   if (!videoGrid) return;
@@ -119,18 +278,45 @@ function renderGallery() {
 
   if (!videos.length) {
     message("No videos found.");
-    if (pagination) pagination.replaceChildren();
+
+    if (pagination) {
+      pagination.replaceChildren();
+    }
+
     return;
   }
 
+  const totalPages = Math.ceil(
+    videos.length / VIDEOS_PER_PAGE
+  );
+
+  // Keep current page within valid limits.
+  currentPage = Math.min(
+    Math.max(currentPage, 1),
+    totalPages
+  );
+
   const start = (currentPage - 1) * VIDEOS_PER_PAGE;
-  displayVideos(videos.slice(start, start + VIDEOS_PER_PAGE));
+
+  const pageVideos = videos.slice(
+    start,
+    start + VIDEOS_PER_PAGE
+  );
+
+  displayVideos(pageVideos);
+
   renderPagination(videos.length);
 }
 
+/* =====================================
+   LOAD PUBLISHED VIDEOS
+===================================== */
+
 async function loadVideos() {
   if (!videoGrid) {
-    console.error("X GIRL: videoGrid element not found.");
+    console.error(
+      "X GIRL: videoGrid element not found."
+    );
     return;
   }
 
@@ -139,35 +325,82 @@ async function loadVideos() {
   try {
     const videos = await getVideos();
 
-    allVideos = Array.isArray(videos) ? videos : [];
+    allVideos = Array.isArray(videos)
+      ? videos.filter(video =>
+          video &&
+          typeof video === "object" &&
+          !Array.isArray(video)
+        )
+      : [];
+
     currentPage = 1;
 
     renderFeatured();
     renderGallery();
 
-    console.log("X GIRL: Loaded videos:", allVideos.length);
+    console.log(
+      "X GIRL: Successfully loaded videos:",
+      allVideos.length
+    );
+
   } catch (error) {
-    console.error("X GIRL video loading failed:", error);
-    message("Videos could not load. Please try again.");
+    console.error(
+      "X GIRL video loading failed:",
+      error
+    );
+
+    message(
+      "Videos could not load. Please refresh and try again."
+    );
+
+    if (pagination) {
+      pagination.replaceChildren();
+    }
   }
 }
 
+/* =====================================
+   SEARCH
+===================================== */
+
 function initializeSearch() {
-  document.addEventListener("xgirl:search-changed", event => {
-    searchQuery = String(event.detail?.query || "").toLowerCase().trim();
-    currentPage = 1;
-    renderGallery();
-  });
+  document.addEventListener(
+    "xgirl:search-changed",
+    event => {
+      searchQuery = safeText(
+        event.detail?.query
+      ).toLowerCase().trim();
+
+      currentPage = 1;
+
+      renderGallery();
+    }
+  );
 }
+
+/* =====================================
+   VIDEO FILTERS
+===================================== */
 
 function initializeFilters() {
   document.querySelectorAll("[data-filter]").forEach(button => {
     button.addEventListener("click", () => {
-      activeFilter = button.dataset.filter || "all";
+      const selectedFilter = button.dataset.filter;
+
+      if (
+        !["all", "popular", "recent"].includes(selectedFilter)
+      ) {
+        return;
+      }
+
+      activeFilter = selectedFilter;
       currentPage = 1;
 
       document.querySelectorAll("[data-filter]").forEach(item => {
-        item.classList.toggle("active", item === button);
+        item.classList.toggle(
+          "active",
+          item === button
+        );
       });
 
       renderGallery();
@@ -175,31 +408,62 @@ function initializeFilters() {
   });
 }
 
+/* =====================================
+   AUTHENTICATION MONITORING
+===================================== */
+
 function initializeAuthentication() {
   try {
-    monitorUser(user => {
-      document.dispatchEvent(
-        new CustomEvent("xgirl:authentication-changed", {
-          detail: {
-            signedIn: Boolean(user),
-            user: user || null
-          }
-        })
-      );
-    });
+    monitorUser(
+      user => {
+        document.dispatchEvent(
+          new CustomEvent(
+            "xgirl:authentication-changed",
+            {
+              detail: {
+                signedIn: Boolean(user),
+                user: user || null
+              }
+            }
+          )
+        );
+      },
+      error => {
+        console.error(
+          "X GIRL authentication monitoring failed:",
+          error
+        );
+      }
+    );
+
   } catch (error) {
-    console.error("Authentication error:", error);
+    console.error(
+      "X GIRL authentication initialization failed:",
+      error
+    );
   }
 }
 
+/* =====================================
+   PAGE ANALYTICS
+===================================== */
+
 function initializeAnalytics() {
   trackPageVisit().catch(error => {
-    console.warn("Analytics unavailable:", error);
+    console.warn(
+      "X GIRL page analytics unavailable:",
+      error
+    );
   });
 }
+
+/* =====================================
+   START WEBSITE
+===================================== */
 
 initializeAuthentication();
 initializeSearch();
 initializeFilters();
-loadVideos();
 initializeAnalytics();
+
+loadVideos();
