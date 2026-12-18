@@ -1,65 +1,160 @@
 
+/* =====================================
+   X GIRL — OWNER DASHBOARD
+===================================== */
+
 const status = document.getElementById("status");
 const dashboardContent = document.getElementById("dashboardContent");
 const logoutButton = document.getElementById("logoutButton");
 
-function showError(message) {
+let logoutInProgress = false;
+let dashboardStarted = false;
+
+function showStatus(message, isError = false) {
+  if (!status) return;
+
   status.textContent = message;
-  dashboardContent.style.display = "none";
+  status.style.color = isError ? "#ff7777" : "#ffffff";
+}
+
+function hideDashboard() {
+  if (dashboardContent) {
+    dashboardContent.style.display = "none";
+  }
+}
+
+function showDashboard() {
+  if (dashboardContent) {
+    dashboardContent.style.display = "block";
+  }
+}
+
+function showError(message) {
+  showStatus(message, true);
+  hideDashboard();
 }
 
 async function startDashboard() {
-  status.textContent = "Connecting to Firebase authentication...";
+  if (dashboardStarted) return;
+  dashboardStarted = true;
+
+  if (!status || !dashboardContent || !logoutButton) {
+    console.error(
+      "X GIRL Dashboard: Required HTML elements are missing."
+    );
+    return;
+  }
+
+  hideDashboard();
+  showStatus("Connecting to Firebase authentication...");
 
   try {
-    const [{ auth }, { isOwner }, firebaseAuth] = await Promise.all([
-      import("./firebase.js"),
-      import("./owner.js"),
-      import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js")
+    const [
+      { auth, waitForAuth, monitorUser, logoutUser },
+      { isOwner }
+    ] = await Promise.all([
+      import("./auth.js"),
+      import("./owner.js")
     ]);
 
-    const { onAuthStateChanged, signOut } = firebaseAuth;
+    showStatus("Restoring your owner session...");
 
-    status.textContent = "Checking owner's access...";
+    // Wait until Firebase has restored authentication.
+    const user = await waitForAuth();
 
-    onAuthStateChanged(
-      auth,
-      user => {
-        if (!user) {
+    if (!user) {
+      showError(
+        "No active account session. Please log in using the owner account."
+      );
+      return;
+    }
+
+    if (!isOwner(user)) {
+      showError(
+        "Access denied. This account is not authorized to administer X GIRL."
+      );
+      return;
+    }
+
+    showStatus("Owner verified. Welcome to X GIRL administration.");
+    showDashboard();
+
+    // Continue monitoring authentication changes.
+    monitorUser(
+      currentUser => {
+        if (!currentUser) {
+          hideDashboard();
           showError(
-            "No owner session found. Please sign in using the authorized owner account."
+            "Your session has ended. Please sign in again."
           );
           return;
         }
 
-        if (!isOwner(user)) {
-          showError("Access denied. This account is not the website owner.");
+        if (!isOwner(currentUser)) {
+          showError(
+            "Access denied. Owner account required."
+          );
           return;
         }
 
-        status.textContent =
-          "Owner verified. Welcome to X GIRL administration.";
+        showStatus(
+          "Owner verified. Welcome to X GIRL administration."
+        );
 
-        dashboardContent.style.display = "block";
+        showDashboard();
       },
       error => {
-        console.error("Owner authentication error:", error);
-        showError("Authentication error: " + error.message);
+        console.error(
+          "Dashboard authentication monitoring error:",
+          error
+        );
+
+        showError(
+          "Authentication monitoring failed: " + error.message
+        );
       }
     );
 
+    // LOGOUT
     logoutButton.addEventListener("click", async () => {
+      if (logoutInProgress) return;
+
+      logoutInProgress = true;
+      logoutButton.disabled = true;
+
+      showStatus("Signing out...");
+      hideDashboard();
+
       try {
-        await signOut(auth);
-        window.location.href = "./index.html";
+        await logoutUser();
+
+        showStatus("Successfully logged out. Redirecting...");
+
+        window.location.replace("./index.html");
+
       } catch (error) {
-        showError("Logout failed: " + error.message);
+        console.error("Dashboard logout error:", error);
+
+        showError(
+          "Logout failed: " + error.message
+        );
+
+        showDashboard();
+        logoutInProgress = false;
+        logoutButton.disabled = false;
       }
     });
 
   } catch (error) {
-    console.error("Dashboard initialization failed:", error);
-    showError("Dashboard error: " + error.message);
+    console.error(
+      "X GIRL Dashboard initialization failed:",
+      error
+    );
+
+    showError(
+      "Dashboard initialization failed: " +
+      (error.message || "Unknown error.")
+    );
   }
 }
 
