@@ -1,4 +1,9 @@
 
+/* =========================================
+   X GIRL — OWNER VIDEO MANAGEMENT
+   Add / Edit / Publish / Delete / Migration
+========================================= */
+
 import { auth } from "./firebase.js";
 import { isOwner } from "./owner.js";
 
@@ -15,9 +20,9 @@ import {
   migratePublishedVideos
 } from "./videos.js";
 
-// =====================================
+// =========================================
 // ELEMENTS
-// =====================================
+// =========================================
 
 const status = document.getElementById("status");
 const managementContent = document.getElementById("managementContent");
@@ -48,18 +53,114 @@ const fields = {
   creatorEmail: document.getElementById("creatorEmail")
 };
 
+const requiredElements = [
+  status,
+  managementContent,
+  videoForm,
+  formPanel,
+  listPanel,
+  formHeading,
+  listHeading,
+  videoList,
+  saveButton,
+  cancelEditButton,
+  addTab,
+  allTab,
+  publishedTab,
+  unpublishedTab,
+  ...Object.values(fields)
+];
+
 let allVideos = [];
 let editingVideoId = null;
 let currentFilter = "all";
+let saving = false;
+let loading = false;
+let authorized = false;
 
-// =====================================
+// =========================================
+// GENERAL HELPERS
+// =========================================
+
+function showStatus(message) {
+  if (status) {
+    status.textContent = String(message || "");
+  }
+}
+
+function validURL(value, required = false) {
+  const text = String(value || "").trim();
+
+  if (!text) {
+    if (required) {
+      throw new Error("A URL is required.");
+    }
+
+    return "";
+  }
+
+  let url;
+
+  try {
+    url = new URL(text);
+  } catch {
+    throw new Error("Please enter a valid URL.");
+  }
+
+  if (
+    url.protocol !== "https:" &&
+    url.protocol !== "http:"
+  ) {
+    throw new Error("Only HTTP and HTTPS links are accepted.");
+  }
+
+  return url.href;
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
+function requireOwner() {
+  if (!auth.currentUser || !isOwner(auth.currentUser)) {
+    authorized = false;
+    throw new Error("Access denied. Owner account required.");
+  }
+}
+
+function initializeElements() {
+  const missing = requiredElements.filter(element => !element);
+
+  if (missing.length) {
+    console.error(
+      "X GIRL video management is missing required HTML elements."
+    );
+
+    showStatus(
+      "Video management could not start. Some required HTML elements are missing."
+    );
+
+    return false;
+  }
+
+  return true;
+}
+
+// =========================================
 // MIGRATION BUTTON
-// =====================================
+// =========================================
 
 const migrateButton = document.createElement("button");
 
 migrateButton.type = "button";
 migrateButton.textContent = "MIGRATE PUBLISHED VIDEOS";
+migrateButton.hidden = true;
 
 migrateButton.style.cssText = `
   display:block;
@@ -74,72 +175,83 @@ migrateButton.style.cssText = `
   cursor:pointer;
 `;
 
-migrateButton.hidden = true;
-
-managementContent.prepend(migrateButton);
-
-// =====================================
-// SECURITY
-// =====================================
-
-function showStatus(message) {
-  if (status) status.textContent = message;
+if (managementContent) {
+  managementContent.prepend(migrateButton);
 }
 
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[character]);
-}
+// =========================================
+// AUTHENTICATION
+// =========================================
 
-onAuthStateChanged(auth, async user => {
-  if (!user || !isOwner(user)) {
+function handleUnauthorized() {
+  authorized = false;
+
+  if (managementContent) {
     managementContent.classList.add("hidden");
-    migrateButton.hidden = true;
-    showStatus("Access denied. Owner account required.");
-    return;
   }
 
-  managementContent.classList.remove("hidden");
-  migrateButton.hidden = false;
+  migrateButton.hidden = true;
 
-  showStatus("Owner verified. Loading video management...");
+  showStatus("Access denied. Owner account required.");
+}
 
-  await loadVideos();
-});
+onAuthStateChanged(
+  auth,
+  async user => {
+    if (!user || !isOwner(user)) {
+      handleUnauthorized();
+      return;
+    }
 
-// =====================================
+    authorized = true;
+
+    if (managementContent) {
+      managementContent.classList.remove("hidden");
+    }
+
+    migrateButton.hidden = false;
+
+    showStatus("Owner verified. Loading video management...");
+
+    await loadVideos();
+  },
+  error => {
+    console.error("Video management authentication error:", error);
+    handleUnauthorized();
+    showStatus("Authentication error: " + error.message);
+  }
+);
+
+// =========================================
 // MIGRATE PUBLISHED VIDEOS
-// =====================================
+// =========================================
 
 migrateButton.addEventListener("click", async () => {
-  if (!auth.currentUser || !isOwner(auth.currentUser)) {
-    showStatus("Access denied.");
-    return;
-  }
-
-  const confirmed = confirm(
-    "Copy all published videos into publicVideos? Original records will remain untouched."
-  );
-
-  if (!confirmed) return;
-
-  migrateButton.disabled = true;
-  migrateButton.textContent = "MIGRATING...";
-
   try {
+    requireOwner();
+
+    if (migrateButton.disabled) return;
+
+    const confirmed = confirm(
+      "Copy all published videos into publicVideos? Original records will remain untouched."
+    );
+
+    if (!confirmed) return;
+
+    migrateButton.disabled = true;
+    migrateButton.textContent = "MIGRATING...";
+
     const result = await migratePublishedVideos();
 
-    showStatus(result.message);
+    showStatus(
+      result?.message || "Video migration completed."
+    );
 
     await loadVideos();
 
   } catch (error) {
     console.error("Video migration failed:", error);
+
     showStatus("Migration failed: " + error.message);
 
   } finally {
@@ -148,153 +260,254 @@ migrateButton.addEventListener("click", async () => {
   }
 });
 
-// =====================================
+// =========================================
 // LOAD VIDEOS
-// =====================================
+// =========================================
 
 async function loadVideos() {
+  if (loading) return;
+
   try {
-    allVideos = await getAllVideos();
+    requireOwner();
 
-    if (!Array.isArray(allVideos)) {
-      allVideos = [];
-    }
+    loading = true;
+    showStatus("Loading videos...");
 
-    showStatus("Video management ready.");
+    const result = await getAllVideos();
+
+    requireOwner();
+
+    allVideos = Array.isArray(result) ? result : [];
+
     renderVideos();
 
+    showStatus(
+      `Video management ready. ${allVideos.length} video record(s) found.`
+    );
+
   } catch (error) {
-    console.error(error);
+    console.error("Video loading failed:", error);
+
+    allVideos = [];
+
+    if (videoList) {
+      videoList.replaceChildren();
+    }
+
     showStatus("Could not load videos: " + error.message);
+
+  } finally {
+    loading = false;
   }
 }
 
-// =====================================
+// =========================================
 // FILTER VIDEOS
-// =====================================
+// =========================================
 
 function getFilteredVideos() {
+  const activeVideos = allVideos.filter(video =>
+    video && !video.deleted
+  );
+
   if (currentFilter === "published") {
-    return allVideos.filter(video =>
-      video.status === "published" && !video.deleted
+    return activeVideos.filter(video =>
+      video.status === "published"
     );
   }
 
   if (currentFilter === "unpublished") {
-    return allVideos.filter(video =>
-      video.status !== "published" && !video.deleted
+    return activeVideos.filter(video =>
+      video.status !== "published"
     );
   }
 
-  return allVideos.filter(video => !video.deleted);
+  return activeVideos;
 }
 
-// =====================================
+// =========================================
 // DISPLAY VIDEOS
-// =====================================
+// =========================================
 
 function renderVideos() {
+  if (!videoList) return;
+
+  videoList.replaceChildren();
+
   const videos = getFilteredVideos();
 
-  videoList.innerHTML = "";
+  if (!videos.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "No videos found in this section.";
 
-  if (videos.length === 0) {
-    videoList.innerHTML =
-      '<p class="empty">No videos found in this section.</p>';
+    videoList.appendChild(empty);
     return;
   }
 
   videos.forEach(video => {
-    const id = escapeHTML(video.id);
-    const title = escapeHTML(video.title);
-    const category = escapeHTML(video.category);
-    const description = escapeHTML(video.description);
-    const thumbnail = escapeHTML(
-      video.thumbnailURL || video.thumbnail || ""
-    );
-    const creator = escapeHTML(video.creatorName);
-    const published = video.status === "published";
-
     const item = document.createElement("article");
     item.className = "video-item";
 
-    item.innerHTML = `
-      <img
-        src="${thumbnail}"
-        alt="${title}"
-        loading="lazy"
-        onerror="this.style.visibility='hidden'"
-      >
+    const thumbnailURL = (() => {
+      try {
+        return validURL(
+          video.thumbnailURL || video.thumbnail || ""
+        );
+      } catch {
+        return "";
+      }
+    })();
 
-      <div>
-        <h3>${title}</h3>
-        <p>Category: ${category || "Not specified"}</p>
-        <p>Creator: ${creator || "Not specified"}</p>
-        <p>Status: ${published ? "PUBLISHED" : "UNPUBLISHED"}</p>
-        <p>${description}</p>
+    const image = document.createElement("img");
 
-        <div class="video-actions">
-          <button type="button"
-            data-action="edit"
-            data-id="${id}">
-            EDIT
-          </button>
+    image.alt = video.title || "X GIRL video thumbnail";
+    image.loading = "lazy";
 
-          ${
-            published
-            ? '<span style="color:#70d990;font-size:12px;padding:9px;">PUBLISHED</span>'
-            : `<button type="button"
-                data-action="publish"
-                data-id="${id}">
-                PUBLISH
-              </button>`
-          }
-
-          <button type="button"
-            class="danger"
-            data-action="delete"
-            data-id="${id}">
-            DELETE
-          </button>
-        </div>
-      </div>
+    image.style.cssText = `
+      display:block;
+      width:100%;
+      max-width:320px;
+      aspect-ratio:16/9;
+      object-fit:cover;
+      background:#222;
+      border-radius:7px;
     `;
 
+    if (thumbnailURL) {
+      image.src = thumbnailURL;
+
+      image.addEventListener("error", () => {
+        image.removeAttribute("src");
+        image.alt = "Thumbnail unavailable";
+        image.style.visibility = "hidden";
+      }, { once: true });
+    } else {
+      image.style.visibility = "hidden";
+    }
+
+    const content = document.createElement("div");
+
+    const title = document.createElement("h3");
+    title.textContent = video.title || "Untitled video";
+
+    const category = document.createElement("p");
+    category.textContent =
+      "Category: " + (video.category || "Not specified");
+
+    const creator = document.createElement("p");
+    creator.textContent =
+      "Creator: " + (video.creatorName || "Not specified");
+
+    const state = document.createElement("p");
+    const published = video.status === "published";
+
+    state.textContent = published
+      ? "Status: PUBLISHED"
+      : "Status: UNPUBLISHED";
+
+    const description = document.createElement("p");
+    description.textContent = video.description || "";
+
+    const actions = document.createElement("div");
+    actions.className = "video-actions";
+
+    function createActionButton(label, action, extraClass = "") {
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.textContent = label;
+      button.dataset.action = action;
+      button.dataset.id = String(video.id || "");
+
+      if (extraClass) {
+        button.className = extraClass;
+      }
+
+      return button;
+    }
+
+    actions.appendChild(
+      createActionButton("EDIT", "edit")
+    );
+
+    if (published) {
+      const publishedLabel = document.createElement("span");
+
+      publishedLabel.textContent = "PUBLISHED";
+      publishedLabel.style.cssText =
+        "color:#70d990;font-size:12px;padding:9px;";
+
+      actions.appendChild(publishedLabel);
+    } else {
+      actions.appendChild(
+        createActionButton("PUBLISH", "publish")
+      );
+    }
+
+    actions.appendChild(
+      createActionButton("DELETE", "delete", "danger")
+    );
+
+    content.append(
+      title,
+      category,
+      creator,
+      state,
+      description,
+      actions
+    );
+
+    item.append(image, content);
     videoList.appendChild(item);
   });
 }
 
-// =====================================
+// =========================================
 // TABS
-// =====================================
+// =========================================
 
 function setActiveTab(activeButton) {
-  [addTab, allTab, publishedTab, unpublishedTab]
-    .forEach(button => button.classList.remove("active"));
+  [
+    addTab,
+    allTab,
+    publishedTab,
+    unpublishedTab
+  ].forEach(button => {
+    if (button) button.classList.remove("active");
+  });
 
-  activeButton.classList.add("active");
+  if (activeButton) {
+    activeButton.classList.add("active");
+  }
 }
 
-addTab.addEventListener("click", () => {
+addTab?.addEventListener("click", () => {
+  if (!authorized) return;
+
   setActiveTab(addTab);
+
   formPanel.classList.remove("hidden");
   listPanel.classList.add("hidden");
+
   resetForm();
 });
 
-allTab.addEventListener("click", () => {
+allTab?.addEventListener("click", () => {
   showList("all", "All Videos", allTab);
 });
 
-publishedTab.addEventListener("click", () => {
+publishedTab?.addEventListener("click", () => {
   showList("published", "Published Videos", publishedTab);
 });
 
-unpublishedTab.addEventListener("click", () => {
+unpublishedTab?.addEventListener("click", () => {
   showList("unpublished", "Unpublished Videos", unpublishedTab);
 });
 
 function showList(filter, heading, button) {
+  if (!authorized) return;
+
   currentFilter = filter;
 
   setActiveTab(button);
@@ -307,11 +520,13 @@ function showList(filter, heading, button) {
   renderVideos();
 }
 
-// =====================================
+// =========================================
 // RESET FORM
-// =====================================
+// =========================================
 
 function resetForm() {
+  if (!videoForm) return;
+
   videoForm.reset();
 
   editingVideoId = null;
@@ -322,11 +537,13 @@ function resetForm() {
   cancelEditButton.classList.add("hidden");
 }
 
-// =====================================
+// =========================================
 // EDIT VIDEO
-// =====================================
+// =========================================
 
 function editVideo(videoId) {
+  if (!authorized) return;
+
   const video = allVideos.find(item =>
     String(item.id) === String(videoId)
   );
@@ -339,9 +556,13 @@ function editVideo(videoId) {
   editingVideoId = videoId;
 
   fields.title.value = video.title || "";
-  fields.videoURL.value = video.videoURL || video.videoUrl || video.videoURL || "";
+
+  fields.videoURL.value =
+    video.videoURL || video.videoUrl || "";
+
   fields.thumbnailURL.value =
     video.thumbnailURL || video.thumbnail || "";
+
   fields.category.value = video.category || "";
   fields.description.value = video.description || "";
   fields.creatorName.value = video.creatorName || "";
@@ -361,12 +582,17 @@ function editVideo(videoId) {
 
   setActiveTab(addTab);
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 
-  showStatus("Editing: " + video.title);
+  showStatus("Editing: " + (video.title || "Untitled video"));
 }
 
-cancelEditButton.addEventListener("click", () => {
+cancelEditButton?.addEventListener("click", () => {
+  if (!authorized) return;
+
   resetForm();
 
   formPanel.classList.remove("hidden");
@@ -377,128 +603,156 @@ cancelEditButton.addEventListener("click", () => {
   showStatus("Editing cancelled.");
 });
 
-// =====================================
+// =========================================
 // SAVE OR UPDATE VIDEO
-// =====================================
+// =========================================
 
-videoForm.addEventListener("submit", async event => {
+videoForm?.addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!auth.currentUser || !isOwner(auth.currentUser)) {
-    showStatus("Access denied.");
-    return;
-  }
-
-  const videoData = {
-    title: fields.title.value.trim(),
-    videoURL: fields.videoURL.value.trim(),
-    thumbnailURL: fields.thumbnailURL.value.trim(),
-    category: fields.category.value,
-    description: fields.description.value.trim(),
-    creatorName: fields.creatorName.value.trim(),
-    creatorEmail: fields.creatorEmail.value.trim()
-  };
-
-  if (
-    !videoData.title ||
-    !videoData.videoURL ||
-    !videoData.thumbnailURL ||
-    !videoData.category
-  ) {
-    showStatus("Please complete all required fields.");
-    return;
-  }
-
-  saveButton.disabled = true;
+  if (saving) return;
 
   try {
+    requireOwner();
+
+    const videoData = {
+      title: fields.title.value.trim(),
+      videoURL: validURL(fields.videoURL.value, true),
+      thumbnailURL: validURL(fields.thumbnailURL.value, true),
+      category: fields.category.value.trim(),
+      description: fields.description.value.trim(),
+      creatorName: fields.creatorName.value.trim(),
+      creatorEmail: fields.creatorEmail.value.trim()
+    };
+
+    if (
+      !videoData.title ||
+      !videoData.category
+    ) {
+      throw new Error("Please complete all required fields.");
+    }
+
+    if (
+      videoData.creatorEmail &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(videoData.creatorEmail)
+    ) {
+      throw new Error("Please enter a valid creator email address.");
+    }
+
+    saving = true;
+    saveButton.disabled = true;
+
+    showStatus(
+      editingVideoId ? "Updating video..." : "Saving video..."
+    );
+
     if (editingVideoId) {
       await updateVideo(editingVideoId, videoData);
+
       showStatus("Video updated successfully.");
     } else {
       await addVideo(videoData);
-      showStatus("Video saved successfully. It is currently unpublished.");
+
+      showStatus(
+        "Video saved successfully. It is currently unpublished."
+      );
     }
 
     resetForm();
+
     await loadVideos();
 
     currentFilter = "all";
     showList("all", "All Videos", allTab);
 
   } catch (error) {
-    console.error(error);
+    console.error("Video save failed:", error);
+
     showStatus("Save failed: " + error.message);
 
   } finally {
-    saveButton.disabled = false;
+    saving = false;
+
+    if (saveButton) {
+      saveButton.disabled = false;
+    }
   }
 });
 
-// =====================================
+// =========================================
 // VIDEO ACTIONS
-// =====================================
+// =========================================
 
-videoList.addEventListener("click", async event => {
+videoList?.addEventListener("click", async event => {
   const button = event.target.closest("button[data-action]");
 
   if (!button) return;
 
-  if (!auth.currentUser || !isOwner(auth.currentUser)) {
-    showStatus("Access denied.");
-    return;
-  }
+  try {
+    requireOwner();
 
-  const action = button.dataset.action;
-  const videoId = button.dataset.id;
+    const action = button.dataset.action;
+    const videoId = button.dataset.id;
 
-  if (action === "edit") {
-    editVideo(videoId);
-    return;
-  }
+    if (!videoId) {
+      throw new Error("Video ID is missing.");
+    }
 
-  const video = allVideos.find(item =>
-    String(item.id) === String(videoId)
-  );
+    if (action === "edit") {
+      editVideo(videoId);
+      return;
+    }
 
-  if (!video) {
-    showStatus("Video not found.");
-    return;
-  }
+    const video = allVideos.find(item =>
+      String(item.id) === String(videoId)
+    );
 
-  if (action === "publish") {
-    if (!confirm("Publish this video so visitors can see it?")) return;
+    if (!video) {
+      throw new Error("Video not found.");
+    }
 
-    button.disabled = true;
+    if (action === "publish") {
+      if (!confirm("Publish this video so visitors can see it?")) {
+        return;
+      }
 
-    try {
+      button.disabled = true;
+
       await publishVideo(videoId);
+
       showStatus("Video published successfully.");
-      await loadVideos();
 
-    } catch (error) {
-      console.error(error);
-      showStatus("Publishing failed: " + error.message);
-      button.disabled = false;
+      await loadVideos();
+      return;
     }
 
-    return;
-  }
+    if (action === "delete") {
+      if (!confirm("Permanently delete this video?")) {
+        return;
+      }
 
-  if (action === "delete") {
-    if (!confirm("Permanently delete this video?")) return;
+      button.disabled = true;
 
-    button.disabled = true;
-
-    try {
       await deleteVideo(videoId);
-      showStatus("Video deleted successfully.");
-      await loadVideos();
 
-    } catch (error) {
-      console.error(error);
-      showStatus("Delete failed: " + error.message);
-      button.disabled = false;
+      showStatus("Video deleted successfully.");
+
+      await loadVideos();
     }
+
+  } catch (error) {
+    console.error("Video action failed:", error);
+
+    showStatus("Action failed: " + error.message);
+
+    button.disabled = false;
   }
 });
+
+// =========================================
+// STARTUP
+// =========================================
+
+if (!initializeElements()) {
+  console.error("X GIRL video management initialization stopped.");
+}
