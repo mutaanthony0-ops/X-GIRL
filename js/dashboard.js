@@ -1,43 +1,66 @@
 
-import { auth } from "./firebase.js";
-import { isOwner } from "./owner.js";
-
-import {
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-
 const status = document.getElementById("status");
 const dashboardContent = document.getElementById("dashboardContent");
 const logoutButton = document.getElementById("logoutButton");
 
-function showAccessDenied(message) {
+function showError(message) {
   status.textContent = message;
   dashboardContent.style.display = "none";
 }
 
-onAuthStateChanged(auth, (user) => {
-  if (!user) {
-    showAccessDenied(
-      "You are not signed in. Please sign in through the authorized owner account."
-    );
-    return;
-  }
+async function startDashboard() {
+  status.textContent = "Connecting to Firebase authentication...";
 
-  if (!isOwner(user)) {
-    showAccessDenied("Access denied. Owner account required.");
-    return;
-  }
-
-  status.textContent = "Owner verified. Welcome to X GIRL administration.";
-  dashboardContent.style.display = "block";
-});
-
-logoutButton.addEventListener("click", async () => {
   try {
-    await signOut(auth);
-    window.location.href = "../index.html";
+    const [{ auth }, { isOwner }, firebaseAuth] = await Promise.all([
+      import("./firebase.js"),
+      import("./owner.js"),
+      import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js")
+    ]);
+
+    const { onAuthStateChanged, signOut } = firebaseAuth;
+
+    status.textContent = "Checking owner's access...";
+
+    onAuthStateChanged(
+      auth,
+      user => {
+        if (!user) {
+          showError(
+            "No owner session found. Please sign in using the authorized owner account."
+          );
+          return;
+        }
+
+        if (!isOwner(user)) {
+          showError("Access denied. This account is not the website owner.");
+          return;
+        }
+
+        status.textContent =
+          "Owner verified. Welcome to X GIRL administration.";
+
+        dashboardContent.style.display = "block";
+      },
+      error => {
+        console.error("Owner authentication error:", error);
+        showError("Authentication error: " + error.message);
+      }
+    );
+
+    logoutButton.addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+        window.location.href = "./index.html";
+      } catch (error) {
+        showError("Logout failed: " + error.message);
+      }
+    });
+
   } catch (error) {
-    status.textContent = "Logout failed: " + error.message;
+    console.error("Dashboard initialization failed:", error);
+    showError("Dashboard error: " + error.message);
   }
-});
+}
+
+startDashboard();
