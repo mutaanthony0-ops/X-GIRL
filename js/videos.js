@@ -11,240 +11,238 @@ import {
   runTransaction
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-function checkOwner() {
-  if (!auth.currentUser || auth.currentUser.uid !== OWNER_UID) {
-    throw new Error("Owner access required.");
+function requireOwner() {
+  const user = auth.currentUser;
+
+  if (!user || user.uid !== OWNER_UID) {
+    throw new Error("Owner account required.");
   }
+
+  return user;
 }
 
-// PUBLIC VIDEOS
+function publicVideoData(video) {
+  const data = { ...video };
+
+  // Never expose private owner or creator identifiers.
+  delete data.creatorEmail;
+  delete data.creatorId;
+  delete data.createdBy;
+  delete data.ownerUid;
+
+  data.status = "published";
+
+  if (!data.thumbnailURL && data.thumbnail) {
+    data.thumbnailURL = data.thumbnail;
+  }
+
+  return data;
+}
+
+export async function migratePublishedVideos() {
+  requireOwner();
+
+  const source = await get(ref(database, "videos"));
+
+  if (!source.exists()) {
+    return { copied: 0, message: "No existing videos found." };
+  }
+
+  const records = source.val();
+  let copied = 0;
+
+  for (const [id, video] of Object.entries(records)) {
+    if (!video || video.status !== "published") {
+      continue;
+    }
+
+    const destination = ref(database, `publicVideos/${id}`);
+    const existing = await get(destination);
+
+    // Preserve an existing public record; do not overwrite it.
+    if (existing.exists()) {
+      continue;
+    }
+
+    await set(destination, publicVideoData(video));
+    copied++;
+  }
+
+  return {
+    copied,
+    message: `${copied} published video records copied.`
+  };
+}
+
 export async function getVideos() {
   const snapshot = await get(ref(database, "publicVideos"));
 
   if (!snapshot.exists()) return [];
 
   return Object.entries(snapshot.val())
-    .map(([id, video]) => ({ id, ...video }))
+    .map(([id, video]) => ({ ...video, id }))
     .filter(video =>
+      video &&
       video.status === "published" &&
       video.deleted !== true
     )
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
-// GET ONE PUBLIC VIDEO
-export async function getVideoById(videoId) {
-  const snapshot = await get(ref(database, `publicVideos/${videoId}`));
+export async function getVideoById(id) {
+  const snapshot = await get(ref(database, `publicVideos/${id}`));
 
   if (!snapshot.exists()) return null;
 
-  const video = snapshot.val();
-
-  if (video.status !== "published" || video.deleted === true) {
-    return null;
-  }
-
-  return { id: videoId, ...video };
+  return { ...snapshot.val(), id };
 }
 
-// OWNER: GET ALL VIDEOS
 export async function getAllVideos() {
-  checkOwner();
+  requireOwner();
 
   const snapshot = await get(ref(database, "videos"));
 
   if (!snapshot.exists()) return [];
 
   return Object.entries(snapshot.val())
-    .map(([id, video]) => ({ id, ...video }))
+    .map(([id, video]) => ({ ...video, id }))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
-// OWNER: ADD VIDEO
-export async function addVideo(videoData) {
-  checkOwner();
+export async function addVideo(video) {
+  requireOwner();
 
-  if (!videoData?.title || !videoData?.videoURL) {
-    throw new Error("Video title and DoodStream link are required.");
-  }
+  const { push } = await import(
+    "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js"
+  );
 
-  const videoId = crypto.randomUUID();
+  const newRef = push(ref(database, "videos"));
 
-  const privateVideo = {
-    title: videoData.title,
-    description: videoData.description || "",
-    category: videoData.category || "",
-    videoURL: videoData.videoURL,
-    thumbnailURL: videoData.thumbnailURL || "",
-    creatorName: videoData.creatorName || "X GIRL",
-    creatorEmail: videoData.creatorEmail || "",
-    creatorId: videoData.creatorId || "",
-    views: 0,
-    likes: 0,
+  await set(newRef, {
+    ...video,
     status: "pending",
-    deleted: false,
-    createdAt: Date.now()
-  };
+    createdAt: Date.now(),
+    createdBy: OWNER_UID
+  });
 
-  await set(ref(database, `videos/${videoId}`), privateVideo);
-
-  return videoId;
+  return newRef.key;
 }
 
-// OWNER: PUBLISH VIDEO
-export async function publishVideo(videoId) {
-  checkOwner();
+export async function publishVideo(id) {
+  requireOwner();
 
-  const snapshot = await get(ref(database, `videos/${videoId}`));
+  const snapshot = await get(ref(database, `videos/${id}`));
 
   if (!snapshot.exists()) {
-    throw new Error("Video not found.");
+    throw new Error("Video record not found.");
   }
 
   const video = snapshot.val();
 
-  const publicVideo = {
-    title: video.title || "",
-    description: video.description || "",
-    category: video.category || "",
-    videoURL: video.videoURL || "",
-    thumbnailURL: video.thumbnailURL || "",
-    creatorName: video.creatorName || "X GIRL",
-    views: video.views || 0,
-    likes: video.likes || 0,
-    status: "published",
-    deleted: false,
-    createdAt: video.createdAt || Date.now()
-  };
-
-  await update(ref(database, `videos/${videoId}`), {
+  await update(ref(database, `videos/${id}`), {
     status: "published"
   });
 
-  await set(ref(database, `publicVideos/${videoId}`), publicVideo);
-}
+  await set(
+    ref(database, `publicVideos/${id}`),
+    publicVideoData(video)
+  );
 
-// OWNER: UPDATE VIDEO
-export async function updateVideo(videoId, changes) {
-  checkOwner();
-
-  if (!videoId || !changes) {
-    throw new Error("Video information is missing.");
-  }
-
-  const safeChanges = { ...changes };
-
-  delete safeChanges.id;
-  delete safeChanges.creatorEmail;
-  delete safeChanges.creatorId;
-  delete safeChanges.views;
-  delete safeChanges.likes;
-  delete safeChanges.createdAt;
-  delete safeChanges.status;
-  delete safeChanges.deleted;
-
-  await update(ref(database, `videos/${videoId}`), safeChanges);
-
-  const snapshot = await get(ref(database, `videos/${videoId}`));
-
-  if (!snapshot.exists()) return;
-
-  const video = snapshot.val();
-
-  if (video.status === "published") {
-    const publicVideo = {
-      title: video.title || "",
-      description: video.description || "",
-      category: video.category || "",
-      videoURL: video.videoURL || "",
-      thumbnailURL: video.thumbnailURL || "",
-      creatorName: video.creatorName || "X GIRL",
-      views: video.views || 0,
-      likes: video.likes || 0,
-      status: "published",
-      deleted: false,
-      createdAt: video.createdAt || Date.now()
-    };
-
-    await set(ref(database, `publicVideos/${videoId}`), publicVideo);
-  }
-}
-
-// OWNER: DELETE VIDEO
-export async function deleteVideo(videoId) {
-  checkOwner();
-
-  await remove(ref(database, `videos/${videoId}`));
-  await remove(ref(database, `publicVideos/${videoId}`));
-}
-
-// RECORD VIDEO VIEW
-export async function recordVideoView(videoId) {
-  if (!videoId) return;
-
-  try {
-    await runTransaction(
-      ref(database, `videos/${videoId}/views`),
-      current => (current || 0) + 1
-    );
-
-    await runTransaction(
-      ref(database, `publicVideos/${videoId}/views`),
-      current => (current || 0) + 1
-    );
-  } catch (error) {
-    console.warn("View count could not be updated:", error);
-  }
-}
-
-// LIKE VIDEO
-export async function likeVideo(videoId) {
-  if (!auth.currentUser) {
-    throw new Error("Please log in to like videos.");
-  }
-
-  const uid = auth.currentUser.uid;
-  const likeRef = ref(database, `videoLikes/${videoId}/${uid}`);
-  const snapshot = await get(likeRef);
-
-  if (snapshot.exists()) {
-    await remove(likeRef);
-    return false;
-  }
-
-  await set(likeRef, true);
   return true;
 }
 
-// DOODSTREAM EMBED URL
-export function getVideoEmbedUrl(videoURL) {
-  if (!videoURL) return "";
+export async function updateVideo(id, changes) {
+  requireOwner();
+
+  const allowed = [
+    "title",
+    "description",
+    "category",
+    "thumbnail",
+    "thumbnailURL",
+    "thumbnailUrl",
+    "coverURL",
+    "coverUrl",
+    "videoURL",
+    "videoUrl",
+    "creatorName"
+  ];
+
+  const safeChanges = {};
+
+  for (const key of allowed) {
+    if (Object.prototype.hasOwnProperty.call(changes, key)) {
+      safeChanges[key] = changes[key];
+    }
+  }
+
+  await update(ref(database, `videos/${id}`), safeChanges);
+
+  const current = await get(ref(database, `videos/${id}`));
+
+  if (current.exists() && current.val().status === "published") {
+    await set(
+      ref(database, `publicVideos/${id}`),
+      publicVideoData(current.val())
+    );
+  }
+
+  return true;
+}
+
+export async function deleteVideo(id) {
+  requireOwner();
+
+  await remove(ref(database, `videos/${id}`));
+  await remove(ref(database, `publicVideos/${id}`));
+
+  return true;
+}
+
+export async function recordVideoView(id) {
+  try {
+    await runTransaction(
+      ref(database, `publicVideos/${id}/views`),
+      current => (current || 0) + 1
+    );
+  } catch (error) {
+    console.warn("Could not record video view:", error);
+  }
+}
+
+export async function likeVideo(id) {
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Please sign in to like videos.");
+  }
+
+  const likeRef = ref(database, `videoLikes/${id}/${user.uid}`);
+
+  const result = await runTransaction(likeRef, current => {
+    return current ? null : true;
+  });
+
+  return result.snapshot.val() === true;
+}
+
+export function getVideoEmbedUrl(url) {
+  if (!url) return "";
 
   try {
-    const url = new URL(videoURL);
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
 
-    const allowedDomains = [
-      "doodstream.com",
-      "dood.to",
-      "dood.re",
-      "dood.la",
-      "dood.watch",
-      "dood.pm"
-    ];
-
-    const hostname = url.hostname.toLowerCase();
-
-    if (!allowedDomains.some(domain =>
-      hostname === domain || hostname.endsWith("." + domain)
-    )) {
-      return "";
+    if (
+      host === "doodstream.com" ||
+      host.endsWith(".doodstream.com") ||
+      host === "dood.watch" ||
+      host.endsWith(".dood.watch")
+    ) {
+      return url;
     }
 
-    const match = url.pathname.match(/\/(?:d|e)\/([^/]+)/);
-
-    return match
-      ? `https://doodstream.com/e/${match[1]}`
-      : "";
+    return "";
   } catch {
     return "";
   }
