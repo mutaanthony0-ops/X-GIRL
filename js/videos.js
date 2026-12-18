@@ -8,6 +8,7 @@ import {
   set,
   update,
   remove,
+  push,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
@@ -24,7 +25,6 @@ function requireOwner() {
 function publicVideoData(video) {
   const data = { ...video };
 
-  // Never expose private owner or creator identifiers.
   delete data.creatorEmail;
   delete data.creatorId;
   delete data.createdBy;
@@ -32,9 +32,14 @@ function publicVideoData(video) {
 
   data.status = "published";
 
-  if (!data.thumbnailURL && data.thumbnail) {
-    data.thumbnailURL = data.thumbnail;
-  }
+  data.videoURL = data.videoURL || data.videoUrl || "";
+  data.thumbnailURL =
+    data.thumbnailURL ||
+    data.thumbnailUrl ||
+    data.thumbnail ||
+    data.coverURL ||
+    data.coverUrl ||
+    "";
 
   return data;
 }
@@ -48,21 +53,15 @@ export async function migratePublishedVideos() {
     return { copied: 0, message: "No existing videos found." };
   }
 
-  const records = source.val();
   let copied = 0;
 
-  for (const [id, video] of Object.entries(records)) {
-    if (!video || video.status !== "published") {
-      continue;
-    }
+  for (const [id, video] of Object.entries(source.val())) {
+    if (!video || video.status !== "published") continue;
 
     const destination = ref(database, `publicVideos/${id}`);
     const existing = await get(destination);
 
-    // Preserve an existing public record; do not overwrite it.
-    if (existing.exists()) {
-      continue;
-    }
+    if (existing.exists()) continue;
 
     await set(destination, publicVideoData(video));
     copied++;
@@ -80,9 +79,19 @@ export async function getVideos() {
   if (!snapshot.exists()) return [];
 
   return Object.entries(snapshot.val())
-    .map(([id, video]) => ({ ...video, id }))
+    .map(([id, video]) => ({
+      ...video,
+      id,
+      videoURL: video.videoURL || video.videoUrl || "",
+      thumbnailURL:
+        video.thumbnailURL ||
+        video.thumbnailUrl ||
+        video.thumbnail ||
+        video.coverURL ||
+        video.coverUrl ||
+        ""
+    }))
     .filter(video =>
-      video &&
       video.status === "published" &&
       video.deleted !== true
     )
@@ -94,7 +103,13 @@ export async function getVideoById(id) {
 
   if (!snapshot.exists()) return null;
 
-  return { ...snapshot.val(), id };
+  const video = snapshot.val();
+
+  return {
+    ...video,
+    id,
+    videoURL: video.videoURL || video.videoUrl || ""
+  };
 }
 
 export async function getAllVideos() {
@@ -105,16 +120,16 @@ export async function getAllVideos() {
   if (!snapshot.exists()) return [];
 
   return Object.entries(snapshot.val())
-    .map(([id, video]) => ({ ...video, id }))
+    .map(([id, video]) => ({
+      ...video,
+      id,
+      videoURL: video.videoURL || video.videoUrl || ""
+    }))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
 export async function addVideo(video) {
   requireOwner();
-
-  const { push } = await import(
-    "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js"
-  );
 
   const newRef = push(ref(database, "videos"));
 
@@ -200,6 +215,8 @@ export async function deleteVideo(id) {
 }
 
 export async function recordVideoView(id) {
+  if (!id) return;
+
   try {
     await runTransaction(
       ref(database, `publicVideos/${id}/views`),
@@ -226,24 +243,47 @@ export async function likeVideo(id) {
   return result.snapshot.val() === true;
 }
 
-export function getVideoEmbedUrl(url) {
-  if (!url) return "";
+export function getVideoEmbedUrl(value) {
+  if (!value) {
+    throw new Error("Video URL is missing.");
+  }
+
+  let parsed;
 
   try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.toLowerCase();
+    parsed = new URL(value.trim());
+  } catch {
+    throw new Error("Invalid video URL.");
+  }
 
-    if (
-      host === "doodstream.com" ||
-      host.endsWith(".doodstream.com") ||
-      host === "dood.watch" ||
-      host.endsWith(".dood.watch")
-    ) {
-      return url;
+  if (parsed.protocol !== "https:") {
+    throw new Error("Video links must use HTTPS.");
+  }
+
+  const host = parsed.hostname.toLowerCase();
+
+  // My3Cloud embedded videos
+  if (host === "my3cloud.com" || host === "www.my3cloud.com") {
+    if (!/^\/e\/[a-zA-Z0-9_-]+\/?$/.test(parsed.pathname)) {
+      throw new Error("Unsupported My3Cloud link format.");
     }
 
-    return "";
-  } catch {
-    return "";
+    return `https://my3cloud.com${parsed.pathname}`;
   }
+
+  // DoodStream embedded videos
+  if (
+    host === "doodstream.com" ||
+    host.endsWith(".doodstream.com") ||
+    host === "dood.watch" ||
+    host.endsWith(".dood.watch")
+  ) {
+    if (!/^\/(e|d)\/[a-zA-Z0-9_-]+\/?$/.test(parsed.pathname)) {
+      throw new Error("Unsupported DoodStream link format.");
+    }
+
+    return parsed.href;
+  }
+
+  throw new Error("Unsupported video hosting provider.");
 }
