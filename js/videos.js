@@ -19,7 +19,6 @@ import {
 
 // =========================================
 // APPROVED DOODSTREAM HOSTS
-// Keep this list aligned with player.js
 // =========================================
 
 const DOODSTREAM_HOSTS = new Set([
@@ -37,7 +36,8 @@ const DOODSTREAM_HOSTS = new Set([
   "ds2play.com",
   "d000d.com",
   "d0o0d.com",
-  "dooood.com"
+  "dooood.com",
+  "playmogo.com"
 ]);
 
 function normalizeDoodHost(hostname) {
@@ -94,7 +94,9 @@ export function getDoodStreamDetails(videoURL) {
   }
 
   if (url.username || url.password) {
-    throw new Error("Video links containing login credentials are not accepted.");
+    throw new Error(
+      "Video links containing login credentials are not accepted."
+    );
   }
 
   if (url.port) {
@@ -122,14 +124,11 @@ export function getDoodStreamDetails(videoURL) {
   const linkType = match[1].toLowerCase();
   const fileCode = match[2];
 
-  // Keep the submitted link separate from the embed URL.
   url.hash = "";
 
   const originalURL = url.href;
 
-  // Generate the standard embed-path candidate.
   const embed = new URL(originalURL);
-
   embed.pathname = `/e/${fileCode}`;
   embed.hash = "";
 
@@ -253,7 +252,6 @@ function validateThumbnailURL(value) {
 
 // =========================================
 // PUBLIC VIDEO DATA
-// Never include private creator information.
 // =========================================
 
 function buildPublicVideo(video) {
