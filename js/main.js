@@ -1,6 +1,7 @@
 
 /* =====================================
    X GIRL — MAIN WEBSITE CONTROLLER
+   Gallery, Featured Videos, Player
 ===================================== */
 
 import "./age-gate.js";
@@ -42,6 +43,16 @@ function safeText(value) {
   return typeof value === "string" ? value : "";
 }
 
+function getVideoURL(video) {
+  return (
+    video.videoURL ||
+    video.videoUrl ||
+    video.embedURL ||
+    video.embedUrl ||
+    ""
+  );
+}
+
 function getThumbnail(video) {
   const candidates = [
     video.thumbnailURL,
@@ -51,10 +62,24 @@ function getThumbnail(video) {
     video.thumbnail
   ];
 
-  return candidates.find(value =>
-    typeof value === "string" &&
-    /^https?:\/\//i.test(value)
-  ) || "";
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string") continue;
+
+    try {
+      const url = new URL(candidate);
+
+      if (
+        url.protocol === "https:" ||
+        url.protocol === "http:"
+      ) {
+        return url.href;
+      }
+    } catch {
+      // Try another thumbnail field.
+    }
+  }
+
+  return "";
 }
 
 function getViewCount(video) {
@@ -66,9 +91,45 @@ function getViewCount(video) {
 }
 
 function getCreatedTime(video) {
-  const timestamp = Number(video.createdAt || 0);
+  const value = video.createdAt || 0;
+
+  if (typeof value === "string" && !/^\d+$/.test(value)) {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  const timestamp = Number(value);
 
   return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+/* =====================================
+   OPEN VIDEO
+   Must match player.js event listener
+===================================== */
+
+function openVideo(video) {
+  if (!video || typeof video !== "object") {
+    console.error("X GIRL: Invalid video record.");
+    return;
+  }
+
+  const videoURL = getVideoURL(video);
+
+  if (!videoURL) {
+    console.error("X GIRL: Video URL is missing.", video);
+    alert("This video does not have a valid video link yet.");
+    return;
+  }
+
+  document.dispatchEvent(
+    new CustomEvent("xgirl:play-approved-video", {
+      detail: {
+        ...video,
+        videoURL
+      }
+    })
+  );
 }
 
 /* =====================================
@@ -126,9 +187,10 @@ function renderFeatured() {
     const item = document.createElement("button");
 
     item.type = "button";
+
     item.setAttribute(
       "aria-label",
-      "Open featured video: " +
+      "Play featured video: " +
       (safeText(video.title) || "Video")
     );
 
@@ -169,7 +231,8 @@ function renderFeatured() {
 
     const title = document.createElement("p");
 
-    title.textContent = safeText(video.title) || "Video";
+    title.textContent =
+      safeText(video.title) || "Video";
 
     title.style.cssText = `
       font-size:12px;
@@ -181,12 +244,9 @@ function renderFeatured() {
 
     item.append(image, title);
 
+    // Featured videos now use the same player event.
     item.addEventListener("click", () => {
-      document.dispatchEvent(
-        new CustomEvent("xgirl:open-video", {
-          detail: video
-        })
-      );
+      openVideo(video);
     });
 
     featured.appendChild(item);
@@ -208,7 +268,6 @@ function renderPagination(total) {
 
   if (totalPages <= 1) return;
 
-  // Previous page
   const previous = document.createElement("button");
 
   previous.type = "button";
@@ -225,20 +284,15 @@ function renderPagination(total) {
 
   pagination.appendChild(previous);
 
-  // Page numbers
   for (let page = 1; page <= totalPages; page++) {
     const button = document.createElement("button");
 
     button.type = "button";
     button.textContent = String(page);
 
-    button.setAttribute(
-      "aria-current",
-      page === currentPage ? "page" : "false"
-    );
-
     if (page === currentPage) {
       button.classList.add("active");
+      button.setAttribute("aria-current", "page");
     }
 
     button.addEventListener("click", () => {
@@ -249,7 +303,6 @@ function renderPagination(total) {
     pagination.appendChild(button);
   }
 
-  // Next page
   const next = document.createElement("button");
 
   next.type = "button";
@@ -290,7 +343,6 @@ function renderGallery() {
     videos.length / VIDEOS_PER_PAGE
   );
 
-  // Keep current page within valid limits.
   currentPage = Math.min(
     Math.max(currentPage, 1),
     totalPages
@@ -314,9 +366,7 @@ function renderGallery() {
 
 async function loadVideos() {
   if (!videoGrid) {
-    console.error(
-      "X GIRL: videoGrid element not found."
-    );
+    console.error("X GIRL: videoGrid element not found.");
     return;
   }
 
@@ -329,7 +379,9 @@ async function loadVideos() {
       ? videos.filter(video =>
           video &&
           typeof video === "object" &&
-          !Array.isArray(video)
+          !Array.isArray(video) &&
+          !video.deleted &&
+          video.status === "published"
         )
       : [];
 
@@ -339,19 +391,20 @@ async function loadVideos() {
     renderGallery();
 
     console.log(
-      "X GIRL: Successfully loaded videos:",
+      "X GIRL: Successfully loaded published videos:",
       allVideos.length
     );
 
   } catch (error) {
-    console.error(
-      "X GIRL video loading failed:",
-      error
-    );
+    console.error("X GIRL video loading failed:", error);
 
     message(
       "Videos could not load. Please refresh and try again."
     );
+
+    if (featured) {
+      featured.textContent = "Featured videos unavailable.";
+    }
 
     if (pagination) {
       pagination.replaceChildren();
@@ -372,7 +425,6 @@ function initializeSearch() {
       ).toLowerCase().trim();
 
       currentPage = 1;
-
       renderGallery();
     }
   );
@@ -417,15 +469,12 @@ function initializeAuthentication() {
     monitorUser(
       user => {
         document.dispatchEvent(
-          new CustomEvent(
-            "xgirl:authentication-changed",
-            {
-              detail: {
-                signedIn: Boolean(user),
-                user: user || null
-              }
+          new CustomEvent("xgirl:authentication-changed", {
+            detail: {
+              signedIn: Boolean(user),
+              user: user || null
             }
-          )
+          })
         );
       },
       error => {
@@ -435,7 +484,6 @@ function initializeAuthentication() {
         );
       }
     );
-
   } catch (error) {
     console.error(
       "X GIRL authentication initialization failed:",
@@ -449,12 +497,14 @@ function initializeAuthentication() {
 ===================================== */
 
 function initializeAnalytics() {
-  trackPageVisit().catch(error => {
-    console.warn(
-      "X GIRL page analytics unavailable:",
-      error
-    );
-  });
+  Promise.resolve()
+    .then(() => trackPageVisit())
+    .catch(error => {
+      console.warn(
+        "X GIRL page analytics unavailable:",
+        error
+      );
+    });
 }
 
 /* =====================================
