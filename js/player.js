@@ -1,41 +1,97 @@
 
 /* =====================================
-   X GIRL — VIDEO PLAYER
-   DoodStream / Approved Video Playback
+   X GIRL — DOODSTREAM VIDEO PLAYER
+   Main video hosting: DoodStream ONLY
+   Partnership domains are NOT video hosts.
 ===================================== */
 
-import {
-  getVideoEmbedUrl,
-  recordVideoView
-} from "./videos.js";
+import { recordVideoView } from "./videos.js";
 
 let playerOverlay = null;
 let currentVideoId = null;
 let keyHandler = null;
 
-function closePlayer() {
-  if (!playerOverlay) return;
+// DoodStream domains only.
+// Partnership websites and unrelated video hosts are excluded.
+const DOODSTREAM_HOSTS = new Set([
+  "doodstream.com",
+  "dood.to",
+  "dood.la",
+  "dood.so",
+  "dood.li",
+  "dood.wf",
+  "dood.re",
+  "dood.watch",
+  "dood.pm",
+  "dood.work",
+  "ds2play.com",
+  "d000d.com",
+  "d0o0d.com",
+  "dooood.com"
+]);
 
-  const frame = playerOverlay.querySelector("iframe");
-
-  if (frame) {
-    frame.src = "about:blank";
+function getDoodStreamEmbedUrl(input) {
+  if (typeof input !== "string" || !input.trim()) {
+    throw new Error("A DoodStream video link is required.");
   }
 
-  playerOverlay.remove();
-  playerOverlay = null;
-  currentVideoId = null;
+  let url;
 
-  if (keyHandler) {
-    document.removeEventListener("keydown", keyHandler);
-    keyHandler = null;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    throw new Error("The video link is not a valid URL.");
   }
+
+  if (url.protocol !== "https:") {
+    throw new Error("DoodStream links must use HTTPS.");
+  }
+
+  const hostname = url.hostname.toLowerCase();
+
+  if (!DOODSTREAM_HOSTS.has(hostname)) {
+    throw new Error(
+      "This is not an approved DoodStream video link."
+    );
+  }
+
+  // Accept only DoodStream embed or download link formats.
+  const match = url.pathname.match(/^\/(e|d)\/([a-zA-Z0-9_-]+)\/?$/);
+
+  if (!match) {
+    throw new Error("The DoodStream link format is not supported.");
+  }
+
+  const fileCode = match[2];
+
+  // Always use the provider's embed-player path.
+  return `https://${hostname}/e/${fileCode}`;
 }
 
 function createElement(tag, styles = {}) {
   const element = document.createElement(tag);
   Object.assign(element.style, styles);
   return element;
+}
+
+function closePlayer() {
+  if (playerOverlay) {
+    const frame = playerOverlay.querySelector("iframe");
+
+    if (frame) {
+      frame.src = "about:blank";
+    }
+
+    playerOverlay.remove();
+    playerOverlay = null;
+  }
+
+  currentVideoId = null;
+
+  if (keyHandler) {
+    document.removeEventListener("keydown", keyHandler);
+    keyHandler = null;
+  }
 }
 
 function openPlayer(video) {
@@ -49,29 +105,29 @@ function openPlayer(video) {
     return;
   }
 
-  const videoURL = video.videoURL || video.videoUrl || "";
+  // Reject an explicitly different provider.
+  const provider = String(
+    video.hostProvider || video.provider || ""
+  ).trim().toLowerCase();
 
-  if (typeof videoURL !== "string" || !videoURL.trim()) {
-    alert("This video does not have a valid hosting link.");
+  if (
+    provider &&
+    provider !== "doodstream" &&
+    provider !== "dood stream"
+  ) {
+    alert("This video is not hosted by DoodStream.");
     return;
   }
+
+  const videoURL = video.videoURL || video.videoUrl || "";
 
   let embedUrl;
 
   try {
-    embedUrl = getVideoEmbedUrl(videoURL.trim());
-
-    const parsedURL = new URL(embedUrl);
-
-    if (
-      parsedURL.protocol !== "https:" &&
-      parsedURL.protocol !== "http:"
-    ) {
-      throw new Error("Unsupported video address.");
-    }
+    embedUrl = getDoodStreamEmbedUrl(videoURL);
   } catch (error) {
-    console.error("X GIRL video URL error:", error);
-    alert("Unable to open this video. Please check its hosting link.");
+    console.error("X GIRL DoodStream link error:", error);
+    alert(error.message || "Unable to open this DoodStream video.");
     return;
   }
 
@@ -81,6 +137,7 @@ function openPlayer(video) {
 
   currentVideoId = videoId;
 
+  // Main overlay
   playerOverlay = createElement("div", {
     position: "fixed",
     inset: "0",
@@ -141,15 +198,16 @@ function openPlayer(video) {
 
   closeButton.addEventListener("click", closePlayer);
 
+  // DoodStream embedded player
   const frame = document.createElement("iframe");
 
   frame.title = title.textContent;
+  frame.src = "about:blank";
   frame.allow =
     "autoplay; fullscreen; picture-in-picture; encrypted-media";
   frame.allowFullscreen = true;
   frame.loading = "eager";
   frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.setAttribute("allowfullscreen", "");
 
   Object.assign(frame.style, {
     display: "block",
@@ -168,14 +226,14 @@ function openPlayer(video) {
   });
 
   message.textContent =
-    "If playback does not start, the video hosting provider may be blocking embedded playback.";
+    "If playback does not start, the DoodStream player may be unavailable, the video may still be processing, or the provider may block embedded playback.";
 
   const externalLink = document.createElement("a");
 
   externalLink.href = embedUrl;
   externalLink.target = "_blank";
   externalLink.rel = "noopener noreferrer";
-  externalLink.textContent = "OPEN VIDEO HOST";
+  externalLink.textContent = "OPEN ON DOODSTREAM";
 
   Object.assign(externalLink.style, {
     display: "inline-block",
@@ -211,15 +269,19 @@ function openPlayer(video) {
 
   document.addEventListener("keydown", keyHandler);
 
-  // Load only after the player has been added to the page.
+  // Load the DoodStream player after attaching it to the page.
   frame.src = embedUrl;
 
-  // Record the view once the player has been opened.
-  // This does not prove that the video was watched.
+  // This records a player opening, not confirmed viewing.
   if (videoId) {
-    recordVideoView(videoId).catch(error => {
-      console.warn("X GIRL view recording failed:", error);
-    });
+    Promise.resolve()
+      .then(() => recordVideoView(videoId))
+      .catch(error => {
+        console.warn(
+          "X GIRL view-open recording failed:",
+          error
+        );
+      });
   }
 }
 
@@ -229,5 +291,6 @@ document.addEventListener("xgirl:play-approved-video", event => {
 
 export {
   openPlayer,
-  closePlayer
+  closePlayer,
+  getDoodStreamEmbedUrl
 };
