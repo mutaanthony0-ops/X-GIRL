@@ -1,8 +1,7 @@
 
 /* =========================================
    X GIRL — DOODSTREAM VIDEO PLAYER
-   Automatic DoodStream link recognition
-   Main video host: DoodStream
+   Uses the embed URL prepared by videos.js
 ========================================= */
 
 import { recordVideoView } from "./videos.js";
@@ -13,6 +12,7 @@ let keyHandler = null;
 
 const DOODSTREAM_HOSTS = new Set([
   "doodstream.com",
+  "dood.stream",
   "dood.to",
   "dood.la",
   "dood.so",
@@ -22,7 +22,6 @@ const DOODSTREAM_HOSTS = new Set([
   "dood.watch",
   "dood.pm",
   "dood.work",
-  "dood.stream",
   "ds2play.com",
   "d000d.com",
   "d0o0d.com",
@@ -30,21 +29,16 @@ const DOODSTREAM_HOSTS = new Set([
 ]);
 
 function isDoodStreamHost(hostname) {
-  const host = hostname.toLowerCase();
+  const host = hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
 
-  if (DOODSTREAM_HOSTS.has(host)) {
-    return true;
-  }
-
-  return [...DOODSTREAM_HOSTS].some(
-    domain => host.endsWith("." + domain)
+  return [...DOODSTREAM_HOSTS].some(domain =>
+    host === domain || host.endsWith("." + domain)
   );
 }
 
-/* Extract and normalize supported DoodStream links. */
-function getDoodStreamEmbedUrl(input) {
+export function getDoodStreamEmbedUrl(input) {
   if (typeof input !== "string" || !input.trim()) {
-    throw new Error("No video link was provided.");
+    throw new Error("The video link is missing.");
   }
 
   let url;
@@ -56,13 +50,15 @@ function getDoodStreamEmbedUrl(input) {
   }
 
   if (url.protocol !== "https:") {
-    throw new Error("Please use a secure HTTPS video link.");
+    throw new Error("The video link must use HTTPS.");
+  }
+
+  if (url.username || url.password || url.port) {
+    throw new Error("This video link format is not supported.");
   }
 
   if (!isDoodStreamHost(url.hostname)) {
-    throw new Error(
-      "This link is not from an approved DoodStream domain."
-    );
+    throw new Error("This is not an approved DoodStream link.");
   }
 
   const match = url.pathname.match(
@@ -70,228 +66,237 @@ function getDoodStreamEmbedUrl(input) {
   );
 
   if (!match) {
-    throw new Error(
-      "Unsupported DoodStream link format. Please use the Embed or Download link supplied by DoodStream."
-    );
+    throw new Error("Unsupported DoodStream video link format.");
   }
 
-  const linkType = match[1].toLowerCase();
   const fileCode = match[2];
 
-  // DoodStream's ordinary download links can be
-  // converted to the standard embed path.
-  // Protected download links may require the separate
-  // protected_embed URL supplied by DoodStream's API.
   url.pathname = `/e/${fileCode}`;
-
-  // Keep provider parameters such as subtitle and poster settings.
+  url.search = "";
   url.hash = "";
 
   return url.href;
 }
 
-function createElement(tag, styles = {}) {
-  const element = document.createElement(tag);
-  Object.assign(element.style, styles);
-  return element;
-}
-
 function closePlayer() {
-  if (playerOverlay) {
-    const frame = playerOverlay.querySelector("iframe");
-
-    if (frame) {
-      frame.src = "about:blank";
-    }
-
-    playerOverlay.remove();
-    playerOverlay = null;
-  }
-
-  currentVideoId = null;
+  if (!playerOverlay) return;
 
   if (keyHandler) {
     document.removeEventListener("keydown", keyHandler);
     keyHandler = null;
   }
+
+  playerOverlay.remove();
+  playerOverlay = null;
+  currentVideoId = null;
+
+  document.body.style.overflow = "";
 }
 
 function showPlayerError(message) {
   const error = document.createElement("div");
 
-  Object.assign(error.style, {
-    position: "fixed",
-    inset: "0",
-    zIndex: "1000000",
-    background: "#090909",
-    color: "#fff",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    textAlign: "center",
-    padding: "25px",
-    fontSize: "16px"
-  });
+  error.style.cssText = `
+    color:#fff;
+    background:#191919;
+    padding:22px;
+    text-align:center;
+    border-radius:8px;
+    line-height:1.6;
+  `;
 
   error.textContent = message;
-  document.body.appendChild(error);
 
-  setTimeout(() => error.remove(), 5000);
+  return error;
 }
 
 function openPlayer(video) {
   if (!video || typeof video !== "object") {
-    showPlayerError("This video is unavailable.");
-    return;
-  }
-
-  if (
-    video.status &&
-    String(video.status).toLowerCase() !== "published"
-  ) {
-    showPlayerError("This video is not published.");
-    return;
-  }
-
-  const provider = String(
-    video.hostProvider || video.provider || ""
-  ).trim().toLowerCase();
-
-  if (
-    provider &&
-    provider !== "doodstream" &&
-    provider !== "dood stream"
-  ) {
-    showPlayerError("This video is not hosted by DoodStream.");
-    return;
-  }
-
-  const videoURL =
-    video.videoURL ||
-    video.videoUrl ||
-    video.embedURL ||
-    video.embedUrl ||
-    "";
-
-  let embedUrl;
-
-  try {
-    embedUrl = getDoodStreamEmbedUrl(videoURL);
-  } catch (error) {
-    console.error("X GIRL video link error:", error);
-    showPlayerError(error.message);
+    console.error("X GIRL: Missing video information.");
     return;
   }
 
   closePlayer();
 
-  currentVideoId = String(video.id || video.videoId || "");
+  const videoId =
+    video.id ||
+    video.videoId ||
+    video.key ||
+    null;
 
-  playerOverlay = createElement("div", {
-    position: "fixed",
-    inset: "0",
-    zIndex: "999999",
-    background: "rgba(0,0,0,0.98)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: "12px",
-    boxSizing: "border-box",
-    overflowY: "auto"
-  });
+  /*
+    IMPORTANT:
+    Use the prepared embedURL first.
+    Only fall back to the original videoURL
+    when no embedURL is available.
+  */
 
-  const container = createElement("div", {
-    width: "100%",
-    maxWidth: "1000px",
-    background: "#111",
-    padding: "12px",
-    borderRadius: "10px",
-    boxSizing: "border-box"
-  });
+  const videoLink =
+    video.embedURL ||
+    video.embedUrl ||
+    video.videoURL ||
+    video.videoUrl ||
+    "";
 
-  const header = createElement("div", {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "12px",
-    marginBottom: "12px"
-  });
+  let embedUrl;
 
-  const title = createElement("div", {
-    color: "#fff",
-    fontSize: "16px",
-    fontWeight: "bold",
-    overflowWrap: "anywhere",
-    flex: "1"
-  });
+  try {
+    embedUrl = getDoodStreamEmbedUrl(videoLink);
+  } catch (error) {
+    console.error("X GIRL video error:", error);
 
-  title.textContent = video.title || "X GIRL VIDEO";
+    playerOverlay = document.createElement("div");
+    playerOverlay.style.cssText = `
+      position:fixed;
+      inset:0;
+      z-index:999999;
+      background:rgba(0,0,0,.96);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    `;
+
+    const panel = document.createElement("div");
+    panel.style.cssText = `
+      width:min(500px,100%);
+      color:white;
+      text-align:center;
+      font-family:Arial,sans-serif;
+    `;
+
+    panel.appendChild(showPlayerError(error.message));
+
+    const closeButton = document.createElement("button");
+    closeButton.textContent = "CLOSE";
+    closeButton.style.cssText = `
+      margin-top:18px;
+      padding:12px 28px;
+      border:0;
+      border-radius:5px;
+      background:#e50914;
+      color:white;
+      font-weight:bold;
+      cursor:pointer;
+    `;
+    closeButton.addEventListener("click", closePlayer);
+
+    panel.appendChild(closeButton);
+    playerOverlay.appendChild(panel);
+    document.body.appendChild(playerOverlay);
+
+    return;
+  }
+
+  currentVideoId = videoId;
+
+  playerOverlay = document.createElement("div");
+  playerOverlay.id = "xgirlPlayerOverlay";
+  playerOverlay.style.cssText = `
+    position:fixed;
+    inset:0;
+    z-index:999999;
+    background:rgba(0,0,0,.97);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:12px;
+  `;
+
+  const container = document.createElement("div");
+  container.style.cssText = `
+    position:relative;
+    width:min(1100px,100%);
+    background:#000;
+    border-radius:8px;
+    overflow:hidden;
+    box-shadow:0 10px 40px rgba(0,0,0,.7);
+  `;
 
   const closeButton = document.createElement("button");
-
   closeButton.type = "button";
-  closeButton.textContent = "✕ CLOSE";
-
-  Object.assign(closeButton.style, {
-    background: "#ff287d",
-    color: "#fff",
-    border: "none",
-    borderRadius: "5px",
-    padding: "10px 14px",
-    cursor: "pointer"
-  });
+  closeButton.textContent = "×";
+  closeButton.setAttribute("aria-label", "Close video player");
+  closeButton.style.cssText = `
+    position:absolute;
+    top:8px;
+    right:10px;
+    z-index:5;
+    width:42px;
+    height:42px;
+    border:0;
+    border-radius:50%;
+    background:rgba(0,0,0,.8);
+    color:#fff;
+    font-size:32px;
+    line-height:1;
+    cursor:pointer;
+  `;
 
   closeButton.addEventListener("click", closePlayer);
 
-  const frame = document.createElement("iframe");
+  const frameWrapper = document.createElement("div");
+  frameWrapper.style.cssText = `
+    width:100%;
+    aspect-ratio:16 / 9;
+    background:#000;
+  `;
 
-  frame.title = title.textContent;
-  frame.src = "about:blank";
-  frame.allow =
-    "autoplay; fullscreen; picture-in-picture; encrypted-media";
-  frame.allowFullscreen = true;
-  frame.loading = "eager";
-  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  const iframe = document.createElement("iframe");
+  iframe.src = embedUrl;
+  iframe.title = video.title || "X GIRL video";
+  iframe.style.cssText = `
+    display:block;
+    width:100%;
+    height:100%;
+    border:0;
+    background:#000;
+  `;
 
-  Object.assign(frame.style, {
-    display: "block",
-    width: "100%",
-    aspectRatio: "16 / 9",
-    border: "none",
-    background: "#000",
-    borderRadius: "5px"
-  });
+  iframe.allow =
+    "autoplay; fullscreen; encrypted-media; picture-in-picture";
 
-  const message = createElement("p", {
-    color: "#bbb",
-    fontSize: "13px",
-    lineHeight: "1.6",
-    margin: "12px 0"
-  });
+  iframe.allowFullscreen = true;
+  iframe.referrerPolicy = "strict-origin-when-cross-origin";
 
-  message.textContent =
-    "Loading video from DoodStream. If playback fails, check whether the video is ready and whether its embed link is valid.";
+  frameWrapper.appendChild(iframe);
+
+  const fallback = document.createElement("div");
+  fallback.style.cssText = `
+    padding:12px;
+    text-align:center;
+    background:#111;
+    color:#aaa;
+    font:13px Arial,sans-serif;
+  `;
+
+  fallback.textContent =
+    "If playback is unavailable, open the video on its hosting platform.";
 
   const externalLink = document.createElement("a");
-
   externalLink.href = embedUrl;
   externalLink.target = "_blank";
   externalLink.rel = "noopener noreferrer";
-  externalLink.textContent = "OPEN VIDEO ON DOODSTREAM";
+  externalLink.textContent = "OPEN VIDEO HOST";
+  externalLink.style.cssText = `
+    display:inline-block;
+    margin:8px;
+    color:#fff;
+    font-weight:bold;
+    text-decoration:underline;
+  `;
 
-  Object.assign(externalLink.style, {
-    display: "inline-block",
-    color: "#ff287d",
-    fontWeight: "bold",
-    textDecoration: "none",
-    padding: "10px 0"
-  });
+  fallback.appendChild(document.createElement("br"));
+  fallback.appendChild(externalLink);
 
-  header.append(title, closeButton);
-  container.append(header, frame, message, externalLink);
+  container.appendChild(closeButton);
+  container.appendChild(frameWrapper);
+  container.appendChild(fallback);
 
   playerOverlay.appendChild(container);
   document.body.appendChild(playerOverlay);
+
+  document.body.style.overflow = "hidden";
 
   playerOverlay.addEventListener("click", event => {
     if (event.target === playerOverlay) {
@@ -307,32 +312,18 @@ function openPlayer(video) {
 
   document.addEventListener("keydown", keyHandler);
 
-  // Load the provider player only after the iframe
-  // has been attached to the document.
-  frame.src = embedUrl;
-
-  // This records a player opening, not confirmed watching.
   if (currentVideoId) {
-    Promise.resolve()
-      .then(() => recordVideoView(currentVideoId))
-      .catch(error => {
-        console.warn(
-          "X GIRL view recording failed:",
-          error
-        );
-      });
+    Promise.resolve(recordVideoView(currentVideoId)).catch(error => {
+      console.warn("X GIRL: View count could not be recorded.", error);
+    });
   }
 }
 
-document.addEventListener(
-  "xgirl:play-approved-video",
-  event => {
-    openPlayer(event.detail);
-  }
-);
+document.addEventListener("xgirl:play-approved-video", event => {
+  openPlayer(event.detail);
+});
 
 export {
   openPlayer,
-  closePlayer,
-  getDoodStreamEmbedUrl
+  closePlayer
 };
