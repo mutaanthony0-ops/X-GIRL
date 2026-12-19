@@ -1,8 +1,9 @@
 
 /* =========================================
    X GIRL — VIDEO DATABASE & PLAYBACK
-   Public gallery / Owner management
-   DOODSTREAM PRIMARY HOST
+   Automatic multi-platform video link support
+   DoodStream remains supported as a primary host
+   Partnerships remain completely separate
 ========================================= */
 
 import { auth, database } from "./firebase.js";
@@ -18,7 +19,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 // =========================================
-// APPROVED DOODSTREAM HOSTS
+// KNOWN DOODSTREAM HOSTS
+// Only used for DoodStream-specific conversion.
+// Other valid video hosts are accepted automatically.
 // =========================================
 
 const DOODSTREAM_HOSTS = new Set([
@@ -36,23 +39,23 @@ const DOODSTREAM_HOSTS = new Set([
   "ds2play.com",
   "d000d.com",
   "d0o0d.com",
-  "dooood.com",
-  "playmogo.com"
+  "dooood.com"
 ]);
 
-function normalizeDoodHost(hostname) {
-  const host = String(hostname || "")
+function getCleanHostname(hostname) {
+  return String(hostname || "")
     .toLowerCase()
     .replace(/\.$/, "")
     .replace(/^www\./, "");
+}
 
-  if (DOODSTREAM_HOSTS.has(host)) {
-    return host;
-  }
+function isDoodStreamHost(hostname) {
+  const host = getCleanHostname(hostname);
 
-  return [...DOODSTREAM_HOSTS].find(
-    domain => host.endsWith("." + domain)
-  ) || null;
+  return DOODSTREAM_HOSTS.has(host) ||
+    [...DOODSTREAM_HOSTS].some(
+      domain => host.endsWith("." + domain)
+    );
 }
 
 // =========================================
@@ -70,15 +73,15 @@ function checkOwner() {
 }
 
 // =========================================
-// DOODSTREAM LINK RECOGNITION
+// AUTOMATIC VIDEO LINK RECOGNITION
 // =========================================
 
-export function getDoodStreamDetails(videoURL) {
+export function getVideoLinkDetails(videoURL) {
   if (
     typeof videoURL !== "string" ||
     !videoURL.trim()
   ) {
-    throw new Error("A DoodStream video link is required.");
+    throw new Error("A video link is required.");
   }
 
   let url;
@@ -86,11 +89,11 @@ export function getDoodStreamDetails(videoURL) {
   try {
     url = new URL(videoURL.trim());
   } catch {
-    throw new Error("Invalid video URL.");
+    throw new Error("Please enter a valid video URL.");
   }
 
   if (url.protocol !== "https:") {
-    throw new Error("DoodStream links must use HTTPS.");
+    throw new Error("Video links must use HTTPS.");
   }
 
   if (url.username || url.password) {
@@ -103,47 +106,63 @@ export function getDoodStreamDetails(videoURL) {
     throw new Error("Custom video link ports are not accepted.");
   }
 
-  const host = normalizeDoodHost(url.hostname);
-
-  if (!host) {
-    throw new Error(
-      "This is not an approved DoodStream host. Other platforms belong in Partnerships."
-    );
+  if (!url.hostname || !url.hostname.includes(".")) {
+    throw new Error("The video link has an invalid host.");
   }
 
-  const match = url.pathname.match(
-    /^\/(e|d)\/([a-zA-Z0-9_-]+)\/?$/i
-  );
-
-  if (!match) {
-    throw new Error(
-      "Unsupported DoodStream link format. Use a supported Embed or Download link."
-    );
-  }
-
-  const linkType = match[1].toLowerCase();
-  const fileCode = match[2];
-
+  // Remove fragments but preserve query parameters.
   url.hash = "";
 
   const originalURL = url.href;
+  const hostname = getCleanHostname(url.hostname);
 
-  const embed = new URL(originalURL);
-  embed.pathname = `/e/${fileCode}`;
-  embed.hash = "";
+  const pathMatch = url.pathname.match(
+    /^\/(e|d)\/([a-zA-Z0-9_-]+)\/?$/i
+  );
 
+  let embedURL = originalURL;
+  let fileCode = "";
+  let linkType = "direct";
+  let provider = "external";
+
+  if (isDoodStreamHost(hostname)) {
+    provider = "doodstream";
+  }
+
+  if (pathMatch) {
+    linkType = pathMatch[1].toLowerCase();
+    fileCode = pathMatch[2];
+
+    // Convert DoodStream download links to embed links.
+    // Do not apply this conversion to unrelated platforms.
+    if (provider === "doodstream") {
+      const embed = new URL(originalURL);
+      embed.pathname = `/e/${fileCode}`;
+      embedURL = embed.href;
+    }
+  }
+
+  // Generic hosts are accepted without requiring
+  // their domains to be added to a fixed list.
+  // Their original URL is used as the iframe address.
   return {
-    provider: "doodstream",
+    provider,
     fileCode,
     originalURL,
-    embedURL: embed.href,
-    host,
+    embedURL,
+    host: hostname,
     linkType
   };
 }
 
+// Backward-compatible export for existing files.
+// Despite the old name, this now recognizes other hosts too.
+export function getDoodStreamDetails(videoURL) {
+  return getVideoLinkDetails(videoURL);
+}
+
 export function getVideoEmbedUrl(videoURL) {
-  return getDoodStreamDetails(videoURL).embedURL;
+  return getVideoLinkDetails(videoURL).embedURL;
 }
 
 // =========================================
@@ -172,32 +191,40 @@ function getStoredThumbnail(video) {
 }
 
 function normalizeVideo(id, video = {}) {
-  const candidates = [
-    video.videoURL,
-    video.videoUrl,
-    video.embedURL,
-    video.embedUrl
-  ];
+  const storedURL = getStoredVideoURL(video);
 
   let details = null;
 
-  for (const candidate of candidates) {
-    try {
-      details = getDoodStreamDetails(candidate);
-      break;
-    } catch {
-      // Try the next stored URL field.
-    }
+  try {
+    details = getVideoLinkDetails(storedURL);
+  } catch {
+    // Keep the stored URL visible to the owner.
+    // Invalid links can be corrected in Video Management.
   }
 
   return {
     ...video,
     id,
-    videoURL: details?.originalURL || getStoredVideoURL(video),
+
+    videoURL: details?.originalURL || storedURL,
+
     thumbnailURL: getStoredThumbnail(video),
-    hostProvider: details?.provider || video.hostProvider || "",
-    fileCode: details?.fileCode || video.fileCode || "",
-    embedURL: details?.embedURL || video.embedURL || video.embedUrl || ""
+
+    hostProvider:
+      details?.provider ||
+      video.hostProvider ||
+      "external",
+
+    fileCode:
+      details?.fileCode ||
+      video.fileCode ||
+      "",
+
+    embedURL:
+      details?.embedURL ||
+      video.embedURL ||
+      video.embedUrl ||
+      storedURL
   };
 }
 
@@ -244,7 +271,9 @@ function validateThumbnailURL(value) {
     url.protocol !== "https:" &&
     url.protocol !== "http:"
   ) {
-    throw new Error("Thumbnail links must use HTTP or HTTPS.");
+    throw new Error(
+      "Thumbnail links must use HTTP or HTTPS."
+    );
   }
 
   return url.href;
@@ -255,7 +284,7 @@ function validateThumbnailURL(value) {
 // =========================================
 
 function buildPublicVideo(video) {
-  const details = getDoodStreamDetails(
+  const details = getVideoLinkDetails(
     getStoredVideoURL(video)
   );
 
@@ -269,7 +298,7 @@ function buildPublicVideo(video) {
 
     thumbnailURL: getStoredThumbnail(video),
 
-    hostProvider: "doodstream",
+    hostProvider: details.provider,
     fileCode: details.fileCode,
 
     creatorName: video.creatorName || "X GIRL",
@@ -374,7 +403,7 @@ export async function addVideo(videoData = {}) {
     2000
   );
 
-  const details = getDoodStreamDetails(videoURL);
+  const details = getVideoLinkDetails(videoURL);
 
   const thumbnailURL = validateThumbnailURL(
     getStoredThumbnail(videoData)
@@ -425,7 +454,7 @@ export async function addVideo(videoData = {}) {
 
     thumbnailURL,
 
-    hostProvider: "doodstream",
+    hostProvider: details.provider,
     fileCode: details.fileCode,
 
     creatorName: validateText(
@@ -483,7 +512,7 @@ export async function publishVideo(videoId) {
 
   await update(ref(database), {
     [`videos/${videoId}/status`]: "published",
-    [`videos/${videoId}/hostProvider`]: "doodstream",
+    [`videos/${videoId}/hostProvider`]: publicVideo.hostProvider,
     [`videos/${videoId}/fileCode`]: publicVideo.fileCode,
     [`videos/${videoId}/embedURL`]: publicVideo.embedURL,
     [`videos/${videoId}/updatedAt`]: now,
@@ -581,22 +610,22 @@ export async function updateVideo(videoId, changes = {}) {
       2000
     );
 
-    const details = getDoodStreamDetails(
+    const details = getVideoLinkDetails(
       safeChanges.videoURL
     );
 
     safeChanges.videoURL = details.originalURL;
     safeChanges.embedURL = details.embedURL;
-    safeChanges.hostProvider = "doodstream";
+    safeChanges.hostProvider = details.provider;
     safeChanges.fileCode = details.fileCode;
 
   } else {
-    const details = getDoodStreamDetails(
+    const details = getVideoLinkDetails(
       getStoredVideoURL(existing)
     );
 
     safeChanges.embedURL = details.embedURL;
-    safeChanges.hostProvider = "doodstream";
+    safeChanges.hostProvider = details.provider;
     safeChanges.fileCode = details.fileCode;
   }
 
@@ -744,7 +773,7 @@ export async function migratePublishedVideos() {
     skipped,
     message:
       `${migrated} video(s) migrated. ` +
-      `${skipped} video(s) skipped because their links are not recognized.`
+      `${skipped} video(s) skipped because their links are invalid.`
   };
 }
 
