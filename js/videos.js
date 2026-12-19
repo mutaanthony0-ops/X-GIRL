@@ -2,8 +2,7 @@
 /* =========================================
    X GIRL — VIDEO DATABASE & PLAYBACK
    Public gallery / Owner management
-   DOODSTREAM PRIMARY HOST ONLY
-   Partnership domains are separate.
+   DOODSTREAM PRIMARY HOST
 ========================================= */
 
 import { auth, database } from "./firebase.js";
@@ -19,12 +18,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 // =========================================
-// DOODSTREAM CONFIGURATION
-// Keep this list consistent with player.js
+// DOODSTREAM HOSTS
 // =========================================
 
 const DOODSTREAM_HOSTS = new Set([
   "doodstream.com",
+  "dood.stream",
   "dood.to",
   "dood.la",
   "dood.so",
@@ -39,6 +38,16 @@ const DOODSTREAM_HOSTS = new Set([
   "d0o0d.com",
   "dooood.com"
 ]);
+
+function normalizeDoodHost(hostname) {
+  let host = String(hostname || "").toLowerCase();
+
+  if (host.startsWith("www.")) {
+    host = host.slice(4);
+  }
+
+  return DOODSTREAM_HOSTS.has(host) ? host : null;
+}
 
 // =========================================
 // SECURITY
@@ -55,7 +64,7 @@ function checkOwner() {
 }
 
 // =========================================
-// DOODSTREAM LINK VALIDATION
+// DOODSTREAM LINK HANDLING
 // =========================================
 
 export function getDoodStreamDetails(videoURL) {
@@ -75,37 +84,44 @@ export function getDoodStreamDetails(videoURL) {
     throw new Error("DoodStream links must use HTTPS.");
   }
 
-  const hostname = url.hostname.toLowerCase();
+  const host = normalizeDoodHost(url.hostname);
 
-  if (!DOODSTREAM_HOSTS.has(hostname)) {
+  if (!host) {
     throw new Error(
-      "Only DoodStream video links are accepted here. Other platforms belong in Partnerships."
+      "This is not an approved DoodStream host. Other platforms belong in Partnerships."
     );
   }
 
-  // Accept DoodStream embed and download-style links.
+  // Recognize DoodStream's normal embed and download URLs.
   const match = url.pathname.match(
-    /^\/(?:e|d)\/([a-zA-Z0-9_-]+)\/?$/
+    /^\/(e|d)\/([a-zA-Z0-9_-]+)\/?$/i
   );
 
   if (!match) {
     throw new Error(
-      "Unsupported DoodStream link format. Use a DoodStream /e/ or /d/ video link."
+      "Unsupported DoodStream link. Use the Embed or Download link supplied by DoodStream."
     );
   }
 
-  const fileCode = match[1];
+  const linkType = match[1].toLowerCase();
+  const fileCode = match[2];
+
+  // Preserve the provider's query parameters.
+  // Normalize download links to the standard embed path.
+  url.hostname = host;
+  url.pathname = `/e/${fileCode}`;
+  url.hash = "";
 
   return {
     provider: "doodstream",
     fileCode,
     originalURL: url.href,
-    embedURL: `https://${hostname}/e/${fileCode}`,
-    host: hostname
+    embedURL: url.href,
+    host,
+    linkType
   };
 }
 
-// Compatibility function used by player.js and other files.
 export function getVideoEmbedUrl(videoURL) {
   return getDoodStreamDetails(videoURL).embedURL;
 }
@@ -115,7 +131,13 @@ export function getVideoEmbedUrl(videoURL) {
 // =========================================
 
 function getStoredVideoURL(video) {
-  return video?.videoURL || video?.videoUrl || "";
+  return (
+    video?.videoURL ||
+    video?.videoUrl ||
+    video?.embedURL ||
+    video?.embedUrl ||
+    ""
+  );
 }
 
 function getStoredThumbnail(video) {
@@ -130,13 +152,13 @@ function getStoredThumbnail(video) {
 }
 
 function normalizeVideo(id, video = {}) {
-  const details = (() => {
-    try {
-      return getDoodStreamDetails(getStoredVideoURL(video));
-    } catch {
-      return null;
-    }
-  })();
+  let details = null;
+
+  try {
+    details = getDoodStreamDetails(getStoredVideoURL(video));
+  } catch {
+    // Keep the record visible to the owner for correction.
+  }
 
   return {
     ...video,
@@ -145,11 +167,16 @@ function normalizeVideo(id, video = {}) {
     thumbnailURL: getStoredThumbnail(video),
     hostProvider: details?.provider || video.hostProvider || "",
     fileCode: details?.fileCode || video.fileCode || "",
-    embedURL: details?.embedURL || ""
+    embedURL: details?.embedURL || video.embedURL || ""
   };
 }
 
-function validateText(value, field, required = false, maxLength = 5000) {
+function validateText(
+  value,
+  field,
+  required = false,
+  maxLength = 5000
+) {
   const text = typeof value === "string" ? value.trim() : "";
 
   if (required && !text) {
@@ -167,9 +194,11 @@ function validateThumbnailURL(value) {
   const text = validateText(
     value,
     "Thumbnail URL",
-    true,
+    false,
     2000
   );
+
+  if (!text) return "";
 
   let url;
 
@@ -194,13 +223,12 @@ function buildPublicVideo(video) {
     getStoredVideoURL(video)
   );
 
-  // Only public information is copied.
-  // Creator email and private creator ID are excluded.
   return {
     title: video.title || "",
     description: video.description || "",
     category: video.category || "",
     videoURL: details.originalURL,
+    embedURL: details.embedURL,
     thumbnailURL: getStoredThumbnail(video),
     hostProvider: "doodstream",
     fileCode: details.fileCode,
@@ -323,10 +351,7 @@ export async function addVideo(videoData = {}) {
     throw new Error("Please enter a valid creator email.");
   }
 
-  const videoRef = push(
-    ref(database, "videos")
-  );
-
+  const videoRef = push(ref(database, "videos"));
   const videoId = videoRef.key;
 
   if (!videoId) {
@@ -350,6 +375,7 @@ export async function addVideo(videoData = {}) {
       100
     ),
     videoURL: details.originalURL,
+    embedURL: details.embedURL,
     thumbnailURL,
     hostProvider: "doodstream",
     fileCode: details.fileCode,
@@ -399,15 +425,14 @@ export async function publishVideo(videoId) {
     throw new Error("This video has been deleted.");
   }
 
-  // Publishing requires a valid DoodStream link.
   const publicVideo = buildPublicVideo(video);
-
   const now = Date.now();
 
   await update(ref(database), {
     [`videos/${videoId}/status`]: "published",
     [`videos/${videoId}/hostProvider`]: "doodstream",
     [`videos/${videoId}/fileCode`]: publicVideo.fileCode,
+    [`videos/${videoId}/embedURL`]: publicVideo.embedURL,
     [`videos/${videoId}/updatedAt`]: now,
     [`publicVideos/${videoId}`]: publicVideo
   });
@@ -431,11 +456,7 @@ export async function updateVideo(videoId, changes = {}) {
     throw new Error("Video information is missing.");
   }
 
-  const videoRef = ref(
-    database,
-    `videos/${videoId}`
-  );
-
+  const videoRef = ref(database, `videos/${videoId}`);
   const snapshot = await get(videoRef);
 
   if (!snapshot.exists()) {
@@ -456,17 +477,12 @@ export async function updateVideo(videoId, changes = {}) {
   ];
 
   for (const field of allowedFields) {
-    if (
-      Object.prototype.hasOwnProperty.call(changes, field)
-    ) {
+    if (Object.prototype.hasOwnProperty.call(changes, field)) {
       safeChanges[field] = changes[field];
     }
   }
 
-  if (
-    "videoUrl" in changes &&
-    !("videoURL" in changes)
-  ) {
+  if ("videoUrl" in changes && !("videoURL" in changes)) {
     safeChanges.videoURL = changes.videoUrl;
   }
 
@@ -504,8 +520,6 @@ export async function updateVideo(videoId, changes = {}) {
     );
   }
 
-  let videoDetails = null;
-
   if ("videoURL" in safeChanges) {
     safeChanges.videoURL = validateText(
       safeChanges.videoURL,
@@ -514,20 +528,22 @@ export async function updateVideo(videoId, changes = {}) {
       2000
     );
 
-    videoDetails = getDoodStreamDetails(
+    const details = getDoodStreamDetails(
       safeChanges.videoURL
     );
 
-    safeChanges.videoURL = videoDetails.originalURL;
+    safeChanges.videoURL = details.originalURL;
+    safeChanges.embedURL = details.embedURL;
     safeChanges.hostProvider = "doodstream";
-    safeChanges.fileCode = videoDetails.fileCode;
+    safeChanges.fileCode = details.fileCode;
   } else if (getStoredVideoURL(existing)) {
-    videoDetails = getDoodStreamDetails(
+    const details = getDoodStreamDetails(
       getStoredVideoURL(existing)
     );
 
+    safeChanges.embedURL = details.embedURL;
     safeChanges.hostProvider = "doodstream";
-    safeChanges.fileCode = videoDetails.fileCode;
+    safeChanges.fileCode = details.fileCode;
   }
 
   if ("thumbnailURL" in safeChanges) {
@@ -656,6 +672,7 @@ export async function migratePublishedVideos() {
       migrated++;
     } catch (error) {
       skipped++;
+
       console.warn(
         `Video ${videoId} was not migrated:`,
         error.message
@@ -672,13 +689,12 @@ export async function migratePublishedVideos() {
     skipped,
     message:
       `${migrated} DoodStream video(s) migrated. ` +
-      `${skipped} video(s) skipped because their hosting links are not valid DoodStream links.`
+      `${skipped} video(s) skipped because their links are not recognized.`
   };
 }
 
 // =========================================
-// RECORD VIDEO PLAYER OPEN
-// This is not proof of a completed view.
+// RECORD PLAYER OPEN
 // =========================================
 
 export async function recordVideoView(videoId) {
@@ -690,31 +706,20 @@ export async function recordVideoView(videoId) {
       current => (Number(current) || 0) + 1
     );
 
-    if (!result.committed) {
-      return false;
-    }
+    if (!result.committed) return false;
 
-    // Private mirror is best-effort only.
     try {
       await runTransaction(
         ref(database, `videos/${videoId}/views`),
         current => (Number(current) || 0) + 1
       );
     } catch (error) {
-      console.warn(
-        "Private view counter was not updated:",
-        error
-      );
+      console.warn("Private view counter update failed:", error);
     }
 
     return true;
-
   } catch (error) {
-    console.warn(
-      "View counter could not be updated:",
-      error
-    );
-
+    console.warn("View counter update failed:", error);
     return false;
   }
 }
@@ -756,7 +761,6 @@ export async function likeVideo(videoId) {
 
   const liked = result.snapshot.exists();
 
-  // Use a transaction to avoid overwriting a newer count.
   try {
     await runTransaction(
       ref(database, `publicVideos/${videoId}/likes`),
@@ -766,13 +770,9 @@ export async function likeVideo(videoId) {
       )
     );
   } catch (error) {
-    console.warn(
-      "Public like counter could not be updated:",
-      error
-    );
+    console.warn("Public like counter update failed:", error);
   }
 
-  // Best-effort private mirror.
   try {
     await runTransaction(
       ref(database, `videos/${videoId}/likes`),
@@ -782,10 +782,7 @@ export async function likeVideo(videoId) {
       )
     );
   } catch (error) {
-    console.warn(
-      "Private like counter could not be updated:",
-      error
-    );
+    console.warn("Private like counter update failed:", error);
   }
 
   return liked;
