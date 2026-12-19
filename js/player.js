@@ -1,7 +1,7 @@
 
 /* =========================================
    X GIRL — DOODSTREAM VIDEO PLAYER
-   Uses the embed URL prepared by videos.js
+   Supports the supplied Playmogo link format
 ========================================= */
 
 import { recordVideoView } from "./videos.js";
@@ -25,11 +25,15 @@ const DOODSTREAM_HOSTS = new Set([
   "ds2play.com",
   "d000d.com",
   "d0o0d.com",
-  "dooood.com"
+  "dooood.com",
+  "playmogo.com"
 ]);
 
 function isDoodStreamHost(hostname) {
-  const host = hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
+  const host = hostname
+    .toLowerCase()
+    .replace(/\.$/, "")
+    .replace(/^www\./, "");
 
   return [...DOODSTREAM_HOSTS].some(domain =>
     host === domain || host.endsWith("." + domain)
@@ -124,13 +128,6 @@ function openPlayer(video) {
     video.key ||
     null;
 
-  /*
-    IMPORTANT:
-    Use the prepared embedURL first.
-    Only fall back to the original videoURL
-    when no embedURL is available.
-  */
-
   const videoLink =
     video.embedURL ||
     video.embedUrl ||
@@ -179,6 +176,7 @@ function openPlayer(video) {
       font-weight:bold;
       cursor:pointer;
     `;
+
     closeButton.addEventListener("click", closePlayer);
 
     panel.appendChild(closeButton);
