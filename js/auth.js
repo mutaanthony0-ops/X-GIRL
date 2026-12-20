@@ -1,9 +1,13 @@
 
-// =====================================
-// X GIRL — FIREBASE AUTHENTICATION
-// =====================================
+/* =====================================
+   X GIRL — FIREBASE AUTHENTICATION
+   Persistent Owner Session
+===================================== */
 
-import { auth } from "./firebase.js";
+import {
+  auth,
+  authPersistenceReady
+} from "./firebase.js";
 
 import {
   signInWithEmailAndPassword,
@@ -12,21 +16,23 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-// =====================================
-// CURRENT USER
-// =====================================
+/* =====================================
+   CURRENT USER
+===================================== */
 
 export function getCurrentUser() {
   return auth.currentUser;
 }
 
-// =====================================
-// MONITOR AUTHENTICATION
-// =====================================
+/* =====================================
+   MONITOR AUTHENTICATION
+===================================== */
 
 export function monitorUser(callback, errorCallback) {
   if (typeof callback !== "function") {
-    throw new Error("A valid authentication callback is required.");
+    throw new Error(
+      "A valid authentication callback is required."
+    );
   }
 
   return onAuthStateChanged(
@@ -36,17 +42,19 @@ export function monitorUser(callback, errorCallback) {
   );
 }
 
-// =====================================
-// WAIT FOR AUTHENTICATION RESTORATION
-// =====================================
+/* =====================================
+   WAIT FOR AUTHENTICATION RESTORATION
+===================================== */
 
-export function waitForAuth() {
+export async function waitForAuth() {
+  await authPersistenceReady;
+
   if (auth.currentUser) {
-    return Promise.resolve(auth.currentUser);
+    return auth.currentUser;
   }
 
   return new Promise((resolve, reject) => {
-    let unsubscribe;
+    let unsubscribe = null;
     let settled = false;
 
     const timeout = setTimeout(() => {
@@ -57,9 +65,11 @@ export function waitForAuth() {
       if (unsubscribe) unsubscribe();
 
       reject(
-        new Error("Authentication check timed out.")
+        new Error(
+          "Authentication restoration timed out. Please refresh and try again."
+        )
       );
-    }, 15000);
+    }, 20000);
 
     unsubscribe = onAuthStateChanged(
       auth,
@@ -68,7 +78,8 @@ export function waitForAuth() {
 
         settled = true;
         clearTimeout(timeout);
-        unsubscribe();
+
+        if (unsubscribe) unsubscribe();
 
         resolve(user);
       },
@@ -86,9 +97,9 @@ export function waitForAuth() {
   });
 }
 
-// =====================================
-// VALIDATE LOGIN DETAILS
-// =====================================
+/* =====================================
+   VALIDATE LOGIN DETAILS
+===================================== */
 
 function validateCredentials(email, password) {
   if (
@@ -97,76 +108,106 @@ function validateCredentials(email, password) {
     typeof password !== "string" ||
     !password
   ) {
-    throw new Error("Enter your email and password.");
+    throw new Error(
+      "Enter your email and password."
+    );
   }
 
   const cleanEmail = email.trim();
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    throw new Error("Enter a valid email address.");
+    throw new Error(
+      "Enter a valid email address."
+    );
   }
 
   if (password.length < 6) {
-    throw new Error("Password must contain at least 6 characters.");
+    throw new Error(
+      "Password must contain at least 6 characters."
+    );
   }
 
   return cleanEmail;
 }
 
-// =====================================
-// LOGIN
-// =====================================
+/* =====================================
+   LOGIN
+===================================== */
 
 export async function loginUser(email, password) {
-  const cleanEmail = validateCredentials(email, password);
+  const cleanEmail = validateCredentials(
+    email,
+    password
+  );
 
   try {
+    await authPersistenceReady;
+
     return await signInWithEmailAndPassword(
       auth,
       cleanEmail,
       password
     );
   } catch (error) {
-    console.error("X GIRL login error:", error);
+    console.error(
+      "X GIRL login error:",
+      error
+    );
+
     throw error;
   }
 }
 
-// =====================================
-// REGISTER
-// =====================================
+/* =====================================
+   REGISTER
+===================================== */
 
 export async function registerUser(email, password) {
-  const cleanEmail = validateCredentials(email, password);
+  const cleanEmail = validateCredentials(
+    email,
+    password
+  );
 
   try {
+    await authPersistenceReady;
+
     return await createUserWithEmailAndPassword(
       auth,
       cleanEmail,
       password
     );
   } catch (error) {
-    console.error("X GIRL registration error:", error);
+    console.error(
+      "X GIRL registration error:",
+      error
+    );
+
     throw error;
   }
 }
 
-// =====================================
-// LOGOUT
-// =====================================
+/* =====================================
+   LOGOUT
+===================================== */
 
 export async function logoutUser() {
   try {
+    await authPersistenceReady;
     await signOut(auth);
+
     return true;
   } catch (error) {
-    console.error("X GIRL logout error:", error);
+    console.error(
+      "X GIRL logout error:",
+      error
+    );
+
     throw error;
   }
 }
 
-// =====================================
-// EXPORT FIREBASE AUTH
-// =====================================
+/* =====================================
+   EXPORT FIREBASE AUTH
+===================================== */
 
 export { auth };
