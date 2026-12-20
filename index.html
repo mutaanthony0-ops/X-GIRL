@@ -2,545 +2,217 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="X GIRL adults-only video discovery platform.">
-<meta name="theme-color" content="#090909">
-<meta name="robots" content="index,follow">
-<meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="X GIRL — Adults only. All performers are 18 and above.">
+  <meta name="robots" content="index, follow">
 
-<title>X GIRL</title>
+  <title>X GIRL</title>
 
-<style>
-*{box-sizing:border-box}
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-html{scroll-behavior:smooth}
+    html {
+      scroll-behavior: smooth;
+    }
 
-body{
-  margin:0;
-  background:#090909;
-  color:#fff;
-  font-family:Arial,sans-serif;
-}
+    body {
+      margin: 0;
+      background: #090909;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
 
-a{color:inherit;text-decoration:none}
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #090909;
+      border-bottom: 1px solid #242424;
+      padding: 18px 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
 
-button,input{font:inherit}
+    .logo {
+      color: #fff;
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-decoration: none;
+    }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible{
-  outline:2px solid #ff287d;
-  outline-offset:3px;
-}
+    nav {
+      display: flex;
+      gap: 22px;
+    }
 
-.topbar{
-  height:65px;
-  padding:0 15px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  background:#151515;
-  border-bottom:1px solid #333;
-  position:sticky;
-  top:0;
-  z-index:100;
-}
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: bold;
+    }
 
-.logo{
-  font-size:25px;
-  font-weight:900;
-  letter-spacing:1px;
-}
+    nav a:hover {
+      color: #e50914;
+    }
 
-.logo span{color:#ff287d}
+    .notice {
+      text-align: center;
+      color: #aaa;
+      font-size: 12px;
+      padding: 15px 10px;
+    }
 
-.top-actions{
-  display:flex;
-  align-items:center;
-  gap:17px;
-}
+    main {
+      width: 100%;
+      max-width: 1200px;
+      margin: auto;
+      padding: 15px;
+    }
 
-.top-actions button{
-  background:none;
-  border:none;
-  color:white;
-  font-size:25px;
-  cursor:pointer;
-  padding:6px;
-}
+    .section-heading {
+      font-size: 19px;
+      font-weight: bold;
+      margin: 15px 0 20px;
+    }
 
-.menu-panel{
-  display:none;
-  position:fixed;
-  z-index:200;
-  top:65px;
-  right:0;
-  width:260px;
-  max-width:85%;
-  background:#202020;
-  border:1px solid #444;
-  box-shadow:0 8px 25px #000;
-}
+    #videoGallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
 
-.menu-panel.open{display:block}
+    .video-cover {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: #181818;
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      cursor: pointer;
+      border-radius: 5px;
+    }
 
-.menu-panel a{
-  display:block;
-  padding:17px;
-  border-bottom:1px solid #333;
-  font-size:14px;
-}
+    .video-thumbnail {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
-.menu-panel a:hover{
-  background:#333;
-  color:#ff287d;
-}
+    .video-play-icon {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, .75);
+      color: white;
+      font-size: 22px;
+    }
 
-.menu-panel .admin-link{
-  color:#ff287d;
-  font-weight:bold;
-}
+    #xgirlPagination {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 25px 0;
+    }
 
-.search-area{
-  display:flex;
-  padding:12px;
-  background:#191919;
-  gap:8px;
-}
+    #xgirlPagination button {
+      background: #202020;
+      color: white;
+      border: 1px solid #444;
+      padding: 9px 14px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
 
-.search-area input{
-  flex:1;
-  min-width:0;
-  background:#292929;
-  border:1px solid #444;
-  border-radius:5px;
-  color:white;
-  padding:12px;
-  font-size:14px;
-}
+    #xgirlPagination button.active {
+      background: #e50914;
+      border-color: #e50914;
+    }
 
-.search-area button{
-  background:#ff287d;
-  color:white;
-  border:none;
-  border-radius:5px;
-  padding:0 16px;
-  font-weight:bold;
-  cursor:pointer;
-}
+    footer {
+      border-top: 1px solid #242424;
+      color: #888;
+      text-align: center;
+      padding: 25px 10px;
+      font-size: 12px;
+    }
 
-.main-nav{
-  display:flex;
-  align-items:center;
-  justify-content:space-around;
-  gap:15px;
-  padding:15px 12px;
-  background:#090909;
-  border-bottom:1px solid #292929;
-}
+    @media (max-width: 480px) {
+      header {
+        padding: 15px 12px;
+      }
 
-.main-nav a{
-  font-size:14px;
-  color:#ddd;
-  font-weight:bold;
-}
+      .logo {
+        font-size: 21px;
+      }
 
-.main-nav a.active,
-.main-nav a:hover{
-  color:#ff287d;
-}
+      nav {
+        gap: 12px;
+      }
 
-.promo{
-  margin:12px;
-  min-height:125px;
-  padding:20px;
-  border-radius:7px;
-  background:linear-gradient(110deg,#48112d,#171717 75%);
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-}
+      nav a {
+        font-size: 11px;
+      }
 
-.promo strong{
-  font-size:23px;
-  color:#ff287d;
-}
-
-.promo p{
-  margin:8px 0 0;
-  color:#ddd;
-  font-size:13px;
-  line-height:1.5;
-}
-
-.featured{
-  display:flex;
-  gap:13px;
-  overflow-x:auto;
-  padding:12px;
-  scrollbar-width:thin;
-}
-
-.featured-item{
-  flex:0 0 112px;
-  text-align:center;
-  cursor:pointer;
-}
-
-.featured-item img{
-  width:105px;
-  height:105px;
-  border-radius:50%;
-  object-fit:cover;
-  border:3px solid #ff287d;
-  background:#292929;
-}
-
-.featured-item p{
-  font-size:12px;
-  margin:7px 0;
-  color:#ddd;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.section-heading{
-  padding:12px 15px 0;
-  font-size:21px;
-  font-weight:bold;
-}
-
-.tabs{
-  display:flex;
-  overflow-x:auto;
-  gap:25px;
-  padding:17px 15px 12px;
-  white-space:nowrap;
-  border-bottom:1px solid #333;
-}
-
-.tabs button{
-  color:#ddd;
-  background:none;
-  border:none;
-  font-size:14px;
-  font-weight:bold;
-  padding:0 0 12px;
-  cursor:pointer;
-}
-
-.tabs button.active{
-  color:#ff287d;
-  border-bottom:3px solid #ff287d;
-}
-
-.filters{
-  display:flex;
-  gap:8px;
-  overflow-x:auto;
-  padding:13px 15px;
-}
-
-.filters button{
-  background:#292929;
-  border:1px solid #383838;
-  color:white;
-  padding:9px 14px;
-  border-radius:6px;
-  white-space:nowrap;
-  cursor:pointer;
-}
-
-.filters button.active{
-  background:#ff287d;
-  border-color:#ff287d;
-}
-
-#videoGrid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:5px;
-  padding:5px;
-  width:100%;
-}
-
-#videoGrid button{
-  display:block;
-  width:100%;
-  padding:0;
-  margin:0;
-  border:none;
-  background:transparent;
-  cursor:pointer;
-  overflow:hidden;
-}
-
-#videoGrid img{
-  display:block;
-  width:100%;
-  aspect-ratio:16/10;
-  object-fit:cover;
-  background:#292929;
-}
-
-#xgirlPagination{
-  display:flex;
-  justify-content:center;
-  flex-wrap:wrap;
-  gap:8px;
-  padding:20px 10px;
-}
-
-#xgirlPagination button{
-  padding:10px 14px;
-  color:white;
-  background:#292929;
-  border:1px solid #444;
-  border-radius:5px;
-  cursor:pointer;
-}
-
-#xgirlPagination button.active{
-  background:#ff287d;
-  border-color:#ff287d;
-}
-
-.premium-section{
-  margin:20px 12px;
-  padding:25px;
-  background:#202020;
-  border:1px solid #444;
-  border-radius:8px;
-  text-align:center;
-}
-
-.premium-section h2{color:#ff287d}
-
-.premium-section p{
-  color:#bbb;
-  font-size:14px;
-  line-height:1.6;
-}
-
-footer{
-  text-align:center;
-  padding:25px 12px;
-  color:#888;
-  border-top:1px solid #333;
-  font-size:12px;
-  line-height:1.7;
-}
-
-@media(max-width:480px){
-  .topbar{padding:0 12px}
-  .featured-item{flex-basis:100px}
-  .featured-item img{width:92px;height:92px}
-}
-</style>
+      main {
+        padding: 10px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-<header class="topbar" id="home">
+  <header>
+    <a class="logo" href="./index.html">X GIRL</a>
 
-  <a href="./index.html" class="logo" aria-label="X GIRL Home">
-    X<span>GIRL</span>
-  </a>
+    <nav>
+      <a href="#free-videos">FREE VIDEOS</a>
+      <a href="./premium.html">PREMIUM</a>
+    </nav>
+  </header>
 
-  <div class="top-actions">
-    <button
-      type="button"
-      id="searchFocusButton"
-      aria-label="Focus search"
-    >⌕</button>
-
-    <button
-      type="button"
-      id="menuButton"
-      aria-label="Open menu"
-      aria-expanded="false"
-      aria-controls="menuPanel"
-    >☰</button>
+  <div class="notice">
+    Adults only. All performers are 18 and above.
   </div>
 
-</header>
+  <main>
+    <section id="free-videos">
+      <div class="section-heading">FREE VIDEOS</div>
 
-<nav class="menu-panel" id="menuPanel" aria-label="More navigation">
-
-  <a href="#home">HOME</a>
-  <a href="#videos">FREE VIDEOS</a>
-  <a href="#premium">PREMIUM</a>
-  <a href="./dashboard.html" class="admin-link">ADMINISTRATION</a>
-
-</nav>
-
-<div class="search-area">
-  <input
-    id="searchInput"
-    type="search"
-    placeholder="Search videos..."
-    autocomplete="off"
-    aria-label="Search videos"
-  >
-
-  <button type="button" id="searchButton">SEARCH</button>
-</div>
-
-<nav class="main-nav" aria-label="Main navigation">
-  <a href="#home">HOME</a>
-  <a href="#videos" class="active">VIDEOS</a>
-  <a href="#premium">PREMIUM</a>
-</nav>
-
-<section class="promo">
-  <strong>X GIRL</strong>
-  <p>Discover and explore our video collection.</p>
-</section>
-
-<section aria-labelledby="featuredHeading">
-  <div class="section-heading" id="featuredHeading">
-    Featured Videos
-  </div>
-
-  <div class="featured" id="featuredVideos">
-    <p>Loading featured videos...</p>
-  </div>
-</section>
-
-<main>
-
-  <section id="videos">
-
-    <div class="section-heading">Explore Videos</div>
-
-    <div class="tabs">
-      <button class="active" type="button" data-main-tab="free">
-        Free Videos
-      </button>
-
-      <button type="button" data-main-tab="premium" id="premiumTab">
-        Premium Videos
-      </button>
-    </div>
-
-    <div class="filters">
-      <button class="active" type="button" data-filter="all">
-        All Videos
-      </button>
-
-      <button type="button" data-filter="popular">
-        Popular
-      </button>
-
-      <button type="button" data-filter="recent">
-        Latest
-      </button>
-    </div>
-
-    <div id="videoGrid" aria-live="polite">
-      <div style="grid-column:1/-1;padding:30px;text-align:center;">
-        Loading videos...
+      <div id="videoGallery">
+        <p>Loading videos...</p>
       </div>
-    </div>
 
-    <div id="xgirlPagination" aria-label="Video pages"></div>
+      <div id="xgirlPagination"></div>
+    </section>
+  </main>
 
-  </section>
+  <footer>
+    Adults only. All performers are 18 and above.
+    <br><br>
+    © X GIRL
+  </footer>
 
-  <section class="premium-section" id="premium">
-
-    <h2>PREMIUM VIDEOS</h2>
-
-    <p>
-      Premium membership is planned for a future release.
-      Payments and subscriptions are not currently active.
-    </p>
-
-  </section>
-
-</main>
-
-<footer>
-  <p>18+ ONLY. Adults-only platform.</p>
-  <p>© 2026 X GIRL. All rights reserved.</p>
-</footer>
-
-<script>
-const menuButton = document.getElementById("menuButton");
-const menuPanel = document.getElementById("menuPanel");
-
-function closeMenu() {
-  menuPanel.classList.remove("open");
-  menuButton.setAttribute("aria-expanded", "false");
-}
-
-menuButton.addEventListener("click", function () {
-  const opened = menuPanel.classList.toggle("open");
-  menuButton.setAttribute("aria-expanded", String(opened));
-});
-
-document.addEventListener("click", function (event) {
-  if (
-    !menuPanel.contains(event.target) &&
-    !menuButton.contains(event.target)
-  ) {
-    closeMenu();
-  }
-});
-
-menuPanel.querySelectorAll("a").forEach(function (link) {
-  link.addEventListener("click", closeMenu);
-});
-
-document.addEventListener("keydown", function (event) {
-  if (event.key === "Escape") closeMenu();
-});
-
-const searchInput = document.getElementById("searchInput");
-
-window.xgirlSearchQuery = "";
-
-function applyVideoSearch() {
-  window.xgirlSearchQuery = searchInput.value.trim().toLowerCase();
-
-  document.dispatchEvent(
-    new CustomEvent("xgirl:search-changed", {
-      detail: {
-        query: window.xgirlSearchQuery
-      }
-    })
-  );
-}
-
-searchInput.addEventListener("input", applyVideoSearch);
-
-document.getElementById("searchButton")
-  .addEventListener("click", applyVideoSearch);
-
-document.getElementById("searchFocusButton")
-  .addEventListener("click", function () {
-    searchInput.focus();
-    window.scrollTo({top: 0, behavior: "smooth"});
-  });
-
-document.querySelectorAll("[data-main-tab]").forEach(function (button) {
-  button.addEventListener("click", function () {
-    if (button.dataset.mainTab === "premium") {
-      document.getElementById("premium").scrollIntoView({
-        behavior: "smooth"
-      });
-    } else {
-      document.getElementById("videos").scrollIntoView({
-        behavior: "smooth"
-      });
-    }
-  });
-});
-</script>
-
-<script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/age-gate.js"></script>
+  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/player-loader.js"></script>
 
 </body>
 </html>
