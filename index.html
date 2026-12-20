@@ -2,217 +2,231 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090909">
-  <meta name="description" content="X GIRL — Adults only. All performers are 18 and above.">
-  <meta name="robots" content="index, follow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090909">
+<title>X GIRL</title>
 
-  <title>X GIRL</title>
+<style>
+* {
+  box-sizing: border-box;
+}
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+body {
+  margin: 0;
+  background: #090909;
+  color: white;
+  font-family: Arial, sans-serif;
+}
 
-    html {
-      scroll-behavior: smooth;
-    }
+header {
+  min-height: 68px;
+  padding: 14px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #090909;
+  border-bottom: 1px solid #292929;
+}
 
-    body {
-      margin: 0;
-      background: #090909;
-      color: #fff;
-      font-family: Arial, sans-serif;
-    }
+.logo {
+  color: white;
+  text-decoration: none;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: #090909;
-      border-bottom: 1px solid #242424;
-      padding: 18px 5%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
 
-    .logo {
-      color: #fff;
-      font-size: 25px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      text-decoration: none;
-    }
+nav a {
+  color: white;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: bold;
+}
 
-    nav {
-      display: flex;
-      gap: 22px;
-    }
+nav a:hover {
+  color: #e50914;
+}
 
-    nav a {
-      color: #fff;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: bold;
-    }
+.admin-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #444;
+  border-radius: 50%;
+  color: white;
+  font-size: 19px;
+  text-decoration: none;
+}
 
-    nav a:hover {
-      color: #e50914;
-    }
+.admin-icon:hover {
+  color: #e50914;
+  border-color: #e50914;
+}
 
-    .notice {
-      text-align: center;
-      color: #aaa;
-      font-size: 12px;
-      padding: 15px 10px;
-    }
+.notice {
+  padding: 13px;
+  text-align: center;
+  color: #aaa;
+  font-size: 12px;
+}
 
-    main {
-      width: 100%;
-      max-width: 1200px;
-      margin: auto;
-      padding: 15px;
-    }
+main {
+  width: 100%;
+  max-width: 1200px;
+  margin: auto;
+  padding: 16px;
+}
 
-    .section-heading {
-      font-size: 19px;
-      font-weight: bold;
-      margin: 15px 0 20px;
-    }
+.section-heading {
+  font-size: 19px;
+  font-weight: bold;
+  margin: 15px 0 20px;
+}
 
-    #videoGallery {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
+#videoGallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
 
-    .video-cover {
-      position: relative;
-      display: block;
-      width: 100%;
-      padding: 0;
-      border: 0;
-      background: #181818;
-      overflow: hidden;
-      aspect-ratio: 16 / 10;
-      cursor: pointer;
-      border-radius: 5px;
-    }
+.video-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: #1a1a1a;
+  cursor: pointer;
+}
 
-    .video-thumbnail {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+.video-thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
-    .video-play-icon {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 48px;
-      height: 48px;
-      display: grid;
-      place-items: center;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, .75);
-      color: white;
-      font-size: 22px;
-    }
+.video-play-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.75);
+  color: white;
+  font-size: 22px;
+}
 
-    #xgirlPagination {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 25px 0;
-    }
+#xgirlPagination {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 25px 0;
+}
 
-    #xgirlPagination button {
-      background: #202020;
-      color: white;
-      border: 1px solid #444;
-      padding: 9px 14px;
-      cursor: pointer;
-      border-radius: 4px;
-    }
+#xgirlPagination button {
+  padding: 9px 14px;
+  color: white;
+  background: #202020;
+  border: 1px solid #444;
+  border-radius: 4px;
+  cursor: pointer;
+}
 
-    #xgirlPagination button.active {
-      background: #e50914;
-      border-color: #e50914;
-    }
+#xgirlPagination button.active {
+  background: #e50914;
+  border-color: #e50914;
+}
 
-    footer {
-      border-top: 1px solid #242424;
-      color: #888;
-      text-align: center;
-      padding: 25px 10px;
-      font-size: 12px;
-    }
+footer {
+  padding: 25px 10px;
+  border-top: 1px solid #292929;
+  text-align: center;
+  color: #888;
+  font-size: 12px;
+}
 
-    @media (max-width: 480px) {
-      header {
-        padding: 15px 12px;
-      }
+@media (max-width: 480px) {
+  header {
+    padding: 12px;
+  }
 
-      .logo {
-        font-size: 21px;
-      }
+  .logo {
+    font-size: 21px;
+  }
 
-      nav {
-        gap: 12px;
-      }
+  nav {
+    gap: 12px;
+  }
 
-      nav a {
-        font-size: 11px;
-      }
+  nav a {
+    font-size: 11px;
+  }
 
-      main {
-        padding: 10px;
-      }
-    }
-  </style>
+  main {
+    padding: 10px;
+  }
+}
+</style>
 </head>
 
 <body>
 
-  <header>
-    <a class="logo" href="./index.html">X GIRL</a>
+<header>
+  <a class="logo" href="./index.html">X GIRL</a>
 
-    <nav>
-      <a href="#free-videos">FREE VIDEOS</a>
-      <a href="./premium.html">PREMIUM</a>
-    </nav>
-  </header>
+  <nav>
+    <a href="#free-videos">FREE VIDEOS</a>
+    <a href="./premium.html">PREMIUM</a>
+    <a class="admin-icon"
+       href="./admin-login.html"
+       aria-label="Administration"
+       title="Administration">⚙</a>
+  </nav>
+</header>
 
-  <div class="notice">
-    Adults only. All performers are 18 and above.
-  </div>
+<div class="notice">
+  Adults only. All performers are 18 and above.
+</div>
 
-  <main>
-    <section id="free-videos">
-      <div class="section-heading">FREE VIDEOS</div>
+<main>
+  <section id="free-videos">
+    <div class="section-heading">FREE VIDEOS</div>
 
-      <div id="videoGallery">
-        <p>Loading videos...</p>
-      </div>
+    <div id="videoGallery">
+      <p>Loading videos...</p>
+    </div>
 
-      <div id="xgirlPagination"></div>
-    </section>
-  </main>
+    <div id="xgirlPagination"></div>
+  </section>
+</main>
 
-  <footer>
-    Adults only. All performers are 18 and above.
-    <br><br>
-    © X GIRL
-  </footer>
+<footer>
+  Adults only. All performers are 18 and above.
+  <br><br>
+  © X GIRL
+</footer>
 
-  <script type="module" src="./js/age-gate.js"></script>
-  <script type="module" src="./js/main.js"></script>
-  <script type="module" src="./js/player-loader.js"></script>
+<script type="module" src="./js/age-gate.js"></script>
+<script type="module" src="./js/main.js"></script>
+<script type="module" src="./js/player-loader.js"></script>
 
 </body>
 </html>
