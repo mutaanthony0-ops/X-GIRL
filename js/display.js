@@ -1,9 +1,8 @@
 
 /* =========================================
    X GIRL — PUBLIC VIDEO GALLERY
-   Connected to videos.js
-   Automatic video covers
    Six videos per page
+   Two columns × three rows
 ========================================= */
 
 import { getVideos } from "./videos.js";
@@ -11,78 +10,76 @@ import { getVideos } from "./videos.js";
 const VIDEOS_PER_PAGE = 6;
 
 let allVideos = [];
-let currentVideos = [];
 let currentPage = 1;
 let currentFilter = "all";
 
-const gallery = document.getElementById("videoGallery");
-const pagination = document.getElementById("xgirlPagination");
-
-function escapeHTML(value = "") {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
+function getGallery() {
+  return document.getElementById("videoGallery");
 }
 
-function filterVideos() {
-  if (currentFilter === "popular") {
-    currentVideos = [...allVideos].sort(
-      (a, b) => (Number(b.views) || 0) - (Number(a.views) || 0)
-    );
-  } else if (currentFilter === "recent") {
-    currentVideos = [...allVideos].sort(
-      (a, b) => (Number(b.createdAt) || 0) -
-               (Number(a.createdAt) || 0)
-    );
-  } else {
-    currentVideos = [...allVideos];
-  }
+function getPagination() {
+  return document.getElementById("xgirlPagination");
+}
 
-  currentPage = 1;
-  renderVideos();
+function getThumbnail(video) {
+  return (
+    video.thumbnailURL ||
+    video.thumbnailUrl ||
+    video.coverURL ||
+    video.coverUrl ||
+    video.thumbnail ||
+    ""
+  );
+}
+
+function getVideoId(video) {
+  return video.id || video.key || "";
 }
 
 function createVideoCover(video) {
   const button = document.createElement("button");
-  button.type = "button";
   button.className = "video-cover";
-  button.setAttribute("aria-label", `Play ${video.title || "video"}`);
+  button.type = "button";
+  button.setAttribute("aria-label", "Play video");
 
   const image = document.createElement("img");
   image.className = "video-thumbnail";
-  image.alt = video.title || "Video cover";
+  image.alt = "Video cover";
   image.loading = "lazy";
 
-  const coverURL = video.thumbnailURL || "";
+  const thumbnail = getThumbnail(video);
 
-  if (coverURL) {
-    image.src = coverURL;
+  if (thumbnail) {
+    image.src = thumbnail;
   } else {
-    image.hidden = true;
+    image.style.display = "none";
   }
 
-  image.onerror = () => {
-    image.hidden = true;
-  };
+  image.addEventListener("error", () => {
+    image.style.display = "none";
+  });
 
-  const overlay = document.createElement("span");
-  overlay.className = "video-play-icon";
-  overlay.textContent = "▶";
+  const play = document.createElement("span");
+  play.className = "video-play-icon";
+  play.textContent = "▶";
 
-  button.append(image, overlay);
+  button.append(image, play);
 
   button.addEventListener("click", () => {
+    const videoURL = video.embedURL || video.videoURL || video.url;
+
+    if (!videoURL) {
+      console.error("This video has no playable URL.");
+      return;
+    }
+
     document.dispatchEvent(
       new CustomEvent("xgirl:play-approved-video", {
         detail: {
           video,
-          videoId: video.id,
-          videoURL: video.videoURL,
-          embedURL: video.embedURL
+          videoId: getVideoId(video),
+          videoURL,
+          embedURL: video.embedURL || videoURL
         }
       })
     );
@@ -91,116 +88,109 @@ function createVideoCover(video) {
   return button;
 }
 
-function renderVideos() {
-  if (!gallery) {
-    console.error("X GIRL: videoGallery element not found.");
-    return;
+function getFilteredVideos() {
+  if (currentFilter === "popular") {
+    return [...allVideos].sort(
+      (a, b) => (Number(b.views) || 0) - (Number(a.views) || 0)
+    );
   }
+
+  if (currentFilter === "recent") {
+    return [...allVideos].sort(
+      (a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)
+    );
+  }
+
+  return allVideos;
+}
+
+function renderPagination(totalPages) {
+  const pagination = getPagination();
+  if (!pagination) return;
+
+  pagination.replaceChildren();
+
+  if (totalPages <= 1) return;
+
+  for (let page = 1; page <= totalPages; page++) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = String(page);
+
+    if (page === currentPage) {
+      button.classList.add("active");
+      button.setAttribute("aria-current", "page");
+    }
+
+    button.addEventListener("click", () => {
+      currentPage = page;
+      renderVideos();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    pagination.appendChild(button);
+  }
+}
+
+function renderVideos() {
+  const gallery = getGallery();
+  if (!gallery) return;
 
   gallery.replaceChildren();
 
-  const start = (currentPage - 1) * VIDEOS_PER_PAGE;
-  const pageVideos = currentVideos.slice(
-    start,
-    start + VIDEOS_PER_PAGE
-  );
+  const videos = getFilteredVideos();
+  const totalPages = Math.ceil(videos.length / VIDEOS_PER_PAGE);
 
-  if (!pageVideos.length) {
-    gallery.innerHTML =
-      '<p class="gallery-empty">No videos available.</p>';
+  if (totalPages > 0 && currentPage > totalPages) {
+    currentPage = totalPages;
+  }
+
+  const start = (currentPage - 1) * VIDEOS_PER_PAGE;
+  const pageVideos = videos.slice(start, start + VIDEOS_PER_PAGE);
+
+  if (pageVideos.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "No published videos available yet.";
+    gallery.appendChild(message);
   } else {
     pageVideos.forEach(video => {
       gallery.appendChild(createVideoCover(video));
     });
   }
 
-  renderPagination();
-}
-
-function renderPagination() {
-  if (!pagination) return;
-
-  pagination.replaceChildren();
-
-  const totalPages = Math.ceil(
-    currentVideos.length / VIDEOS_PER_PAGE
-  );
-
-  if (totalPages <= 1) return;
-
-  const previous = document.createElement("button");
-  previous.type = "button";
-  previous.textContent = "Previous";
-  previous.disabled = currentPage === 1;
-
-  previous.addEventListener("click", () => {
-    if (currentPage > 1) {
-      currentPage--;
-      renderVideos();
-    }
-  });
-
-  pagination.appendChild(previous);
-
-  for (let page = 1; page <= totalPages; page++) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = String(page);
-    button.className = page === currentPage ? "active" : "";
-
-    button.addEventListener("click", () => {
-      currentPage = page;
-      renderVideos();
-    });
-
-    pagination.appendChild(button);
-  }
-
-  const next = document.createElement("button");
-  next.type = "button";
-  next.textContent = "Next";
-  next.disabled = currentPage === totalPages;
-
-  next.addEventListener("click", () => {
-    if (currentPage < totalPages) {
-      currentPage++;
-      renderVideos();
-    }
-  });
-
-  pagination.appendChild(next);
+  renderPagination(totalPages);
 }
 
 export async function displayVideos(videos = null) {
+  const gallery = getGallery();
+  if (!gallery) return;
+
   try {
     allVideos = Array.isArray(videos)
       ? videos
       : await getVideos();
 
-    filterVideos();
+    currentPage = 1;
+    renderVideos();
   } catch (error) {
     console.error("X GIRL gallery error:", error);
-
-    if (gallery) {
-      gallery.textContent = "Unable to load videos.";
-    }
+    gallery.textContent = "Unable to load videos. Please try again.";
   }
 }
 
 export function setVideoFilter(filter = "all") {
-  if (!["all", "popular", "recent"].includes(filter)) {
-    filter = "all";
-  }
+  currentFilter = ["all", "popular", "recent"].includes(filter)
+    ? filter
+    : "all";
 
-  currentFilter = filter;
-  filterVideos();
+  currentPage = 1;
+  renderVideos();
 }
 
-window.addEventListener("xgirl:content", event => {
-  const videos = event.detail?.videos;
-
-  if (Array.isArray(videos)) {
-    displayVideos(videos);
+document.addEventListener("xgirl:content", event => {
+  if (Array.isArray(event.detail?.videos)) {
+    displayVideos(event.detail.videos);
   }
 });
 
