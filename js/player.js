@@ -1,8 +1,9 @@
 
 /* =========================================
-   X GIRL — AUTOMATIC MULTI-HOST VIDEO PLAYER
-   DoodStream + other HTTPS video platforms
-   No fixed approved-domain requirement
+   X GIRL — CENTRAL MULTI-HOST VIDEO PLAYER
+   DoodStream-specific embed conversion
+   Other providers retain their original URLs
+   Partnerships remain separate
 ========================================= */
 
 import { recordVideoView } from "./videos.js";
@@ -26,13 +27,8 @@ const DOODSTREAM_HOSTS = new Set([
   "ds2play.com",
   "d000d.com",
   "d0o0d.com",
-  "dooood.com",
-  "playmogo.com"
+  "dooood.com"
 ]);
-
-// =========================================
-// HOST RECOGNITION
-// =========================================
 
 function cleanHostname(hostname) {
   return String(hostname || "")
@@ -44,13 +40,14 @@ function cleanHostname(hostname) {
 function isDoodStreamHost(hostname) {
   const host = cleanHostname(hostname);
 
-  return [...DOODSTREAM_HOSTS].some(domain =>
-    host === domain || host.endsWith("." + domain)
-  );
+  return DOODSTREAM_HOSTS.has(host) ||
+    [...DOODSTREAM_HOSTS].some(
+      domain => host.endsWith("." + domain)
+    );
 }
 
 // =========================================
-// AUTOMATIC VIDEO URL RECOGNITION
+// VIDEO URL RECOGNITION
 // =========================================
 
 export function getDoodStreamEmbedUrl(input) {
@@ -70,18 +67,17 @@ export function getDoodStreamEmbedUrl(input) {
     throw new Error("Video links must use HTTPS.");
   }
 
-  if (url.username || url.password || url.port) {
+  if (
+    url.username ||
+    url.password ||
+    url.port ||
+    !url.hostname.includes(".")
+  ) {
     throw new Error("This video link format is not supported.");
-  }
-
-  if (!url.hostname || !url.hostname.includes(".")) {
-    throw new Error("The video host is invalid.");
   }
 
   const host = cleanHostname(url.hostname);
 
-  // Convert only recognized DoodStream /e/ and /d/ links.
-  // Do not rewrite paths belonging to other platforms.
   if (isDoodStreamHost(host)) {
     const match = url.pathname.match(
       /^\/(e|d)\/([a-zA-Z0-9_-]+)\/?$/i
@@ -92,7 +88,6 @@ export function getDoodStreamEmbedUrl(input) {
     }
   }
 
-  // Preserve query parameters because some hosts need them.
   url.hash = "";
 
   return url.href;
@@ -124,7 +119,7 @@ function closePlayer() {
 }
 
 // =========================================
-// ERROR MESSAGE
+// ERROR PANEL
 // =========================================
 
 function showPlayerError(message, originalURL) {
@@ -145,9 +140,10 @@ function showPlayerError(message, originalURL) {
   panel.appendChild(description);
 
   const instruction = document.createElement("p");
+
   instruction.textContent =
-    "This hosting platform may not allow playback inside X GIRL.";
-  instruction.style.marginTop = "12px";
+    "The hosting platform may not support embedded playback.";
+
   panel.appendChild(instruction);
 
   if (originalURL) {
@@ -218,6 +214,7 @@ function openPlayer(video = {}) {
     `;
 
     const panel = document.createElement("div");
+
     panel.style.cssText = `
       width:min(500px,100%);
       color:white;
@@ -230,6 +227,7 @@ function openPlayer(video = {}) {
     );
 
     const closeButton = document.createElement("button");
+
     closeButton.type = "button";
     closeButton.textContent = "CLOSE";
 
@@ -306,7 +304,10 @@ function openPlayer(video = {}) {
 
   closeButton.type = "button";
   closeButton.textContent = "×";
-  closeButton.setAttribute("aria-label", "Close video player");
+  closeButton.setAttribute(
+    "aria-label",
+    "Close video player"
+  );
 
   closeButton.style.cssText = `
     position:absolute;
@@ -369,14 +370,16 @@ function openPlayer(video = {}) {
     "autoplay; fullscreen; encrypted-media; picture-in-picture";
 
   iframe.allowFullscreen = true;
-
   iframe.setAttribute("allowfullscreen", "");
 
   iframe.referrerPolicy =
     "strict-origin-when-cross-origin";
 
+  // An iframe load event does not prove that
+  // the hosting provider successfully played a video.
   iframe.addEventListener("load", () => {
-    loading.remove();
+    loading.textContent =
+      "If the video does not appear, use OPEN VIDEO HOST below.";
   });
 
   frameWrapper.appendChild(iframe);
@@ -393,7 +396,7 @@ function openPlayer(video = {}) {
   `;
 
   fallback.textContent =
-    "If playback is unavailable, open the video on its hosting platform.";
+    "If embedded playback is unavailable, open the video on its hosting platform.";
 
   const externalLink = document.createElement("a");
 
@@ -462,7 +465,6 @@ document.addEventListener(
   }
 );
 
-// Support older gallery code too.
 document.addEventListener(
   "xgirl:open-video",
   event => {
