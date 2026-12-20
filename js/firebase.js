@@ -1,6 +1,7 @@
 
 /* =====================================
    X GIRL — FIREBASE CONFIGURATION
+   Persistent Authentication
 ===================================== */
 
 import {
@@ -10,7 +11,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
 import {
-  getAuth
+  getAuth,
+  setPersistence,
+  browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
@@ -45,7 +48,6 @@ const firebaseConfig = {
    INITIALIZE FIREBASE
 ===================================== */
 
-// Reuse the existing default app if already initialized.
 const app = getApps().length
   ? getApp()
   : initializeApp(firebaseConfig);
@@ -59,6 +61,22 @@ const auth = getAuth(app);
 const database = getDatabase(app);
 
 const storage = getStorage(app);
+
+/* =====================================
+   AUTHENTICATION PERSISTENCE
+===================================== */
+
+const authPersistenceReady = setPersistence(
+  auth,
+  browserLocalPersistence
+).catch(error => {
+  console.error(
+    "X GIRL authentication persistence error:",
+    error
+  );
+
+  throw error;
+});
 
 /* =====================================
    GOOGLE ANALYTICS
@@ -101,5 +119,6 @@ export {
   database,
   storage,
   analytics,
-  analyticsReady
+  analyticsReady,
+  authPersistenceReady
 };
