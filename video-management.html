@@ -2,365 +2,198 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090909">
-<meta name="robots" content="noindex, nofollow">
-<title>X GIRL — Video Management</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <title>X GIRL — Video Management</title>
 
-<style>
-* {
-  box-sizing: border-box;
-}
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-body {
-  margin: 0;
-  padding: 18px;
-  background: #090909;
-  color: #fff;
-  font-family: Arial, sans-serif;
-}
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #090909;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
 
-.container {
-  width: 100%;
-  max-width: 950px;
-  margin: auto;
-}
+    .container {
+      width: 100%;
+      max-width: 950px;
+      margin: auto;
+    }
 
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid #292929;
-  padding-bottom: 15px;
-}
+    h1 {
+      color: #e50914;
+      font-size: 25px;
+    }
 
-h1 {
-  font-size: 23px;
-  margin: 0;
-}
+    .panel {
+      background: #151515;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 9px;
+    }
 
-h2 {
-  font-size: 19px;
-}
+    label {
+      display: block;
+      margin: 15px 0 7px;
+      color: #ccc;
+    }
 
-button, .back {
-  border: 0;
-  border-radius: 6px;
-  padding: 11px 15px;
-  background: #e50945;
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-  text-decoration: none;
-}
+    input, textarea, select {
+      width: 100%;
+      padding: 13px;
+      background: #222;
+      color: white;
+      border: 1px solid #444;
+      border-radius: 5px;
+    }
 
-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
 
-.back {
-  background: #292929;
-}
+    button {
+      padding: 11px 17px;
+      margin: 8px 5px 0 0;
+      background: #b00000;
+      color: white;
+      border: 0;
+      border-radius: 5px;
+      cursor: pointer;
+    }
 
-.status {
-  margin: 18px 0;
-  padding: 12px;
-  background: #171717;
-  border-radius: 7px;
-  color: #ccc;
-  overflow-wrap: anywhere;
-}
+    button:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
 
-.panel {
-  background: #141414;
-  border: 1px solid #292929;
-  border-radius: 9px;
-  padding: 16px;
-  margin: 18px 0;
-}
+    .managed-video {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #333;
+    }
 
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 15px 0;
-}
+    .managed-video img {
+      width: 125px;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #222;
+      border-radius: 5px;
+    }
 
-.tabs button {
-  background: #292929;
-}
+    .managed-video h3 {
+      flex: 1;
+      min-width: 120px;
+      font-size: 15px;
+    }
 
-.tabs button.active {
-  background: #e50945;
-}
+    #managementMessage {
+      margin-top: 15px;
+      color: #36cc78;
+    }
 
-input, textarea, select {
-  width: 100%;
-  padding: 13px;
-  margin: 7px 0 14px;
-  border: 1px solid #383838;
-  border-radius: 6px;
-  background: #090909;
-  color: white;
-  font-size: 15px;
-}
-
-input[type="file"] {
-  padding: 12px;
-  cursor: pointer;
-}
-
-textarea {
-  min-height: 95px;
-  resize: vertical;
-}
-
-label {
-  display: block;
-  color: #ccc;
-  font-size: 14px;
-}
-
-.cover-help {
-  color: #aaa;
-  font-size: 13px;
-  line-height: 1.5;
-  margin: 2px 0 12px;
-}
-
-#thumbnailPreview {
-  display: none;
-  width: 100%;
-  max-width: 420px;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  background: #252525;
-  border: 1px solid #444;
-  border-radius: 8px;
-  margin: 10px 0 16px;
-}
-
-.form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-.secondary {
-  background: #333;
-}
-
-.danger {
-  background: #9d1733;
-}
-
-.video-item {
-  border: 1px solid #303030;
-  border-radius: 8px;
-  padding: 12px;
-  margin: 12px 0;
-  display: grid;
-  grid-template-columns: 125px 1fr;
-  gap: 13px;
-  align-items: start;
-}
-
-.video-item img {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  border-radius: 5px;
-  background: #252525;
-}
-
-.video-item h3 {
-  margin: 0 0 8px;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-
-.video-item p {
-  color: #aaa;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
-.video-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.video-actions button {
-  padding: 9px 11px;
-  font-size: 12px;
-}
-
-.hidden {
-  display: none !important;
-}
-
-.empty {
-  color: #999;
-  text-align: center;
-  padding: 25px 10px;
-}
-
-.private-note {
-  color: #aaa;
-  font-size: 12px;
-  margin-top: -8px;
-  margin-bottom: 14px;
-}
-
-@media (max-width: 480px) {
-  body {
-    padding: 12px;
-  }
-
-  .video-item {
-    grid-template-columns: 95px 1fr;
-    gap: 10px;
-  }
-
-  .video-actions button {
-    padding: 8px;
-  }
-}
-</style>
+    .back-link {
+      color: white;
+      text-decoration: none;
+    }
+  </style>
 </head>
 
 <body>
-<div class="container">
 
-<header>
-  <h1>X GIRL — VIDEO MANAGEMENT</h1>
-  <a class="back" href="./dashboard.html">Dashboard</a>
-</header>
+  <main class="container">
 
-<div id="status" class="status" role="status" aria-live="polite">
-  Checking owner access...
-</div>
+    <a class="back-link" href="index.html">
+      ← Back to X GIRL
+    </a>
 
-<main id="managementContent" class="hidden">
+    <h1>X GIRL VIDEO MANAGEMENT</h1>
 
-  <div class="tabs">
-    <button id="addTab" class="active" type="button">ADD VIDEO</button>
-    <button id="allTab" type="button">ALL VIDEOS</button>
-    <button id="publishedTab" type="button">PUBLISHED</button>
-    <button id="unpublishedTab" type="button">UNPUBLISHED</button>
-  </div>
+    <section class="panel">
+      <h2>Add or Edit Video</h2>
 
-  <section id="formPanel" class="panel">
-    <h2 id="formHeading">Add New Video</h2>
+      <form id="videoForm">
 
-    <form id="videoForm">
-
-      <label for="title">Video title</label>
-      <input
-        id="title"
-        type="text"
-        required
-        placeholder="Enter video title"
-      >
-
-      <label for="videoURL">Video link</label>
-      <input
-        id="videoURL"
-        type="url"
-        required
-        placeholder="Paste your supported video link"
-      >
-
-      <label for="thumbnailFile">Cover image</label>
-
-      <p class="cover-help">
-        Choose a picture directly from your phone. Supported image formats
-        include JPG, PNG and WebP. Maximum file size: 10 MB.
-      </p>
-
-      <input
-        id="thumbnailFile"
-        type="file"
-        accept="image/*"
-      >
-
-      <img
-        id="thumbnailPreview"
-        alt="Selected video cover preview"
-      >
-
-      <input
-        id="thumbnailURL"
-        type="hidden"
-        value=""
-      >
-
-      <label for="category">Category</label>
-      <select id="category" required>
-        <option value="">Select category</option>
-        <option value="Entertainment">Entertainment</option>
-        <option value="Movies">Movies</option>
-        <option value="Music">Music</option>
-        <option value="Education">Education</option>
-        <option value="Lifestyle">Lifestyle</option>
-        <option value="Other">Other</option>
-      </select>
-
-      <label for="description">Video description</label>
-      <textarea
-        id="description"
-        placeholder="Write a description..."
-      ></textarea>
-
-      <label for="creatorName">Creator name</label>
-      <input
-        id="creatorName"
-        type="text"
-        placeholder="Creator name"
-      >
-
-      <label for="creatorEmail">Creator email (private)</label>
-      <input
-        id="creatorEmail"
-        type="email"
-        placeholder="Creator email address"
-      >
-
-      <p class="private-note">
-        Creator email is for owner records only and must never appear publicly.
-      </p>
-
-      <div class="form-actions">
-        <button id="saveButton" type="submit">SAVE VIDEO</button>
-
-        <button
-          id="cancelEditButton"
-          class="secondary hidden"
-          type="button"
+        <label for="title">Video Title</label>
+        <input
+          id="title"
+          type="text"
+          maxlength="200"
+          required
         >
-          CANCEL EDIT
+
+        <label for="videoURL">DoodStream Video Link</label>
+        <input
+          id="videoURL"
+          type="url"
+          placeholder="https://doodstream.com/e/..."
+          required
+        >
+
+        <label for="category">Category</label>
+        <input
+          id="category"
+          type="text"
+        >
+
+        <label for="description">Description</label>
+        <textarea id="description"></textarea>
+
+        <label for="creatorName">Creator Name</label>
+        <input
+          id="creatorName"
+          type="text"
+          value="X GIRL"
+        >
+
+        <label for="creatorEmail">Creator Email</label>
+        <input
+          id="creatorEmail"
+          type="email"
+        >
+
+        <p>
+          Video covers are retrieved from the hosting platform.
+          You do not need to upload a separate cover here.
+        </p>
+
+        <button id="saveVideo" type="submit">
+          Add Video
         </button>
+
+        <button id="cancelEdit" type="button">
+          Clear Form
+        </button>
+
+      </form>
+
+      <p id="managementMessage"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Published and Unpublished Videos</h2>
+
+      <button id="refreshVideos" type="button">
+        Refresh Videos
+      </button>
+
+      <div id="videoManagementList">
+        Loading videos...
       </div>
+    </section>
 
-    </form>
-  </section>
+  </main>
 
-  <section id="listPanel" class="panel hidden">
-    <h2 id="listHeading">All Videos</h2>
+  <script type="module" src="./js/video-management.js"></script>
 
-    <div id="videoList">
-      <p class="empty">Loading videos...</p>
-    </div>
-  </section>
-
-</main>
-</div>
-
-<script type="module" src="./js/video-management.js"></script>
 </body>
 </html>
