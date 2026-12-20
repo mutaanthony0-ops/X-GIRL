@@ -1,7 +1,7 @@
 
 /* =====================================
    X GIRL — OWNER DASHBOARD
-   Persistent Owner Authentication
+   Login Redirect and Logout Fix
 ===================================== */
 
 import {
@@ -10,23 +10,20 @@ import {
   logoutUser
 } from "./auth.js";
 
-import {
-  isOwner
-} from "./owner.js";
+import { isOwner } from "./owner.js";
 
 const status = document.getElementById("status");
 const dashboardContent = document.getElementById("dashboardContent");
 const logoutButton = document.getElementById("logoutButton");
 
-let logoutInProgress = false;
-let dashboardStarted = false;
-let authUnsubscribe = null;
+let started = false;
+let loggingOut = false;
 
-function showStatus(message, isError = false) {
+function showStatus(message, error = false) {
   if (!status) return;
 
   status.textContent = message;
-  status.style.color = isError ? "#ff7777" : "#ffffff";
+  status.style.color = error ? "#ff7777" : "#ffffff";
 }
 
 function hideDashboard() {
@@ -41,16 +38,14 @@ function showDashboard() {
   }
 }
 
-function showError(message) {
-  showStatus(message, true);
-  hideDashboard();
-}
-
 async function handleLogout() {
-  if (logoutInProgress) return;
+  if (loggingOut) return;
 
-  logoutInProgress = true;
-  logoutButton.disabled = true;
+  loggingOut = true;
+
+  if (logoutButton) {
+    logoutButton.disabled = true;
+  }
 
   showStatus("Signing out...");
   hideDashboard();
@@ -58,109 +53,83 @@ async function handleLogout() {
   try {
     await logoutUser();
 
-    showStatus("Successfully logged out. Redirecting...");
-
-    window.location.replace("./index.html");
+    window.location.replace("./login.html");
   } catch (error) {
     console.error("X GIRL logout error:", error);
 
-    showError("Logout failed: " + error.message);
+    showStatus(
+      "Logout failed: " + error.message,
+      true
+    );
 
-    logoutInProgress = false;
-    logoutButton.disabled = false;
+    loggingOut = false;
+
+    if (logoutButton) {
+      logoutButton.disabled = false;
+    }
   }
 }
 
-async function startDashboard() {
-  if (dashboardStarted) return;
+/* Attach logout BEFORE checking authentication. */
+if (logoutButton) {
+  logoutButton.addEventListener("click", handleLogout);
+}
 
-  dashboardStarted = true;
+async function startDashboard() {
+  if (started) return;
+  started = true;
 
   if (!status || !dashboardContent || !logoutButton) {
-    console.error(
-      "X GIRL Dashboard: Required HTML elements are missing."
-    );
+    console.error("Dashboard HTML elements are missing.");
     return;
   }
 
   hideDashboard();
-  showStatus("Connecting to Firebase authentication...");
+  showStatus("Checking owner session...");
 
   try {
-    showStatus("Restoring your owner session...");
-
     const user = await waitForAuth();
 
     if (!user) {
-      showError(
-        "No active account session. Please log in using the owner account."
-      );
+      showStatus("No active session. Redirecting to login...");
+      window.location.replace("./login.html");
       return;
     }
 
     if (!isOwner(user)) {
-      showError(
-        "Access denied. This account is not authorized to administer X GIRL."
-      );
+      showStatus("Access denied. Owner account required.", true);
+      window.location.replace("./login.html");
       return;
     }
 
-    showStatus(
-      "Owner verified. Welcome to X GIRL administration."
-    );
-
+    showStatus("Owner verified. Welcome to X GIRL.");
     showDashboard();
 
-    // Monitor future authentication changes.
-    authUnsubscribe = monitorUser(
+    monitorUser(
       currentUser => {
-        if (!currentUser) {
-          showError(
-            "Your session has ended. Please sign in again."
-          );
+        if (!currentUser || !isOwner(currentUser)) {
+          hideDashboard();
+          showStatus("Session ended. Returning to login...", true);
+          window.location.replace("./login.html");
           return;
         }
 
-        if (!isOwner(currentUser)) {
-          showError(
-            "Access denied. Owner account required."
-          );
-          return;
-        }
-
-        showStatus(
-          "Owner verified. Welcome to X GIRL administration."
-        );
-
+        showStatus("Owner verified. Welcome to X GIRL.");
         showDashboard();
       },
       error => {
-        console.error(
-          "X GIRL authentication monitoring error:",
-          error
-        );
-
-        showError(
-          "Authentication monitoring failed: " +
-          error.message
-        );
+        console.error("Authentication monitor error:", error);
+        hideDashboard();
+        showStatus("Authentication error: " + error.message, true);
       }
     );
 
-    logoutButton.addEventListener(
-      "click",
-      handleLogout
-    );
-
   } catch (error) {
-    console.error(
-      "X GIRL Dashboard initialization failed:",
-      error
-    );
+    console.error("Dashboard initialization error:", error);
 
-    showError(
-      "Dashboard initialization failed: " +
-      (error.message || "Unknown error.")
+    showStatus(
+      "Authentication error: " + error.message,
+      true
     );
   }
 }
