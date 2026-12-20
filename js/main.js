@@ -1,7 +1,7 @@
 
 /* =========================================
-   X GIRL — MAIN WEBSITE LOADER
-   Connects Firebase videos to public gallery
+   X GIRL — MAIN VIDEO LOADER
+   Firebase → Public Gallery
 ========================================= */
 
 import { getVideos } from "./videos.js";
@@ -14,30 +14,40 @@ export async function loadXGirlVideos() {
 
   loading = true;
 
+  const gallery = document.getElementById("videoGallery");
+
   try {
+    if (gallery) {
+      gallery.textContent = "Loading videos...";
+    }
+
     const videos = await getVideos();
 
     await displayVideos(videos);
 
-    document.dispatchEvent(
-      new CustomEvent("xgirl:content", {
-        detail: { videos }
-      })
-    );
-
     console.log(
-      `X GIRL: Loaded ${videos.length} published videos.`
+      `X GIRL: ${videos.length} published videos loaded.`
     );
 
-    return videos;
   } catch (error) {
     console.error("X GIRL video loading failed:", error);
-    return [];
+
+    if (gallery) {
+      gallery.textContent =
+        "Unable to load videos. Please try again later.";
+    }
+
   } finally {
     loading = false;
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    loadXGirlVideos,
+    { once: true }
+  );
+} else {
   loadXGirlVideos();
-});
+}
