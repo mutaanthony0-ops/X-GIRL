@@ -2,137 +2,122 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090909">
-<meta name="robots" content="noindex, nofollow">
-<title>X GIRL — Owner Login</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+  <meta name="robots" content="noindex, nofollow">
+  <title>X GIRL — Owner Login</title>
 
-<style>
-* {
-  box-sizing: border-box;
-}
+  <style>
+    * { box-sizing: border-box; }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #090909;
-  color: white;
-  font-family: Arial, sans-serif;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #090909;
+      color: white;
+      font-family: Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
 
-.login-box {
-  width: 100%;
-  max-width: 390px;
-  background: #151515;
-  border: 1px solid #333;
-  border-radius: 14px;
-  padding: 28px;
-}
+    .login-box {
+      width: 100%;
+      max-width: 390px;
+      background: #151515;
+      border: 1px solid #333;
+      border-radius: 14px;
+      padding: 28px;
+    }
 
-h1 {
-  text-align: center;
-  letter-spacing: 3px;
-}
+    h1 {
+      text-align: center;
+      letter-spacing: 3px;
+    }
 
-p {
-  color: #aaa;
-  text-align: center;
-}
+    p {
+      color: #aaa;
+      text-align: center;
+    }
 
-label {
-  display: block;
-  margin-top: 20px;
-  margin-bottom: 8px;
-}
+    label {
+      display: block;
+      margin-top: 20px;
+      margin-bottom: 8px;
+    }
 
-input {
-  width: 100%;
-  padding: 14px;
-  border-radius: 7px;
-  border: 1px solid #444;
-  background: #090909;
-  color: white;
-  font-size: 16px;
-}
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 7px;
+      border: 1px solid #444;
+      background: #090909;
+      color: white;
+      font-size: 16px;
+    }
 
-button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 24px;
-  background: white;
-  color: black;
-  border: none;
-  border-radius: 7px;
-  font-weight: bold;
-  font-size: 16px;
-  cursor: pointer;
-}
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 24px;
+      background: white;
+      color: black;
+      border: none;
+      border-radius: 7px;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+    }
 
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
 
-#message {
-  min-height: 24px;
-  margin-top: 18px;
-  color: #ffb3b3;
-  overflow-wrap: anywhere;
-}
-</style>
+    #message {
+      min-height: 24px;
+      margin-top: 18px;
+      overflow-wrap: anywhere;
+    }
+  </style>
 </head>
 
 <body>
-<main class="login-box">
-  <h1>X GIRL</h1>
-  <p>OWNER ADMINISTRATION</p>
+  <main class="login-box">
+    <h1>X GIRL</h1>
+    <p>OWNER ADMINISTRATION</p>
 
-  <form id="loginForm">
-    <label for="email">Owner Email</label>
-    <input
-      id="email"
-      name="email"
-      type="email"
-      autocomplete="username"
-      placeholder="Enter owner email"
-      required
-    >
+    <form id="loginForm">
+      <label for="email">Owner Email</label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        autocomplete="username"
+        placeholder="Enter owner email"
+        required
+      >
 
-    <label for="password">Password</label>
-    <input
-      id="password"
-      name="password"
-      type="password"
-      autocomplete="current-password"
-      placeholder="Enter your password"
-      required
-    >
+      <label for="password">Password</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        placeholder="Enter your password"
+        required
+      >
 
-    <button id="loginButton" type="submit">
-      LOGIN
-    </button>
-  </form>
+      <button id="loginButton" type="submit">LOGIN</button>
+    </form>
 
-  <p id="message" role="status" aria-live="polite">
-    Loading secure login...
-  </p>
-</main>
+    <p id="message" role="status" aria-live="polite">
+      Loading secure login...
+    </p>
+  </main>
 
-<script type="module">
-const message = document.getElementById("message");
-
-try {
-  await import("./js/login.js");
-  message.textContent = "Login ready. Enter your owner credentials.";
-} catch (error) {
-  message.textContent = "SCRIPT ERROR: " + error.message;
-  console.error("X GIRL login loading error:", error);
-}
-</script>
+  <script type="module" src="./js/login.js"></script>
 </body>
 </html>
