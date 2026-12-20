@@ -5,10 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#090909">
+<meta name="robots" content="noindex, nofollow">
 <title>X GIRL — Video Management</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -34,8 +37,14 @@ header {
   padding-bottom: 15px;
 }
 
-h1 { font-size: 23px; margin: 0; }
-h2 { font-size: 19px; }
+h1 {
+  font-size: 23px;
+  margin: 0;
+}
+
+h2 {
+  font-size: 19px;
+}
 
 button, .back {
   border: 0;
@@ -53,7 +62,9 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.back { background: #292929; }
+.back {
+  background: #292929;
+}
 
 .status {
   margin: 18px 0;
@@ -79,8 +90,13 @@ button:disabled {
   margin: 15px 0;
 }
 
-.tabs button { background: #292929; }
-.tabs button.active { background: #e50945; }
+.tabs button {
+  background: #292929;
+}
+
+.tabs button.active {
+  background: #e50945;
+}
 
 input, textarea, select {
   width: 100%;
@@ -91,6 +107,11 @@ input, textarea, select {
   background: #090909;
   color: white;
   font-size: 15px;
+}
+
+input[type="file"] {
+  padding: 12px;
+  cursor: pointer;
 }
 
 textarea {
@@ -104,34 +125,23 @@ label {
   font-size: 14px;
 }
 
-.cover-picker {
-  display: block;
-  width: 100%;
-  padding: 17px;
-  margin: 8px 0;
-  background: #292929;
-  border: 1px dashed #e50945;
-  text-align: center;
+.cover-help {
+  color: #aaa;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 2px 0 12px;
 }
-
-#thumbnailFile { display: none; }
 
 #thumbnailPreview {
   display: none;
   width: 100%;
   max-width: 420px;
-  max-height: 260px;
-  object-fit: contain;
-  margin: 12px 0;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #252525;
+  border: 1px solid #444;
   border-radius: 8px;
-  background: #090909;
-  border: 1px solid #383838;
-}
-
-.cover-help {
-  color: #999;
-  font-size: 12px;
-  line-height: 1.5;
+  margin: 10px 0 16px;
 }
 
 .form-actions {
@@ -140,8 +150,13 @@ label {
   gap: 9px;
 }
 
-.secondary { background: #333; }
-.danger { background: #9d1733; }
+.secondary {
+  background: #333;
+}
+
+.danger {
+  background: #9d1733;
+}
 
 .video-item {
   border: 1px solid #303030;
@@ -185,7 +200,9 @@ label {
   font-size: 12px;
 }
 
-.hidden { display: none !important; }
+.hidden {
+  display: none !important;
+}
 
 .empty {
   color: #999;
@@ -201,14 +218,18 @@ label {
 }
 
 @media (max-width: 480px) {
-  body { padding: 12px; }
+  body {
+    padding: 12px;
+  }
 
   .video-item {
     grid-template-columns: 95px 1fr;
     gap: 10px;
   }
 
-  .video-actions button { padding: 8px; }
+  .video-actions button {
+    padding: 8px;
+  }
 }
 </style>
 </head>
@@ -221,7 +242,7 @@ label {
   <a class="back" href="./dashboard.html">Dashboard</a>
 </header>
 
-<div id="status" class="status">
+<div id="status" class="status" role="status" aria-live="polite">
   Checking owner access...
 </div>
 
@@ -240,18 +261,27 @@ label {
     <form id="videoForm">
 
       <label for="title">Video title</label>
-      <input id="title" type="text" required
-        placeholder="Enter video title">
+      <input
+        id="title"
+        type="text"
+        required
+        placeholder="Enter video title"
+      >
 
-      <label for="videoURL">DoodStream video link</label>
-      <input id="videoURL" type="url" required
-        placeholder="https://doodstream.com/...">
+      <label for="videoURL">Video link</label>
+      <input
+        id="videoURL"
+        type="url"
+        required
+        placeholder="Paste your supported video link"
+      >
 
-      <label>Cover image</label>
+      <label for="thumbnailFile">Cover image</label>
 
-      <label for="thumbnailFile" class="cover-picker">
-        <span> <strong>CHOOSE COVER IMAGE FROM PHONE</strong></span>
-      </label>
+      <p class="cover-help">
+        Choose a picture directly from your phone. Supported image formats
+        include JPG, PNG and WebP. Maximum file size: 10 MB.
+      </p>
 
       <input
         id="thumbnailFile"
@@ -261,16 +291,14 @@ label {
 
       <img
         id="thumbnailPreview"
-        alt="Selected cover image preview"
+        alt="Selected video cover preview"
       >
 
-      <p class="cover-help">
-        Select an image from your phone gallery.
-        The selected image will be uploaded to Firebase Storage
-        when the video is saved.
-      </p>
-
-      <input id="thumbnailURL" type="hidden" value="">
+      <input
+        id="thumbnailURL"
+        type="hidden"
+        value=""
+      >
 
       <label for="category">Category</label>
       <select id="category" required>
@@ -284,16 +312,24 @@ label {
       </select>
 
       <label for="description">Video description</label>
-      <textarea id="description"
-        placeholder="Write a description..."></textarea>
+      <textarea
+        id="description"
+        placeholder="Write a description..."
+      ></textarea>
 
       <label for="creatorName">Creator name</label>
-      <input id="creatorName" type="text"
-        placeholder="Creator name">
+      <input
+        id="creatorName"
+        type="text"
+        placeholder="Creator name"
+      >
 
       <label for="creatorEmail">Creator email (private)</label>
-      <input id="creatorEmail" type="email"
-        placeholder="Creator email address">
+      <input
+        id="creatorEmail"
+        type="email"
+        placeholder="Creator email address"
+      >
 
       <p class="private-note">
         Creator email is for owner records only and must never appear publicly.
@@ -301,14 +337,22 @@ label {
 
       <div class="form-actions">
         <button id="saveButton" type="submit">SAVE VIDEO</button>
-        <button id="cancelEditButton" class="secondary hidden"
-          type="button">CANCEL EDIT</button>
+
+        <button
+          id="cancelEditButton"
+          class="secondary hidden"
+          type="button"
+        >
+          CANCEL EDIT
+        </button>
       </div>
+
     </form>
   </section>
 
   <section id="listPanel" class="panel hidden">
     <h2 id="listHeading">All Videos</h2>
+
     <div id="videoList">
       <p class="empty">Loading videos...</p>
     </div>
