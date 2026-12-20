@@ -1,9 +1,8 @@
 
 /* =========================================
-   X GIRL — VIDEO DATABASE & PLAYBACK
-   Central video-link recognition
-   Separate video hosting from cover images
-   DoodStream supported as a primary host
+   X GIRL — VIDEOS DATABASE
+   DoodStream video and cover integration
+   Firebase database connection
    Partnerships remain separate
 ========================================= */
 
@@ -19,11 +18,7 @@ import {
   runTransaction
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-// =========================================
-// DOODSTREAM HOSTS
-// =========================================
-
-const DOODSTREAM_HOSTS = new Set([
+const DOOD_HOSTS = new Set([
   "doodstream.com",
   "dood.stream",
   "dood.to",
@@ -41,27 +36,7 @@ const DOODSTREAM_HOSTS = new Set([
   "dooood.com"
 ]);
 
-function getCleanHostname(hostname) {
-  return String(hostname || "")
-    .toLowerCase()
-    .replace(/\.$/, "")
-    .replace(/^www\./, "");
-}
-
-function isDoodStreamHost(hostname) {
-  const host = getCleanHostname(hostname);
-
-  return DOODSTREAM_HOSTS.has(host) ||
-    [...DOODSTREAM_HOSTS].some(
-      domain => host.endsWith("." + domain)
-    );
-}
-
-// =========================================
-// OWNER SECURITY
-// =========================================
-
-function checkOwner() {
+function requireOwner() {
   const user = auth.currentUser;
 
   if (!user || user.uid !== OWNER_UID) {
@@ -71,97 +46,75 @@ function checkOwner() {
   return user;
 }
 
-// =========================================
-// VIDEO LINK RECOGNITION
-// =========================================
+function getHost(url) {
+  return url.hostname.toLowerCase().replace(/^www\./, "");
+}
 
 export function getVideoLinkDetails(videoURL) {
+  if (!videoURL || typeof videoURL !== "string") {
+    throw new Error("Video URL is required.");
+  }
+
+  const url = new URL(videoURL.trim());
+
   if (
-    typeof videoURL !== "string" ||
-    !videoURL.trim()
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port
   ) {
-    throw new Error("A video link is required.");
+    throw new Error("Please provide a valid HTTPS video link.");
   }
 
-  let url;
+  const host = getHost(url);
+  const isDood = DOOD_HOSTS.has(host);
 
-  try {
-    url = new URL(videoURL.trim());
-  } catch {
-    throw new Error("Please enter a valid video URL.");
-  }
+  const match = url.pathname.match(
+    /^\/(?:e|d)\/([a-zA-Z0-9_-]+)\/?$/
+  );
 
-  if (url.protocol !== "https:") {
-    throw new Error("Video links must use HTTPS.");
-  }
+  const fileCode = isDood && match ? match[1] : "";
 
-  if (url.username || url.password) {
-    throw new Error(
-      "Video links containing login credentials are not accepted."
-    );
-  }
-
-  if (url.port) {
-    throw new Error(
-      "Custom video link ports are not accepted."
-    );
-  }
-
-  if (!url.hostname || !url.hostname.includes(".")) {
-    throw new Error("The video link has an invalid host.");
+  if (isDood && !fileCode) {
+    throw new Error("Invalid DoodStream video link.");
   }
 
   url.hash = "";
 
   const originalURL = url.href;
-  const hostname = getCleanHostname(url.hostname);
 
-  const pathMatch = url.pathname.match(
-    /^\/(e|d)\/([a-zA-Z0-9_-]+)\/?$/i
-  );
-
-  let provider = "external";
-  let fileCode = "";
-  let linkType = "direct";
   let embedURL = originalURL;
 
-  if (isDoodStreamHost(hostname)) {
-    provider = "doodstream";
-  }
-
-  if (pathMatch) {
-    linkType = pathMatch[1].toLowerCase();
-    fileCode = pathMatch[2];
-
-    if (provider === "doodstream") {
-      const embed = new URL(originalURL);
-      embed.pathname = `/e/${fileCode}`;
-      embedURL = embed.href;
-    }
+  if (fileCode) {
+    const embed = new URL(originalURL);
+    embed.pathname = `/e/${fileCode}`;
+    embedURL = embed.href;
   }
 
   return {
-    provider,
+    provider: isDood ? "doodstream" : "external",
+    host,
     fileCode,
     originalURL,
-    embedURL,
-    host: hostname,
-    linkType
+    embedURL
   };
 }
 
-// Backward compatibility
-export function getDoodStreamDetails(videoURL) {
-  return getVideoLinkDetails(videoURL);
-}
+/* =========================================
+   DOODSTREAM COVER URL
+========================================= */
 
-export function getVideoEmbedUrl(videoURL) {
-  return getVideoLinkDetails(videoURL).embedURL;
-}
+export function getAutomaticCoverURL(videoURL) {
+  try {
+    const details = getVideoLinkDetails(videoURL);
 
-// =========================================
-// VIDEO DATA HELPERS
-// =========================================
+    if (!details.fileCode) return "";
+
+    return `https://img.doodcdn.io/thumbnails/${encodeURIComponent(details.fileCode)}.jpg`;
+  } catch {
+    return "";
+  }
+}
 
 function getStoredVideoURL(video) {
   return (
@@ -184,222 +137,48 @@ function getStoredThumbnail(video) {
   );
 }
 
-// =========================================
-// COVER IMAGE VALIDATION
-// =========================================
+function resolveThumbnail(video, videoURL) {
+  const saved = getStoredThumbnail(video);
 
-function validateThumbnailURL(value, videoURL = "") {
-  const text = typeof value === "string"
-    ? value.trim()
-    : "";
-
-  if (!text) return "";
-
-  let imageURL;
-
-  try {
-    imageURL = new URL(text);
-  } catch {
-    throw new Error(
-      "Please upload a valid cover image."
-    );
-  }
-
-  if (imageURL.protocol !== "https:") {
-    throw new Error(
-      "Cover images must use a secure HTTPS address."
-    );
-  }
-
-  if (imageURL.username || imageURL.password) {
-    throw new Error(
-      "Invalid cover image address."
-    );
-  }
-
-  if (imageURL.port) {
-    throw new Error(
-      "Custom cover image ports are not accepted."
-    );
-  }
-
-  imageURL.hash = "";
-
-  const cleanImageURL = imageURL.href;
-
-  if (videoURL) {
-    let video;
-
+  if (saved && /^https:\/\//i.test(saved)) {
     try {
-      video = new URL(videoURL);
-    } catch {
-      video = null;
-    }
-
-    if (video) {
-      const imageHost = getCleanHostname(
-        imageURL.hostname
-      );
-
-      const videoHost = getCleanHostname(
-        video.hostname
-      );
-
-      const imagePath = imageURL.pathname.match(
-        /^\/(e|d)\/([a-zA-Z0-9_-]+)\/?$/i
-      );
-
-      const videoPath = video.pathname.match(
-        /^\/(e|d)\/([a-zA-Z0-9_-]+)\/?$/i
-      );
-
-      const sameVideoPage =
-        cleanImageURL === video.href ||
-        (
-          imageHost === videoHost &&
-          imagePath &&
-          videoPath &&
-          imagePath[2] === videoPath[2]
-        );
-
-      if (sameVideoPage) {
-        throw new Error(
-          "The cover image cannot be the video link. " +
-          "Choose an image from your phone gallery."
-        );
+      const savedURL = new URL(saved);
+      if (savedURL.hostname !== new URL(videoURL).hostname ||
+          savedURL.pathname !== new URL(videoURL).pathname) {
+        return saved;
       }
-    }
+    } catch {}
   }
 
-  return cleanImageURL;
+  return getAutomaticCoverURL(videoURL);
 }
 
-// =========================================
-// NORMALIZE VIDEO RECORD
-// =========================================
-
 function normalizeVideo(id, video = {}) {
-  const storedURL = getStoredVideoURL(video);
+  const videoURL = getStoredVideoURL(video);
 
-  let details = null;
-
-  try {
-    details = getVideoLinkDetails(storedURL);
-  } catch {
-    // Keep invalid records visible to the owner.
-  }
-
-  let thumbnailURL = getStoredThumbnail(video);
+  let details = {};
 
   try {
-    thumbnailURL = validateThumbnailURL(
-      thumbnailURL,
-      details?.originalURL || storedURL
-    );
-  } catch {
-    thumbnailURL = "";
-  }
+    details = getVideoLinkDetails(videoURL);
+  } catch {}
 
   return {
     ...video,
     id,
-
-    videoURL:
-      details?.originalURL ||
-      storedURL,
-
-    thumbnailURL,
-
-    hostProvider:
-      details?.provider ||
-      video.hostProvider ||
-      "external",
-
-    fileCode:
-      details?.fileCode ||
-      video.fileCode ||
-      "",
-
-    embedURL:
-      details?.embedURL ||
-      video.embedURL ||
-      video.embedUrl ||
-      storedURL
+    videoURL: details.originalURL || videoURL,
+    embedURL: details.embedURL || videoURL,
+    thumbnailURL: resolveThumbnail(video, videoURL),
+    hostProvider: details.provider || video.hostProvider || "external",
+    fileCode: details.fileCode || video.fileCode || ""
   };
 }
 
-// =========================================
-// TEXT VALIDATION
-// =========================================
-
-function validateText(
-  value,
-  field,
-  required = false,
-  maxLength = 5000
-) {
-  const text = typeof value === "string"
-    ? value.trim()
-    : "";
-
-  if (required && !text) {
-    throw new Error(`${field} is required.`);
-  }
-
-  if (text.length > maxLength) {
-    throw new Error(`${field} is too long.`);
-  }
-
-  return text;
-}
-
-// =========================================
-// PUBLIC VIDEO RECORD
-// =========================================
-
-function buildPublicVideo(video) {
-  const details = getVideoLinkDetails(
-    getStoredVideoURL(video)
-  );
-
-  const thumbnailURL = validateThumbnailURL(
-    getStoredThumbnail(video),
-    details.originalURL
-  );
-
-  return {
-    title: video.title || "",
-    description: video.description || "",
-    category: video.category || "",
-
-    videoURL: details.originalURL,
-    embedURL: details.embedURL,
-
-    thumbnailURL,
-
-    hostProvider: details.provider,
-    fileCode: details.fileCode,
-
-    creatorName: video.creatorName || "X GIRL",
-
-    views: Number(video.views) || 0,
-    likes: Number(video.likes) || 0,
-
-    status: "published",
-    deleted: false,
-
-    createdAt: Number(video.createdAt) || Date.now()
-  };
-}
-
-// =========================================
-// PUBLIC VIDEO GALLERY
-// =========================================
+/* =========================================
+   PUBLIC VIDEO DATABASE
+========================================= */
 
 export async function getVideos() {
-  const snapshot = await get(
-    ref(database, "publicVideos")
-  );
+  const snapshot = await get(ref(database, "publicVideos"));
 
   if (!snapshot.exists()) return [];
 
@@ -415,10 +194,6 @@ export async function getVideos() {
     );
 }
 
-// =========================================
-// GET ONE PUBLIC VIDEO
-// =========================================
-
 export async function getVideoById(videoId) {
   if (!videoId) return null;
 
@@ -430,26 +205,21 @@ export async function getVideoById(videoId) {
 
   const video = snapshot.val();
 
-  if (
-    video.status !== "published" ||
-    video.deleted === true
-  ) {
+  if (video.status !== "published" || video.deleted === true) {
     return null;
   }
 
   return normalizeVideo(videoId, video);
 }
 
-// =========================================
-// OWNER VIDEO MANAGEMENT
-// =========================================
+/* =========================================
+   OWNER VIDEO MANAGEMENT
+========================================= */
 
 export async function getAllVideos() {
-  checkOwner();
+  requireOwner();
 
-  const snapshot = await get(
-    ref(database, "videos")
-  );
+  const snapshot = await get(ref(database, "videos"));
 
   if (!snapshot.exists()) return [];
 
@@ -461,363 +231,137 @@ export async function getAllVideos() {
     );
 }
 
-// =========================================
-// ADD VIDEO
-// =========================================
-
 export async function addVideo(videoData = {}) {
-  const owner = checkOwner();
+  const owner = requireOwner();
 
-  const title = validateText(
-    videoData.title,
-    "Video title",
-    true,
-    200
+  const title = String(videoData.title || "").trim();
+
+  if (!title) throw new Error("Video title is required.");
+
+  const details = getVideoLinkDetails(
+    videoData.videoURL || videoData.videoUrl
   );
 
-  const videoURL = validateText(
-    getStoredVideoURL(videoData),
-    "Video link",
-    true,
-    2000
-  );
-
-  const details = getVideoLinkDetails(videoURL);
-
-  const thumbnailURL = validateThumbnailURL(
-    getStoredThumbnail(videoData),
+  const thumbnailURL = resolveThumbnail(
+    videoData,
     details.originalURL
   );
 
-  const creatorEmail = validateText(
-    videoData.creatorEmail,
-    "Creator email",
-    false,
-    254
-  );
-
-  if (
-    creatorEmail &&
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(creatorEmail)
-  ) {
-    throw new Error(
-      "Please enter a valid creator email."
-    );
-  }
-
-  const videoRef = push(ref(database, "videos"));
-  const videoId = videoRef.key;
-
-  if (!videoId) {
-    throw new Error(
-      "Could not create a video record."
-    );
-  }
-
   const now = Date.now();
+  const videoRef = push(ref(database, "videos"));
 
-  const privateVideo = {
+  await set(videoRef, {
     title,
-
-    description: validateText(
-      videoData.description,
-      "Description",
-      false,
-      5000
-    ),
-
-    category: validateText(
-      videoData.category,
-      "Category",
-      false,
-      100
-    ),
-
+    description: videoData.description || "",
+    category: videoData.category || "",
     videoURL: details.originalURL,
     embedURL: details.embedURL,
-
     thumbnailURL,
-
     hostProvider: details.provider,
     fileCode: details.fileCode,
-
-    creatorName: validateText(
-      videoData.creatorName || "X GIRL",
-      "Creator name",
-      false,
-      150
-    ),
-
-    creatorEmail,
+    creatorName: videoData.creatorName || "X GIRL",
+    creatorEmail: videoData.creatorEmail || "",
     creatorId: owner.uid,
-
     views: 0,
     likes: 0,
-
     status: "pending",
     deleted: false,
-
     createdAt: now,
     updatedAt: now
-  };
+  });
 
-  await set(videoRef, privateVideo);
-
-  return videoId;
+  return videoRef.key;
 }
 
-// =========================================
-// PUBLISH VIDEO
-// =========================================
-
-export async function publishVideo(videoId) {
-  checkOwner();
-
-  if (!videoId) {
-    throw new Error("Video ID is required.");
-  }
-
-  const snapshot = await get(
-    ref(database, `videos/${videoId}`)
+function buildPublicVideo(video) {
+  const details = getVideoLinkDetails(
+    getStoredVideoURL(video)
   );
 
-  if (!snapshot.exists()) {
-    throw new Error("Video not found.");
-  }
+  return {
+    title: video.title || "",
+    description: video.description || "",
+    category: video.category || "",
+    videoURL: details.originalURL,
+    embedURL: details.embedURL,
+    thumbnailURL: resolveThumbnail(video, details.originalURL),
+    hostProvider: details.provider,
+    fileCode: details.fileCode,
+    creatorName: video.creatorName || "X GIRL",
+    views: Number(video.views) || 0,
+    likes: Number(video.likes) || 0,
+    status: "published",
+    deleted: false,
+    createdAt: Number(video.createdAt) || Date.now()
+  };
+}
+
+export async function publishVideo(videoId) {
+  requireOwner();
+
+  const snapshot = await get(ref(database, `videos/${videoId}`));
+
+  if (!snapshot.exists()) throw new Error("Video not found.");
 
   const video = snapshot.val();
 
   if (video.deleted === true) {
-    throw new Error(
-      "This video has been deleted."
-    );
+    throw new Error("This video has been deleted.");
   }
 
   const publicVideo = buildPublicVideo(video);
-  const now = Date.now();
 
   await update(ref(database), {
     [`videos/${videoId}/status`]: "published",
-    [`videos/${videoId}/hostProvider`]:
-      publicVideo.hostProvider,
-    [`videos/${videoId}/fileCode`]:
-      publicVideo.fileCode,
-    [`videos/${videoId}/embedURL`]:
-      publicVideo.embedURL,
-    [`videos/${videoId}/updatedAt`]: now,
+    [`videos/${videoId}/thumbnailURL`]: publicVideo.thumbnailURL,
+    [`videos/${videoId}/embedURL`]: publicVideo.embedURL,
+    [`videos/${videoId}/updatedAt`]: Date.now(),
     [`publicVideos/${videoId}`]: publicVideo
   });
 
   return true;
 }
 
-// =========================================
-// UPDATE VIDEO
-// =========================================
+export async function updateVideo(videoId, changes = {}) {
+  requireOwner();
 
-export async function updateVideo(
-  videoId,
-  changes = {}
-) {
-  checkOwner();
+  const snapshot = await get(ref(database, `videos/${videoId}`));
 
-  if (
-    !videoId ||
-    !changes ||
-    typeof changes !== "object" ||
-    Array.isArray(changes)
-  ) {
-    throw new Error(
-      "Video information is missing."
-    );
-  }
-
-  const videoRef = ref(
-    database,
-    `videos/${videoId}`
-  );
-
-  const snapshot = await get(videoRef);
-
-  if (!snapshot.exists()) {
-    throw new Error("Video not found.");
-  }
+  if (!snapshot.exists()) throw new Error("Video not found.");
 
   const existing = snapshot.val();
-  const safeChanges = {};
+  const updated = { ...existing, ...changes };
 
-  const allowedFields = [
-    "title",
-    "description",
-    "category",
-    "videoURL",
-    "thumbnailURL",
-    "creatorName",
-    "creatorEmail"
-  ];
+  const details = getVideoLinkDetails(
+    getStoredVideoURL(updated)
+  );
 
-  for (const field of allowedFields) {
-    if (
-      Object.prototype.hasOwnProperty.call(
-        changes,
-        field
-      )
-    ) {
-      safeChanges[field] = changes[field];
-    }
-  }
+  updated.videoURL = details.originalURL;
+  updated.embedURL = details.embedURL;
+  updated.hostProvider = details.provider;
+  updated.fileCode = details.fileCode;
+  updated.thumbnailURL = resolveThumbnail(
+    updated,
+    details.originalURL
+  );
+  updated.updatedAt = Date.now();
 
-  if (
-    "videoUrl" in changes &&
-    !("videoURL" in changes)
-  ) {
-    safeChanges.videoURL = changes.videoUrl;
-  }
-
-  if (
-    "thumbnailUrl" in changes &&
-    !("thumbnailURL" in changes)
-  ) {
-    safeChanges.thumbnailURL =
-      changes.thumbnailUrl;
-  }
-
-  if ("title" in safeChanges) {
-    safeChanges.title = validateText(
-      safeChanges.title,
-      "Video title",
-      true,
-      200
-    );
-  }
-
-  if ("description" in safeChanges) {
-    safeChanges.description = validateText(
-      safeChanges.description,
-      "Description",
-      false,
-      5000
-    );
-  }
-
-  if ("category" in safeChanges) {
-    safeChanges.category = validateText(
-      safeChanges.category,
-      "Category",
-      false,
-      100
-    );
-  }
-
-  let details;
-
-  if ("videoURL" in safeChanges) {
-    safeChanges.videoURL = validateText(
-      safeChanges.videoURL,
-      "Video link",
-      true,
-      2000
-    );
-
-    details = getVideoLinkDetails(
-      safeChanges.videoURL
-    );
-
-    safeChanges.videoURL = details.originalURL;
-
-  } else {
-    details = getVideoLinkDetails(
-      getStoredVideoURL(existing)
-    );
-  }
-
-  safeChanges.embedURL = details.embedURL;
-  safeChanges.hostProvider = details.provider;
-  safeChanges.fileCode = details.fileCode;
-
-  if ("thumbnailURL" in safeChanges) {
-    safeChanges.thumbnailURL =
-      validateThumbnailURL(
-        safeChanges.thumbnailURL,
-        details.originalURL
-      );
-  }
-
-  if ("creatorName" in safeChanges) {
-    safeChanges.creatorName = validateText(
-      safeChanges.creatorName,
-      "Creator name",
-      false,
-      150
-    );
-  }
-
-  if ("creatorEmail" in safeChanges) {
-    safeChanges.creatorEmail = validateText(
-      safeChanges.creatorEmail,
-      "Creator email",
-      false,
-      254
-    );
-
-    if (
-      safeChanges.creatorEmail &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-        safeChanges.creatorEmail
-      )
-    ) {
-      throw new Error(
-        "Please enter a valid creator email."
-      );
-    }
-  }
-
-  if (!Object.keys(safeChanges).length) {
-    throw new Error(
-      "No editable changes were provided."
-    );
-  }
-
-  safeChanges.updatedAt = Date.now();
-
-  const updatedVideo = {
-    ...existing,
-    ...safeChanges
+  const updates = {
+    [`videos/${videoId}`]: updated
   };
 
   if (existing.status === "published") {
-    const publicVideo =
-      buildPublicVideo(updatedVideo);
-
-    await update(ref(database), {
-      [`videos/${videoId}`]: updatedVideo,
-      [`publicVideos/${videoId}`]: publicVideo
-    });
-  } else {
-    await update(videoRef, safeChanges);
+    updates[`publicVideos/${videoId}`] =
+      buildPublicVideo(updated);
   }
+
+  await update(ref(database), updates);
 
   return true;
 }
 
-// =========================================
-// DELETE VIDEO
-// =========================================
-
 export async function deleteVideo(videoId) {
-  checkOwner();
-
-  if (!videoId) {
-    throw new Error("Video ID is required.");
-  }
-
-  const snapshot = await get(
-    ref(database, `videos/${videoId}`)
-  );
-
-  if (!snapshot.exists()) {
-    throw new Error("Video not found.");
-  }
+  requireOwner();
 
   await update(ref(database), {
     [`videos/${videoId}`]: null,
@@ -827,138 +371,76 @@ export async function deleteVideo(videoId) {
   return true;
 }
 
-// =========================================
-// MIGRATE PUBLISHED VIDEOS
-// =========================================
+/* =========================================
+   MIGRATE PUBLISHED VIDEOS
+========================================= */
 
 export async function migratePublishedVideos() {
-  checkOwner();
+  requireOwner();
 
-  const snapshot = await get(
-    ref(database, "videos")
-  );
+  const snapshot = await get(ref(database, "videos"));
 
   if (!snapshot.exists()) {
-    return {
-      migrated: 0,
-      skipped: 0,
-      message: "No videos were found to migrate."
-    };
+    return { migrated: 0, skipped: 0 };
   }
 
-  const records = snapshot.val();
-  const changes = {};
-
+  const updates = {};
   let migrated = 0;
   let skipped = 0;
 
-  for (const [videoId, video] of Object.entries(records)) {
+  for (const [id, video] of Object.entries(snapshot.val())) {
     if (
       !video ||
       video.status !== "published" ||
       video.deleted === true
-    ) {
-      continue;
-    }
+    ) continue;
 
     try {
-      changes[`publicVideos/${videoId}`] =
+      updates[`publicVideos/${id}`] =
         buildPublicVideo(video);
-
       migrated++;
-
-    } catch (error) {
+    } catch {
       skipped++;
-
-      console.warn(
-        `Video ${videoId} was not migrated:`,
-        error.message
-      );
     }
   }
 
-  if (migrated > 0) {
-    await update(ref(database), changes);
+  if (migrated) {
+    await update(ref(database), updates);
   }
 
-  return {
-    migrated,
-    skipped,
-    message:
-      `${migrated} video(s) migrated. ` +
-      `${skipped} video(s) skipped because their ` +
-      `video link or cover image is invalid.`
-  };
+  return { migrated, skipped };
 }
 
-// =========================================
-// RECORD VIDEO VIEW
-// =========================================
+/* =========================================
+   VIDEO VIEWS
+========================================= */
 
 export async function recordVideoView(videoId) {
   if (!videoId) return false;
 
   try {
     const result = await runTransaction(
-      ref(
-        database,
-        `publicVideos/${videoId}/views`
-      ),
+      ref(database, `publicVideos/${videoId}/views`),
       current => (Number(current) || 0) + 1
     );
 
-    if (!result.committed) return false;
-
-    try {
-      await runTransaction(
-        ref(database, `videos/${videoId}/views`),
-        current => (Number(current) || 0) + 1
-      );
-    } catch (error) {
-      console.warn(
-        "Private view counter update failed:",
-        error
-      );
-    }
-
-    return true;
-
+    return result.committed;
   } catch (error) {
-    console.warn(
-      "View counter update failed:",
-      error
-    );
-
+    console.error("Video view error:", error);
     return false;
   }
 }
 
-// =========================================
-// LIKE / UNLIKE VIDEO
-// =========================================
+/* =========================================
+   VIDEO LIKES
+========================================= */
 
 export async function likeVideo(videoId) {
-  if (!videoId) {
-    throw new Error("Video ID is required.");
-  }
-
   if (!auth.currentUser) {
-    throw new Error(
-      "Please log in to like videos."
-    );
-  }
-
-  const publicVideo =
-    await getVideoById(videoId);
-
-  if (!publicVideo) {
-    throw new Error(
-      "This video is unavailable."
-    );
+    throw new Error("Please log in to like videos.");
   }
 
   const uid = auth.currentUser.uid;
-
   const likeRef = ref(
     database,
     `videoLikes/${videoId}/${uid}`
@@ -970,47 +452,18 @@ export async function likeVideo(videoId) {
   );
 
   if (!result.committed) {
-    throw new Error(
-      "Could not update your like."
-    );
+    throw new Error("Unable to update like.");
   }
 
   const liked = result.snapshot.exists();
 
-  try {
-    await runTransaction(
-      ref(
-        database,
-        `publicVideos/${videoId}/likes`
-      ),
-      current => Math.max(
-        0,
-        (Number(current) || 0) +
-          (liked ? 1 : -1)
-      )
-    );
-  } catch (error) {
-    console.warn(
-      "Public like counter update failed:",
-      error
-    );
-  }
-
-  try {
-    await runTransaction(
-      ref(database, `videos/${videoId}/likes`),
-      current => Math.max(
-        0,
-        (Number(current) || 0) +
-          (liked ? 1 : -1)
-      )
-    );
-  } catch (error) {
-    console.warn(
-      "Private like counter update failed:",
-      error
-    );
-  }
+  await runTransaction(
+    ref(database, `publicVideos/${videoId}/likes`),
+    current => Math.max(
+      0,
+      (Number(current) || 0) + (liked ? 1 : -1)
+    )
+  );
 
   return liked;
 }
