@@ -1,190 +1,209 @@
 
-/* =====================================
-   X GIRL — VIDEO GALLERY DISPLAY
-   Connects gallery directly to player.js
-===================================== */
+/* =========================================
+   X GIRL — PUBLIC VIDEO GALLERY
+   Connected to videos.js
+   Automatic video covers
+   Six videos per page
+========================================= */
 
-function getThumbnail(video) {
-  const candidates = [
-    video.thumbnailURL,
-    video.thumbnailUrl,
-    video.coverURL,
-    video.coverUrl,
-    video.thumbnail
-  ];
+import { getVideos } from "./videos.js";
 
-  for (const candidate of candidates) {
-    if (typeof candidate !== "string" || !candidate.trim()) {
-      continue;
-    }
+const VIDEOS_PER_PAGE = 6;
 
-    try {
-      const url = new URL(candidate.trim());
+let allVideos = [];
+let currentVideos = [];
+let currentPage = 1;
+let currentFilter = "all";
 
-      if (url.protocol === "https:" || url.protocol === "http:") {
-        return url.href;
-      }
-    } catch {
-      // Try the next available thumbnail field.
-    }
-  }
+const gallery = document.getElementById("videoGallery");
+const pagination = document.getElementById("xgirlPagination");
 
-  return "";
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
 }
 
-function openVideo(video) {
-  if (!video || typeof video !== "object") {
-    console.error("X GIRL: Invalid video record.");
-    return;
-  }
-
-  const videoURL =
-    video.videoURL ||
-    video.videoUrl ||
-    video.embedURL ||
-    video.embedUrl ||
-    "";
-
-  if (!videoURL) {
-    console.error("X GIRL: Video URL is missing.", video);
-    return;
-  }
-
-  // This is the exact event listened for by player.js.
-  document.dispatchEvent(
-    new CustomEvent("xgirl:play-approved-video", {
-      detail: {
-        ...video,
-        videoURL
-      }
-    })
-  );
-}
-
-export function displayVideos(videos = []) {
-  const grid = document.getElementById("videoGrid");
-
-  if (!grid) {
-    console.error("X GIRL: Video grid not found.");
-    return;
-  }
-
-  grid.replaceChildren();
-
-  // Two columns and up to three rows per page.
-  grid.style.display = "grid";
-  grid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
-  grid.style.gap = "8px";
-  grid.style.padding = "5px";
-  grid.style.width = "100%";
-
-  if (!Array.isArray(videos) || videos.length === 0) {
-    const empty = document.createElement("p");
-
-    empty.textContent = "No videos available yet.";
-    empty.style.cssText = `
-      grid-column:1/-1;
-      text-align:center;
-      color:#aaa;
-      padding:30px 10px;
-    `;
-
-    grid.appendChild(empty);
-    return;
-  }
-
-  videos.slice(0, 6).forEach(video => {
-    if (!video || typeof video !== "object") return;
-
-    const cover = document.createElement("button");
-
-    cover.type = "button";
-    cover.setAttribute(
-      "aria-label",
-      "Play video: " + (video.title || "Untitled video")
+function filterVideos() {
+  if (currentFilter === "popular") {
+    currentVideos = [...allVideos].sort(
+      (a, b) => (Number(b.views) || 0) - (Number(a.views) || 0)
     );
+  } else if (currentFilter === "recent") {
+    currentVideos = [...allVideos].sort(
+      (a, b) => (Number(b.createdAt) || 0) -
+               (Number(a.createdAt) || 0)
+    );
+  } else {
+    currentVideos = [...allVideos];
+  }
 
-    cover.style.cssText = `
-      display:block;
-      position:relative;
-      width:100%;
-      min-width:0;
-      padding:0;
-      margin:0;
-      border:1px solid #292929;
-      border-radius:5px;
-      background:#151515;
-      cursor:pointer;
-      overflow:hidden;
-      text-align:left;
-    `;
+  currentPage = 1;
+  renderVideos();
+}
 
-    const image = document.createElement("img");
-    const placeholder = document.createElement("div");
+function createVideoCover(video) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "video-cover";
+  button.setAttribute("aria-label", `Play ${video.title || "video"}`);
 
-    const thumbnail = getThumbnail(video);
+  const image = document.createElement("img");
+  image.className = "video-thumbnail";
+  image.alt = video.title || "Video cover";
+  image.loading = "lazy";
 
-    image.alt = video.title || "Video cover";
-    image.loading = "lazy";
-    image.decoding = "async";
+  const coverURL = video.thumbnailURL || "";
 
-    image.style.cssText = `
-      display:${thumbnail ? "block" : "none"};
-      width:100%;
-      aspect-ratio:16/10;
-      object-fit:cover;
-      background:#191919;
-    `;
+  if (coverURL) {
+    image.src = coverURL;
+  } else {
+    image.hidden = true;
+  }
 
-    placeholder.textContent = "X GIRL";
+  image.onerror = () => {
+    image.hidden = true;
+  };
 
-    placeholder.style.cssText = `
-      display:${thumbnail ? "none" : "flex"};
-      width:100%;
-      aspect-ratio:16/10;
-      align-items:center;
-      justify-content:center;
-      background:#191919;
-      color:#777;
-      font-size:18px;
-      font-weight:bold;
-      letter-spacing:3px;
-    `;
+  const overlay = document.createElement("span");
+  overlay.className = "video-play-icon";
+  overlay.textContent = "▶";
 
-    if (thumbnail) {
-      image.src = thumbnail;
+  button.append(image, overlay);
 
-      image.addEventListener("error", () => {
-        image.style.display = "none";
-        placeholder.style.display = "flex";
-        image.removeAttribute("src");
-      }, { once: true });
+  button.addEventListener("click", () => {
+    document.dispatchEvent(
+      new CustomEvent("xgirl:play-approved-video", {
+        detail: {
+          video,
+          videoId: video.id,
+          videoURL: video.videoURL,
+          embedURL: video.embedURL
+        }
+      })
+    );
+  });
+
+  return button;
+}
+
+function renderVideos() {
+  if (!gallery) {
+    console.error("X GIRL: videoGallery element not found.");
+    return;
+  }
+
+  gallery.replaceChildren();
+
+  const start = (currentPage - 1) * VIDEOS_PER_PAGE;
+  const pageVideos = currentVideos.slice(
+    start,
+    start + VIDEOS_PER_PAGE
+  );
+
+  if (!pageVideos.length) {
+    gallery.innerHTML =
+      '<p class="gallery-empty">No videos available.</p>';
+  } else {
+    pageVideos.forEach(video => {
+      gallery.appendChild(createVideoCover(video));
+    });
+  }
+
+  renderPagination();
+}
+
+function renderPagination() {
+  if (!pagination) return;
+
+  pagination.replaceChildren();
+
+  const totalPages = Math.ceil(
+    currentVideos.length / VIDEOS_PER_PAGE
+  );
+
+  if (totalPages <= 1) return;
+
+  const previous = document.createElement("button");
+  previous.type = "button";
+  previous.textContent = "Previous";
+  previous.disabled = currentPage === 1;
+
+  previous.addEventListener("click", () => {
+    if (currentPage > 1) {
+      currentPage--;
+      renderVideos();
     }
+  });
 
-    const title = document.createElement("div");
+  pagination.appendChild(previous);
 
-    title.textContent = video.title || "Untitled video";
+  for (let page = 1; page <= totalPages; page++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = String(page);
+    button.className = page === currentPage ? "active" : "";
 
-    title.style.cssText = `
-      padding:7px;
-      color:#fff;
-      font-size:12px;
-      font-weight:600;
-      line-height:1.4;
-      overflow:hidden;
-      display:-webkit-box;
-      -webkit-line-clamp:2;
-      -webkit-box-orient:vertical;
-    `;
-
-    cover.append(image, placeholder, title);
-
-    cover.addEventListener("click", () => {
-      openVideo(video);
+    button.addEventListener("click", () => {
+      currentPage = page;
+      renderVideos();
     });
 
-    grid.appendChild(cover);
+    pagination.appendChild(button);
+  }
+
+  const next = document.createElement("button");
+  next.type = "button";
+  next.textContent = "Next";
+  next.disabled = currentPage === totalPages;
+
+  next.addEventListener("click", () => {
+    if (currentPage < totalPages) {
+      currentPage++;
+      renderVideos();
+    }
   });
+
+  pagination.appendChild(next);
 }
 
-export const renderVideos = displayVideos;
+export async function displayVideos(videos = null) {
+  try {
+    allVideos = Array.isArray(videos)
+      ? videos
+      : await getVideos();
+
+    filterVideos();
+  } catch (error) {
+    console.error("X GIRL gallery error:", error);
+
+    if (gallery) {
+      gallery.textContent = "Unable to load videos.";
+    }
+  }
+}
+
+export function setVideoFilter(filter = "all") {
+  if (!["all", "popular", "recent"].includes(filter)) {
+    filter = "all";
+  }
+
+  currentFilter = filter;
+  filterVideos();
+}
+
+window.addEventListener("xgirl:content", event => {
+  const videos = event.detail?.videos;
+
+  if (Array.isArray(videos)) {
+    displayVideos(videos);
+  }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  displayVideos();
+});
