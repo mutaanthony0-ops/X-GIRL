@@ -1,24 +1,13 @@
 
 /* =========================================
-   X GIRL — VIDEOS DATABASE
-   DoodStream video and cover integration
-   Firebase database connection
-   Partnerships remain separate
+   X GIRL — VIDEO PLAYER
+   DoodStream embed playback
+   Internal player modal
 ========================================= */
 
-import { auth, database } from "./firebase.js";
-import { OWNER_UID } from "./owner.js";
+import { recordVideoView } from "./videos.js";
 
-import {
-  ref,
-  get,
-  set,
-  update,
-  push,
-  runTransaction
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
-
-const DOOD_HOSTS = new Set([
+const HOSTS = new Set([
   "doodstream.com",
   "dood.stream",
   "dood.to",
@@ -36,434 +25,166 @@ const DOOD_HOSTS = new Set([
   "dooood.com"
 ]);
 
-function requireOwner() {
-  const user = auth.currentUser;
+let playerOverlay = null;
+let currentVideoId = null;
 
-  if (!user || user.uid !== OWNER_UID) {
-    throw new Error("Owner access required.");
-  }
-
-  return user;
-}
-
-function getHost(url) {
-  return url.hostname.toLowerCase().replace(/^www\./, "");
-}
-
-export function getVideoLinkDetails(videoURL) {
-  if (!videoURL || typeof videoURL !== "string") {
-    throw new Error("Video URL is required.");
-  }
-
-  const url = new URL(videoURL.trim());
-
-  if (
-    url.protocol !== "https:" ||
-    url.username ||
-    url.password ||
-    url.port
-  ) {
-    throw new Error("Please provide a valid HTTPS video link.");
-  }
-
-  const host = getHost(url);
-  const isDood = DOOD_HOSTS.has(host);
-
-  const match = url.pathname.match(
-    /^\/(?:e|d)\/([a-zA-Z0-9_-]+)\/?$/
-  );
-
-  const fileCode = isDood && match ? match[1] : "";
-
-  if (isDood && !fileCode) {
-    throw new Error("Invalid DoodStream video link.");
-  }
-
-  url.hash = "";
-
-  const originalURL = url.href;
-
-  let embedURL = originalURL;
-
-  if (fileCode) {
-    const embed = new URL(originalURL);
-    embed.pathname = `/e/${fileCode}`;
-    embedURL = embed.href;
-  }
-
-  return {
-    provider: isDood ? "doodstream" : "external",
-    host,
-    fileCode,
-    originalURL,
-    embedURL
-  };
-}
-
-/* =========================================
-   DOODSTREAM COVER URL
-========================================= */
-
-export function getAutomaticCoverURL(videoURL) {
+function getEmbedURL(input) {
   try {
-    const details = getVideoLinkDetails(videoURL);
+    const url = new URL(input);
 
-    if (!details.fileCode) return "";
+    if (url.protocol !== "https:") return null;
 
-    return `https://img.doodcdn.io/thumbnails/${encodeURIComponent(details.fileCode)}.jpg`;
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+
+    if (!HOSTS.has(host)) return null;
+
+    const match = url.pathname.match(/^\/(?:e|d)\/([a-zA-Z0-9]+)\/?$/);
+
+    if (!match) return null;
+
+    return `https://${host}/e/${match[1]}`;
   } catch {
-    return "";
-  }
-}
-
-function getStoredVideoURL(video) {
-  return (
-    video?.videoURL ||
-    video?.videoUrl ||
-    video?.embedURL ||
-    video?.embedUrl ||
-    ""
-  );
-}
-
-function getStoredThumbnail(video) {
-  return (
-    video?.thumbnailURL ||
-    video?.thumbnailUrl ||
-    video?.coverURL ||
-    video?.coverUrl ||
-    video?.thumbnail ||
-    ""
-  );
-}
-
-function resolveThumbnail(video, videoURL) {
-  const saved = getStoredThumbnail(video);
-
-  if (saved && /^https:\/\//i.test(saved)) {
-    try {
-      const savedURL = new URL(saved);
-      if (savedURL.hostname !== new URL(videoURL).hostname ||
-          savedURL.pathname !== new URL(videoURL).pathname) {
-        return saved;
-      }
-    } catch {}
-  }
-
-  return getAutomaticCoverURL(videoURL);
-}
-
-function normalizeVideo(id, video = {}) {
-  const videoURL = getStoredVideoURL(video);
-
-  let details = {};
-
-  try {
-    details = getVideoLinkDetails(videoURL);
-  } catch {}
-
-  return {
-    ...video,
-    id,
-    videoURL: details.originalURL || videoURL,
-    embedURL: details.embedURL || videoURL,
-    thumbnailURL: resolveThumbnail(video, videoURL),
-    hostProvider: details.provider || video.hostProvider || "external",
-    fileCode: details.fileCode || video.fileCode || ""
-  };
-}
-
-/* =========================================
-   PUBLIC VIDEO DATABASE
-========================================= */
-
-export async function getVideos() {
-  const snapshot = await get(ref(database, "publicVideos"));
-
-  if (!snapshot.exists()) return [];
-
-  return Object.entries(snapshot.val())
-    .map(([id, video]) => normalizeVideo(id, video))
-    .filter(video =>
-      video.status === "published" &&
-      video.deleted !== true
-    )
-    .sort((a, b) =>
-      (Number(b.createdAt) || 0) -
-      (Number(a.createdAt) || 0)
-    );
-}
-
-export async function getVideoById(videoId) {
-  if (!videoId) return null;
-
-  const snapshot = await get(
-    ref(database, `publicVideos/${videoId}`)
-  );
-
-  if (!snapshot.exists()) return null;
-
-  const video = snapshot.val();
-
-  if (video.status !== "published" || video.deleted === true) {
     return null;
   }
-
-  return normalizeVideo(videoId, video);
 }
 
-/* =========================================
-   OWNER VIDEO MANAGEMENT
-========================================= */
+function createPlayer() {
+  if (playerOverlay) return;
 
-export async function getAllVideos() {
-  requireOwner();
+  const overlay = document.createElement("div");
+  overlay.id = "xgirlPlayerOverlay";
 
-  const snapshot = await get(ref(database, "videos"));
-
-  if (!snapshot.exists()) return [];
-
-  return Object.entries(snapshot.val())
-    .map(([id, video]) => normalizeVideo(id, video))
-    .sort((a, b) =>
-      (Number(b.createdAt) || 0) -
-      (Number(a.createdAt) || 0)
-    );
-}
-
-export async function addVideo(videoData = {}) {
-  const owner = requireOwner();
-
-  const title = String(videoData.title || "").trim();
-
-  if (!title) throw new Error("Video title is required.");
-
-  const details = getVideoLinkDetails(
-    videoData.videoURL || videoData.videoUrl
-  );
-
-  const thumbnailURL = resolveThumbnail(
-    videoData,
-    details.originalURL
-  );
-
-  const now = Date.now();
-  const videoRef = push(ref(database, "videos"));
-
-  await set(videoRef, {
-    title,
-    description: videoData.description || "",
-    category: videoData.category || "",
-    videoURL: details.originalURL,
-    embedURL: details.embedURL,
-    thumbnailURL,
-    hostProvider: details.provider,
-    fileCode: details.fileCode,
-    creatorName: videoData.creatorName || "X GIRL",
-    creatorEmail: videoData.creatorEmail || "",
-    creatorId: owner.uid,
-    views: 0,
-    likes: 0,
-    status: "pending",
-    deleted: false,
-    createdAt: now,
-    updatedAt: now
+  Object.assign(overlay.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "99999",
+    display: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "rgba(0,0,0,.96)",
+    padding: "12px"
   });
 
-  return videoRef.key;
-}
+  const panel = document.createElement("div");
 
-function buildPublicVideo(video) {
-  const details = getVideoLinkDetails(
-    getStoredVideoURL(video)
-  );
-
-  return {
-    title: video.title || "",
-    description: video.description || "",
-    category: video.category || "",
-    videoURL: details.originalURL,
-    embedURL: details.embedURL,
-    thumbnailURL: resolveThumbnail(video, details.originalURL),
-    hostProvider: details.provider,
-    fileCode: details.fileCode,
-    creatorName: video.creatorName || "X GIRL",
-    views: Number(video.views) || 0,
-    likes: Number(video.likes) || 0,
-    status: "published",
-    deleted: false,
-    createdAt: Number(video.createdAt) || Date.now()
-  };
-}
-
-export async function publishVideo(videoId) {
-  requireOwner();
-
-  const snapshot = await get(ref(database, `videos/${videoId}`));
-
-  if (!snapshot.exists()) throw new Error("Video not found.");
-
-  const video = snapshot.val();
-
-  if (video.deleted === true) {
-    throw new Error("This video has been deleted.");
-  }
-
-  const publicVideo = buildPublicVideo(video);
-
-  await update(ref(database), {
-    [`videos/${videoId}/status`]: "published",
-    [`videos/${videoId}/thumbnailURL`]: publicVideo.thumbnailURL,
-    [`videos/${videoId}/embedURL`]: publicVideo.embedURL,
-    [`videos/${videoId}/updatedAt`]: Date.now(),
-    [`publicVideos/${videoId}`]: publicVideo
+  Object.assign(panel.style, {
+    position: "relative",
+    width: "100%",
+    maxWidth: "1000px",
+    background: "#000"
   });
 
-  return true;
-}
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "✕";
+  close.setAttribute("aria-label", "Close video");
 
-export async function updateVideo(videoId, changes = {}) {
-  requireOwner();
-
-  const snapshot = await get(ref(database, `videos/${videoId}`));
-
-  if (!snapshot.exists()) throw new Error("Video not found.");
-
-  const existing = snapshot.val();
-  const updated = { ...existing, ...changes };
-
-  const details = getVideoLinkDetails(
-    getStoredVideoURL(updated)
-  );
-
-  updated.videoURL = details.originalURL;
-  updated.embedURL = details.embedURL;
-  updated.hostProvider = details.provider;
-  updated.fileCode = details.fileCode;
-  updated.thumbnailURL = resolveThumbnail(
-    updated,
-    details.originalURL
-  );
-  updated.updatedAt = Date.now();
-
-  const updates = {
-    [`videos/${videoId}`]: updated
-  };
-
-  if (existing.status === "published") {
-    updates[`publicVideos/${videoId}`] =
-      buildPublicVideo(updated);
-  }
-
-  await update(ref(database), updates);
-
-  return true;
-}
-
-export async function deleteVideo(videoId) {
-  requireOwner();
-
-  await update(ref(database), {
-    [`videos/${videoId}`]: null,
-    [`publicVideos/${videoId}`]: null
+  Object.assign(close.style, {
+    position: "absolute",
+    top: "-42px",
+    right: "0",
+    background: "#e50914",
+    color: "#fff",
+    border: "0",
+    borderRadius: "4px",
+    padding: "10px 15px",
+    fontSize: "17px",
+    cursor: "pointer"
   });
 
-  return true;
+  const frame = document.createElement("iframe");
+  frame.id = "xgirlPlayerFrame";
+  frame.title = "X GIRL video player";
+  frame.allow = "autoplay; fullscreen; picture-in-picture";
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+
+  Object.assign(frame.style, {
+    display: "block",
+    width: "100%",
+    aspectRatio: "16 / 9",
+    border: "0",
+    background: "#000"
+  });
+
+  close.addEventListener("click", closePlayer);
+
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closePlayer();
+  });
+
+  panel.append(close, frame);
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+
+  playerOverlay = overlay;
 }
 
-/* =========================================
-   MIGRATE PUBLISHED VIDEOS
-========================================= */
+export async function openVideo(video, videoId = null, videoURL = null) {
+  const source = videoURL || video?.embedURL || video?.videoURL || video?.url;
+  const embedURL = getEmbedURL(source);
 
-export async function migratePublishedVideos() {
-  requireOwner();
-
-  const snapshot = await get(ref(database, "videos"));
-
-  if (!snapshot.exists()) {
-    return { migrated: 0, skipped: 0 };
+  if (!embedURL) {
+    console.error("Unsupported or invalid DoodStream video URL.");
+    return;
   }
 
-  const updates = {};
-  let migrated = 0;
-  let skipped = 0;
+  createPlayer();
 
-  for (const [id, video] of Object.entries(snapshot.val())) {
-    if (
-      !video ||
-      video.status !== "published" ||
-      video.deleted === true
-    ) continue;
+  const frame = document.getElementById("xgirlPlayerFrame");
 
+  currentVideoId = videoId || video?.id || null;
+
+  frame.src = embedURL;
+  playerOverlay.style.display = "flex";
+
+  document.body.style.overflow = "hidden";
+
+  if (currentVideoId) {
     try {
-      updates[`publicVideos/${id}`] =
-        buildPublicVideo(video);
-      migrated++;
-    } catch {
-      skipped++;
+      await recordVideoView(currentVideoId);
+    } catch (error) {
+      console.error("Could not record video view:", error);
     }
   }
-
-  if (migrated) {
-    await update(ref(database), updates);
-  }
-
-  return { migrated, skipped };
 }
 
-/* =========================================
-   VIDEO VIEWS
-========================================= */
+export function closePlayer() {
+  if (!playerOverlay) return;
 
-export async function recordVideoView(videoId) {
-  if (!videoId) return false;
+  const frame = document.getElementById("xgirlPlayerFrame");
 
-  try {
-    const result = await runTransaction(
-      ref(database, `publicVideos/${videoId}/views`),
-      current => (Number(current) || 0) + 1
-    );
+  frame.src = "about:blank";
+  playerOverlay.style.display = "none";
+  document.body.style.overflow = "";
 
-    return result.committed;
-  } catch (error) {
-    console.error("Video view error:", error);
-    return false;
-  }
+  currentVideoId = null;
 }
 
-/* =========================================
-   VIDEO LIKES
-========================================= */
+document.addEventListener("xgirl:play-approved-video", event => {
+  const detail = event.detail || {};
 
-export async function likeVideo(videoId) {
-  if (!auth.currentUser) {
-    throw new Error("Please log in to like videos.");
+  openVideo(
+    detail.video || {},
+    detail.videoId,
+    detail.embedURL || detail.videoURL
+  );
+});
+
+document.addEventListener("xgirl:open-video", event => {
+  const detail = event.detail || {};
+
+  openVideo(
+    detail.video || {},
+    detail.videoId,
+    detail.embedURL || detail.videoURL
+  );
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closePlayer();
   }
+});
 
-  const uid = auth.currentUser.uid;
-  const likeRef = ref(
-    database,
-    `videoLikes/${videoId}/${uid}`
-  );
-
-  const result = await runTransaction(
-    likeRef,
-    current => current ? null : true
-  );
-
-  if (!result.committed) {
-    throw new Error("Unable to update like.");
-  }
-
-  const liked = result.snapshot.exists();
-
-  await runTransaction(
-    ref(database, `publicVideos/${videoId}/likes`),
-    current => Math.max(
-      0,
-      (Number(current) || 0) + (liked ? 1 : -1)
-    )
-  );
-
-  return liked;
-}
+console.log("X GIRL internal video player initialized.");
