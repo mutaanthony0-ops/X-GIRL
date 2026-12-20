@@ -1,15 +1,21 @@
 
 /* =========================================
    X GIRL — OWNER VIDEO MANAGEMENT
-   Add / Edit / Publish / Delete / Migration
+   Gallery Cover Upload + Video Management
 ========================================= */
 
-import { auth } from "./firebase.js";
+import { auth, storage } from "./firebase.js";
 import { isOwner } from "./owner.js";
 
 import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+import {
+  ref,
+  uploadBytes,
+  getDownloadURL
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 import {
   getAllVideos,
@@ -43,6 +49,9 @@ const allTab = document.getElementById("allTab");
 const publishedTab = document.getElementById("publishedTab");
 const unpublishedTab = document.getElementById("unpublishedTab");
 
+const thumbnailFile = document.getElementById("thumbnailFile");
+const thumbnailPreview = document.getElementById("thumbnailPreview");
+
 const fields = {
   title: document.getElementById("title"),
   videoURL: document.getElementById("videoURL"),
@@ -68,12 +77,16 @@ const requiredElements = [
   allTab,
   publishedTab,
   unpublishedTab,
+  thumbnailFile,
+  thumbnailPreview,
   ...Object.values(fields)
 ];
 
 let allVideos = [];
 let editingVideoId = null;
 let currentFilter = "all";
+let selectedCoverFile = null;
+let previewObjectURL = null;
 let saving = false;
 let loading = false;
 let authorized = false;
@@ -83,19 +96,14 @@ let authorized = false;
 // =========================================
 
 function showStatus(message) {
-  if (status) {
-    status.textContent = String(message || "");
-  }
+  if (status) status.textContent = String(message || "");
 }
 
 function validURL(value, required = false) {
   const text = String(value || "").trim();
 
   if (!text) {
-    if (required) {
-      throw new Error("A URL is required.");
-    }
-
+    if (required) throw new Error("A URL is required.");
     return "";
   }
 
@@ -107,24 +115,11 @@ function validURL(value, required = false) {
     throw new Error("Please enter a valid URL.");
   }
 
-  if (
-    url.protocol !== "https:" &&
-    url.protocol !== "http:"
-  ) {
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
     throw new Error("Only HTTP and HTTPS links are accepted.");
   }
 
   return url.href;
-}
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[character]);
 }
 
 function requireOwner() {
@@ -138,18 +133,116 @@ function initializeElements() {
   const missing = requiredElements.filter(element => !element);
 
   if (missing.length) {
-    console.error(
-      "X GIRL video management is missing required HTML elements."
-    );
-
-    showStatus(
-      "Video management could not start. Some required HTML elements are missing."
-    );
-
+    console.error("X GIRL video management is missing HTML elements.");
+    showStatus("Management setup error. Check video-management.html.");
     return false;
   }
 
   return true;
+}
+
+// =========================================
+// COVER IMAGE PREVIEW
+// =========================================
+
+function clearPreviewObjectURL() {
+  if (previewObjectURL) {
+    URL.revokeObjectURL(previewObjectURL);
+    previewObjectURL = null;
+  }
+}
+
+function showCoverPreview(source) {
+  if (!thumbnailPreview) return;
+
+  if (!source) {
+    thumbnailPreview.removeAttribute("src");
+    thumbnailPreview.style.display = "none";
+    return;
+  }
+
+  thumbnailPreview.src = source;
+  thumbnailPreview.style.display = "block";
+}
+
+thumbnailFile?.addEventListener("change", () => {
+  const file = thumbnailFile.files?.[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    thumbnailFile.value = "";
+    selectedCoverFile = null;
+    showCoverPreview("");
+    showStatus("Please select an image file.");
+    return;
+  }
+
+  const maxSize = 10 * 1024 * 1024;
+
+  if (file.size > maxSize) {
+    thumbnailFile.value = "";
+    selectedCoverFile = null;
+    showCoverPreview("");
+    showStatus("Cover image is too large. Maximum size is 10 MB.");
+    return;
+  }
+
+  clearPreviewObjectURL();
+
+  selectedCoverFile = file;
+  previewObjectURL = URL.createObjectURL(file);
+
+  showCoverPreview(previewObjectURL);
+
+  showStatus("Cover selected: " + file.name);
+});
+
+// =========================================
+// UPLOAD COVER TO FIREBASE STORAGE
+// =========================================
+
+async function uploadCoverImage(file) {
+  requireOwner();
+
+  if (!file) {
+    throw new Error("Please select a cover image.");
+  }
+
+  if (!file.type.startsWith("image/")) {
+    throw new Error("The selected file is not an image.");
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error("Cover image must not exceed 10 MB.");
+  }
+
+  const safeName = file.name
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(-100);
+
+  const path =
+    "video-covers/" +
+    auth.currentUser.uid +
+    "/" +
+    Date.now() +
+    "_" +
+    safeName;
+
+  const storageReference = ref(storage, path);
+
+  showStatus("Uploading cover image to Firebase Storage...");
+
+  await uploadBytes(storageReference, file, {
+    contentType: file.type,
+    cacheControl: "public,max-age=31536000"
+  });
+
+  requireOwner();
+
+  const downloadURL = await getDownloadURL(storageReference);
+
+  return downloadURL;
 }
 
 // =========================================
@@ -175,9 +268,7 @@ migrateButton.style.cssText = `
   cursor:pointer;
 `;
 
-if (managementContent) {
-  managementContent.prepend(migrateButton);
-}
+managementContent?.prepend(migrateButton);
 
 // =========================================
 // AUTHENTICATION
@@ -185,13 +276,8 @@ if (managementContent) {
 
 function handleUnauthorized() {
   authorized = false;
-
-  if (managementContent) {
-    managementContent.classList.add("hidden");
-  }
-
+  managementContent?.classList.add("hidden");
   migrateButton.hidden = true;
-
   showStatus("Access denied. Owner account required.");
 }
 
@@ -204,11 +290,7 @@ onAuthStateChanged(
     }
 
     authorized = true;
-
-    if (managementContent) {
-      managementContent.classList.remove("hidden");
-    }
-
+    managementContent?.classList.remove("hidden");
     migrateButton.hidden = false;
 
     showStatus("Owner verified. Loading video management...");
@@ -223,7 +305,7 @@ onAuthStateChanged(
 );
 
 // =========================================
-// MIGRATE PUBLISHED VIDEOS
+// MIGRATION
 // =========================================
 
 migrateButton.addEventListener("click", async () => {
@@ -232,26 +314,21 @@ migrateButton.addEventListener("click", async () => {
 
     if (migrateButton.disabled) return;
 
-    const confirmed = confirm(
+    if (!confirm(
       "Copy all published videos into publicVideos? Original records will remain untouched."
-    );
-
-    if (!confirmed) return;
+    )) return;
 
     migrateButton.disabled = true;
     migrateButton.textContent = "MIGRATING...";
 
     const result = await migratePublishedVideos();
 
-    showStatus(
-      result?.message || "Video migration completed."
-    );
+    showStatus(result?.message || "Video migration completed.");
 
     await loadVideos();
 
   } catch (error) {
     console.error("Video migration failed:", error);
-
     showStatus("Migration failed: " + error.message);
 
   } finally {
@@ -289,10 +366,7 @@ async function loadVideos() {
     console.error("Video loading failed:", error);
 
     allVideos = [];
-
-    if (videoList) {
-      videoList.replaceChildren();
-    }
+    videoList?.replaceChildren();
 
     showStatus("Could not load videos: " + error.message);
 
@@ -340,7 +414,6 @@ function renderVideos() {
     const empty = document.createElement("p");
     empty.className = "empty";
     empty.textContent = "No videos found in this section.";
-
     videoList.appendChild(empty);
     return;
   }
@@ -349,18 +422,7 @@ function renderVideos() {
     const item = document.createElement("article");
     item.className = "video-item";
 
-    const thumbnailURL = (() => {
-      try {
-        return validURL(
-          video.thumbnailURL || video.thumbnail || ""
-        );
-      } catch {
-        return "";
-      }
-    })();
-
     const image = document.createElement("img");
-
     image.alt = video.title || "X GIRL video thumbnail";
     image.loading = "lazy";
 
@@ -374,12 +436,11 @@ function renderVideos() {
       border-radius:7px;
     `;
 
+    const thumbnailURL = video.thumbnailURL || video.thumbnail || "";
+
     if (thumbnailURL) {
       image.src = thumbnailURL;
-
       image.addEventListener("error", () => {
-        image.removeAttribute("src");
-        image.alt = "Thumbnail unavailable";
         image.style.visibility = "hidden";
       }, { once: true });
     } else {
@@ -392,19 +453,14 @@ function renderVideos() {
     title.textContent = video.title || "Untitled video";
 
     const category = document.createElement("p");
-    category.textContent =
-      "Category: " + (video.category || "Not specified");
+    category.textContent = "Category: " + (video.category || "Not specified");
 
     const creator = document.createElement("p");
-    creator.textContent =
-      "Creator: " + (video.creatorName || "Not specified");
+    creator.textContent = "Creator: " + (video.creatorName || "Not specified");
 
     const state = document.createElement("p");
     const published = video.status === "published";
-
-    state.textContent = published
-      ? "Status: PUBLISHED"
-      : "Status: UNPUBLISHED";
+    state.textContent = published ? "Status: PUBLISHED" : "Status: UNPUBLISHED";
 
     const description = document.createElement("p");
     description.textContent = video.description || "";
@@ -414,50 +470,31 @@ function renderVideos() {
 
     function createActionButton(label, action, extraClass = "") {
       const button = document.createElement("button");
-
       button.type = "button";
       button.textContent = label;
       button.dataset.action = action;
       button.dataset.id = String(video.id || "");
 
-      if (extraClass) {
-        button.className = extraClass;
-      }
+      if (extraClass) button.className = extraClass;
 
       return button;
     }
 
-    actions.appendChild(
-      createActionButton("EDIT", "edit")
-    );
+    actions.appendChild(createActionButton("EDIT", "edit"));
 
     if (published) {
       const publishedLabel = document.createElement("span");
-
       publishedLabel.textContent = "PUBLISHED";
       publishedLabel.style.cssText =
         "color:#70d990;font-size:12px;padding:9px;";
-
       actions.appendChild(publishedLabel);
     } else {
-      actions.appendChild(
-        createActionButton("PUBLISH", "publish")
-      );
+      actions.appendChild(createActionButton("PUBLISH", "publish"));
     }
 
-    actions.appendChild(
-      createActionButton("DELETE", "delete", "danger")
-    );
+    actions.appendChild(createActionButton("DELETE", "delete", "danger"));
 
-    content.append(
-      title,
-      category,
-      creator,
-      state,
-      description,
-      actions
-    );
-
+    content.append(title, category, creator, state, description, actions);
     item.append(image, content);
     videoList.appendChild(item);
   });
@@ -468,25 +505,17 @@ function renderVideos() {
 // =========================================
 
 function setActiveTab(activeButton) {
-  [
-    addTab,
-    allTab,
-    publishedTab,
-    unpublishedTab
-  ].forEach(button => {
-    if (button) button.classList.remove("active");
+  [addTab, allTab, publishedTab, unpublishedTab].forEach(button => {
+    button?.classList.remove("active");
   });
 
-  if (activeButton) {
-    activeButton.classList.add("active");
-  }
+  activeButton?.classList.add("active");
 }
 
 addTab?.addEventListener("click", () => {
   if (!authorized) return;
 
   setActiveTab(addTab);
-
   formPanel.classList.remove("hidden");
   listPanel.classList.add("hidden");
 
@@ -509,14 +538,12 @@ function showList(filter, heading, button) {
   if (!authorized) return;
 
   currentFilter = filter;
-
   setActiveTab(button);
 
   formPanel.classList.add("hidden");
   listPanel.classList.remove("hidden");
 
   listHeading.textContent = heading;
-
   renderVideos();
 }
 
@@ -527,13 +554,19 @@ function showList(filter, heading, button) {
 function resetForm() {
   if (!videoForm) return;
 
+  clearPreviewObjectURL();
+
   videoForm.reset();
+
+  selectedCoverFile = null;
+  thumbnailFile.value = "";
+
+  showCoverPreview("");
 
   editingVideoId = null;
 
   formHeading.textContent = "Add New Video";
   saveButton.textContent = "SAVE VIDEO";
-
   cancelEditButton.classList.add("hidden");
 }
 
@@ -553,15 +586,20 @@ function editVideo(videoId) {
     return;
   }
 
+  resetForm();
+
   editingVideoId = videoId;
 
   fields.title.value = video.title || "";
+  fields.videoURL.value = video.videoURL || video.videoUrl || "";
 
-  fields.videoURL.value =
-    video.videoURL || video.videoUrl || "";
+  const existingThumbnail = video.thumbnailURL || video.thumbnail || "";
 
-  fields.thumbnailURL.value =
-    video.thumbnailURL || video.thumbnail || "";
+  fields.thumbnailURL.value = existingThumbnail;
+
+  if (existingThumbnail) {
+    showCoverPreview(existingThumbnail);
+  }
 
   fields.category.value = video.category || "";
   fields.description.value = video.description || "";
@@ -574,7 +612,6 @@ function editVideo(videoId) {
       : "Edit Video";
 
   saveButton.textContent = "UPDATE VIDEO";
-
   cancelEditButton.classList.remove("hidden");
 
   formPanel.classList.remove("hidden");
@@ -582,10 +619,7 @@ function editVideo(videoId) {
 
   setActiveTab(addTab);
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 
   showStatus("Editing: " + (video.title || "Untitled video"));
 }
@@ -599,7 +633,6 @@ cancelEditButton?.addEventListener("click", () => {
   listPanel.classList.add("hidden");
 
   setActiveTab(addTab);
-
   showStatus("Editing cancelled.");
 });
 
@@ -618,18 +651,15 @@ videoForm?.addEventListener("submit", async event => {
     const videoData = {
       title: fields.title.value.trim(),
       videoURL: validURL(fields.videoURL.value, true),
-      thumbnailURL: validURL(fields.thumbnailURL.value, true),
+      thumbnailURL: fields.thumbnailURL.value.trim(),
       category: fields.category.value.trim(),
       description: fields.description.value.trim(),
       creatorName: fields.creatorName.value.trim(),
       creatorEmail: fields.creatorEmail.value.trim()
     };
 
-    if (
-      !videoData.title ||
-      !videoData.category
-    ) {
-      throw new Error("Please complete all required fields.");
+    if (!videoData.title || !videoData.category) {
+      throw new Error("Please complete the title and category.");
     }
 
     if (
@@ -639,23 +669,31 @@ videoForm?.addEventListener("submit", async event => {
       throw new Error("Please enter a valid creator email address.");
     }
 
+    if (!selectedCoverFile && !videoData.thumbnailURL) {
+      throw new Error("Please choose a cover image from your phone.");
+    }
+
     saving = true;
     saveButton.disabled = true;
 
-    showStatus(
-      editingVideoId ? "Updating video..." : "Saving video..."
-    );
+    if (selectedCoverFile) {
+      videoData.thumbnailURL = await uploadCoverImage(selectedCoverFile);
+    }
+
+    requireOwner();
+
+    if (!videoData.thumbnailURL) {
+      throw new Error("Cover image URL is missing.");
+    }
+
+    showStatus(editingVideoId ? "Updating video..." : "Saving video...");
 
     if (editingVideoId) {
       await updateVideo(editingVideoId, videoData);
-
       showStatus("Video updated successfully.");
     } else {
       await addVideo(videoData);
-
-      showStatus(
-        "Video saved successfully. It is currently unpublished."
-      );
+      showStatus("Video saved successfully. It is currently unpublished.");
     }
 
     resetForm();
@@ -667,15 +705,11 @@ videoForm?.addEventListener("submit", async event => {
 
   } catch (error) {
     console.error("Video save failed:", error);
-
     showStatus("Save failed: " + error.message);
 
   } finally {
     saving = false;
-
-    if (saveButton) {
-      saveButton.disabled = false;
-    }
+    saveButton.disabled = false;
   }
 });
 
@@ -694,9 +728,7 @@ videoList?.addEventListener("click", async event => {
     const action = button.dataset.action;
     const videoId = button.dataset.id;
 
-    if (!videoId) {
-      throw new Error("Video ID is missing.");
-    }
+    if (!videoId) throw new Error("Video ID is missing.");
 
     if (action === "edit") {
       editVideo(videoId);
@@ -707,44 +739,32 @@ videoList?.addEventListener("click", async event => {
       String(item.id) === String(videoId)
     );
 
-    if (!video) {
-      throw new Error("Video not found.");
-    }
+    if (!video) throw new Error("Video not found.");
 
     if (action === "publish") {
-      if (!confirm("Publish this video so visitors can see it?")) {
-        return;
-      }
+      if (!confirm("Publish this video so visitors can see it?")) return;
 
       button.disabled = true;
-
       await publishVideo(videoId);
 
       showStatus("Video published successfully.");
-
       await loadVideos();
       return;
     }
 
     if (action === "delete") {
-      if (!confirm("Permanently delete this video?")) {
-        return;
-      }
+      if (!confirm("Permanently delete this video?")) return;
 
       button.disabled = true;
-
       await deleteVideo(videoId);
 
       showStatus("Video deleted successfully.");
-
       await loadVideos();
     }
 
   } catch (error) {
     console.error("Video action failed:", error);
-
     showStatus("Action failed: " + error.message);
-
     button.disabled = false;
   }
 });
