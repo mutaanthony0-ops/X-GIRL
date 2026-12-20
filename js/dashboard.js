@@ -1,7 +1,18 @@
 
 /* =====================================
    X GIRL — OWNER DASHBOARD
+   Persistent Owner Authentication
 ===================================== */
+
+import {
+  waitForAuth,
+  monitorUser,
+  logoutUser
+} from "./auth.js";
+
+import {
+  isOwner
+} from "./owner.js";
 
 const status = document.getElementById("status");
 const dashboardContent = document.getElementById("dashboardContent");
@@ -9,6 +20,7 @@ const logoutButton = document.getElementById("logoutButton");
 
 let logoutInProgress = false;
 let dashboardStarted = false;
+let authUnsubscribe = null;
 
 function showStatus(message, isError = false) {
   if (!status) return;
@@ -34,8 +46,34 @@ function showError(message) {
   hideDashboard();
 }
 
+async function handleLogout() {
+  if (logoutInProgress) return;
+
+  logoutInProgress = true;
+  logoutButton.disabled = true;
+
+  showStatus("Signing out...");
+  hideDashboard();
+
+  try {
+    await logoutUser();
+
+    showStatus("Successfully logged out. Redirecting...");
+
+    window.location.replace("./index.html");
+  } catch (error) {
+    console.error("X GIRL logout error:", error);
+
+    showError("Logout failed: " + error.message);
+
+    logoutInProgress = false;
+    logoutButton.disabled = false;
+  }
+}
+
 async function startDashboard() {
   if (dashboardStarted) return;
+
   dashboardStarted = true;
 
   if (!status || !dashboardContent || !logoutButton) {
@@ -49,17 +87,8 @@ async function startDashboard() {
   showStatus("Connecting to Firebase authentication...");
 
   try {
-    const [
-      { auth, waitForAuth, monitorUser, logoutUser },
-      { isOwner }
-    ] = await Promise.all([
-      import("./auth.js"),
-      import("./owner.js")
-    ]);
-
     showStatus("Restoring your owner session...");
 
-    // Wait until Firebase has restored authentication.
     const user = await waitForAuth();
 
     if (!user) {
@@ -76,14 +105,16 @@ async function startDashboard() {
       return;
     }
 
-    showStatus("Owner verified. Welcome to X GIRL administration.");
+    showStatus(
+      "Owner verified. Welcome to X GIRL administration."
+    );
+
     showDashboard();
 
-    // Continue monitoring authentication changes.
-    monitorUser(
+    // Monitor future authentication changes.
+    authUnsubscribe = monitorUser(
       currentUser => {
         if (!currentUser) {
-          hideDashboard();
           showError(
             "Your session has ended. Please sign in again."
           );
@@ -105,45 +136,21 @@ async function startDashboard() {
       },
       error => {
         console.error(
-          "Dashboard authentication monitoring error:",
+          "X GIRL authentication monitoring error:",
           error
         );
 
         showError(
-          "Authentication monitoring failed: " + error.message
+          "Authentication monitoring failed: " +
+          error.message
         );
       }
     );
 
-    // LOGOUT
-    logoutButton.addEventListener("click", async () => {
-      if (logoutInProgress) return;
-
-      logoutInProgress = true;
-      logoutButton.disabled = true;
-
-      showStatus("Signing out...");
-      hideDashboard();
-
-      try {
-        await logoutUser();
-
-        showStatus("Successfully logged out. Redirecting...");
-
-        window.location.replace("./index.html");
-
-      } catch (error) {
-        console.error("Dashboard logout error:", error);
-
-        showError(
-          "Logout failed: " + error.message
-        );
-
-        showDashboard();
-        logoutInProgress = false;
-        logoutButton.disabled = false;
-      }
-    });
+    logoutButton.addEventListener(
+      "click",
+      handleLogout
+    );
 
   } catch (error) {
     console.error(
