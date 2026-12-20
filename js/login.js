@@ -1,6 +1,7 @@
 
 /* =====================================
    X GIRL — OWNER LOGIN
+   Correct Firebase User Verification
 ===================================== */
 
 import {
@@ -38,7 +39,6 @@ if (!form || !emailField || !passwordField || !button || !message) {
     true
   );
 } else {
-  // Do not hardcode an email or password.
   form.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -58,9 +58,19 @@ if (!form || !emailField || !passwordField || !button || !message) {
     showMessage("Connecting to Firebase...");
 
     try {
-      const user = await loginUser(email, password);
+      const credential = await loginUser(email, password);
 
-      if (!isOwner(user)) {
+      // Firebase returns UserCredential.
+      // The authenticated user is credential.user.
+      const authenticatedUser = credential.user;
+
+      if (!authenticatedUser) {
+        throw new Error(
+          "Firebase login succeeded but no user was returned."
+        );
+      }
+
+      if (!isOwner(authenticatedUser)) {
         await logoutUser();
 
         showMessage(
